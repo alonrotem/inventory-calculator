@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
-import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams } from '../../types';
+import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord } from '../../types';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -30,6 +30,16 @@ export class OrdersService {
       responseType: 'json'
     });
   };
+
+  getOrderStatusHistory(order_id: number): Observable<OrderStatusHistoryRecord[]> {
+    return this.apiService.get(`${environment.serverUrl}/orders/${order_id}/status_history`, {
+      responseType: 'json'
+    });
+  }
+
+  changeOrderStatus(order_id: number, order_status: string, notes: string): Observable<{ order_status: string, date: string }> {
+    return this.apiService.post(`${environment.serverUrl}/orders/status/`, { order_id, order_status, notes }, { });
+  }
 
   updateOrderProperty(order_id: number, property: string, value: string):Observable<any> {
     console.log("updateOrderProperty(order_id: "+order_id+", property: "+property+", value: "+value+")" );

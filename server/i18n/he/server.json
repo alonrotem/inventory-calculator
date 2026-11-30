@@ -21,7 +21,10 @@
     "no_access": "למשתמש אין הרשאה לגשת להזמנות",
     "invalid_order": "מספר הזמנה לא תקין",
     "not_allowed_update": "למשתמש אסור לעדכן הזמנות של הלקוח הזה",
-    "placed": "ההזמנה בוצעה בהצלחה."
+    "placed": "ההזמנה בוצעה בהצלחה.",
+    "invalid_status": "סטטוס הזמנה לא תקין",
+    "status_change_not_allowed": "לא ניתן לשנות הזמנה בסטטוס '{{from}}' ל-'{{to}}'",
+    "status_change_not_permitted": "למשתמש אסור לשנות סטטוס של הזמנות"
   },
   "raw": {
     "exists": "כבר קיים חומר בשם {{name}} ובצבע {{color}}",

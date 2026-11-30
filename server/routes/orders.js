@@ -27,9 +27,9 @@ const { auth_request } = require('../middleware/auth_request');
   router.get('/', 
     auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]), 
     async function(req, res, next) {
-     logger.info(`get /orders/ page=${req.query.page}, perPage=${req.query.perPage}, customer_id=${req.query.customer_id}`);
+     logger.info(`get /orders/ page=${req.query.page}, perPage=${req.query.perPage}, customer_id=${req.query.customer_id}, sort=${req.query.sort_column} ${req.query.sort_direction}, filter=${req.query.filter_column} ${req.query.filter_expression}, status=${req.query.status}, urgent=${req.query.urgent}`);
     try {
-        const response = await orders.get_orders_list(req.query.page, req.query.perPage, req.query.customer_id, req["auth_token"].id);
+        const response = await orders.get_orders_list(req.query.page, req.query.perPage, req.query.customer_id, req["auth_token"].id, req.query);
         logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
         res.json(response);
     } 
@@ -43,6 +43,26 @@ const { auth_request } = require('../middleware/auth_request');
       }
     }
   });
+
+  router.get('/:id/status_history',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`get /orders/${req.params.id}/status_history`);
+      try {
+        const response = await orders.get_order_status_history(req.params.id, req["auth_token"].id);
+        logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+        res.json(response);
+      }
+      catch (err) {
+        logger.error(`Error getting the status history of order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
 
   router.get('/:id', 
     auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]), 
@@ -76,6 +96,26 @@ const { auth_request } = require('../middleware/auth_request');
       } 
       catch (err) {
         logger.error(`Error updating order property (post): ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
+    router.post('/status',
+      auth_request([{requiredArea:'orders', requiredPermission:'C'}, {requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders', requiredPermission:'D'}]),
+      async function(req, res, next) {
+      logger.info(`post /orders/status order_id=${req.body?.order_id} status=${req.body?.order_status}`);
+      try {
+        const response  = await orders.change_order_status(req.body?.order_id, req.body?.order_status, req.body?.notes, req["auth_token"].id);
+        logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+        res.json(response);
+      }
+      catch (err) {
+        logger.error(`Error changing order status (post): ${err.message}`);
         if(err.status){
           res.status(err.status).json(i18n.error_body(req, err));
         }

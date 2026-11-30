@@ -19,7 +19,7 @@
     text-transform: capitalize;
 }
 
-.order-status-completed, .order-status-shipped {
+.order-status-completed, .order-status-shipped, .order-status-ready {
     color: var(--bs-success);
 }
 
@@ -35,6 +35,10 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+}
+
+.order-status-area.clickable {
+    cursor: pointer;
 }
 
 .order-status-area span {
@@ -210,4 +214,17 @@
     position:absolute;
     font-size: 10px;
     top: -7px;
+}
+
+.urgent{
+    border-radius: 5px;
+}
+
+.field-center {
+    border: 3px solid; 
+    padding: 2px; 
+    display:flex; 
+    flex-direction: row; 
+    justify-content: space-around;
+    margin: 5px 0px;
 }

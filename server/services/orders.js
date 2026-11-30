@@ -8,6 +8,7 @@ const fs = require('fs');
 const wings = require('./wings');
 const customers = require('./customers');
 const transaction_history = require('./transaction_history');
+const { buildListQuery } = require('./list-query');
 const { logger } = require("../logger");
 
 async function can_user_access_customer_orders(user_id, customer_id, required_permission_level){
@@ -46,6 +47,20 @@ async function can_user_access_customer_orders(user_id, customer_id, required_pe
     else {
         return false;
     }
+}
+
+// Who may change the status of orders: users with C, R or D on the 'orders' area (they manage orders).
+// Users with only the 'orders_resources_by_customer_id' area (their own customers' orders) may not.
+async function can_user_change_order_status(user_id){
+    const permissions = helper.emptyOrRows(await db.query(
+        `select rp.permissions
+        from
+            role_permissions rp
+            inner join user_roles ur on rp.role_id=ur.role_id
+        where
+            ur.user_id=(?) and rp.area='orders'`,
+        [user_id]));
+    return permissions.some(p => ['C', 'R', 'D'].some(letter => (p["permissions"] || '').indexOf(letter) >= 0));
 }
 
 async function create(customerHat, currentUserId, active_connection=null){
@@ -448,9 +463,56 @@ async function create(customerHat, currentUserId, active_connection=null){
   }  
 }
 
-async function get_orders_list(page = 1, perPage, customer_id, currentUserId){
+// the order of the statuses in the list (and what the status column is sorted by)
+const ORDER_STATUSES = ['new', 'tentative', 'inline', 'shipped', 'onhold', 'ready', 'completed', 'cancelled'];
+
+// the statuses an order can be changed to, from each status (the web app has the same, see STATUS_TRANSITIONS in types.ts)
+const STATUS_TRANSITIONS = {
+    new: ['inline', 'onhold', 'cancelled'],
+    tentative: ['inline', 'onhold', 'cancelled'],
+    onhold: ['inline', 'cancelled'],
+    inline: ['ready', 'cancelled'],
+    ready: ['shipped'],
+    shipped: ['completed'],
+    completed: [],
+    cancelled: []
+};
+const STATUS_ORDER_SQL = `FIELD(order_status, ${ORDER_STATUSES.map(s => `'${s}'`).join(', ')})`;
+
+// the columns of the orders list that are filtered (see list-query.js)
+const ORDERS_LIST_COLUMNS = {
+    hat_id_with_customer: { type: 'text', sql: 'hat_id_with_customer',
+        // the customer's code, then the number (A2 before A10)
+        sort: `CONCAT(REGEXP_REPLACE(hat_id_with_customer, '[0-9]+$', ''), LPAD(REGEXP_SUBSTR(hat_id_with_customer, '[0-9]+$'), 10, '0'))` },
+    customer_name: { type: 'text', sql: 'customer_name' },
+    ordering_customer: { type: 'text', sql: 'ordering_customer' },
+    wall: { type: 'text', sql: 'wall' },
+    kippa_size: { type: 'number', sql: 'kippa_size' },
+    wing_quantity: { type: 'number', sql: 'wing_quantity' },
+    crown: { type: 'text', sql: 'crown' },
+    crown_visible: { type: 'number', sql: 'crown_visible' },
+    crown_length: { type: 'number', sql: 'crown_length' },
+    knife_name: { type: 'text', sql: 'knife_name' },
+    white_hair_notes: { type: 'text', sql: 'white_hair_notes' },
+    order_notes: { type: 'text', sql: 'order_notes' }
+};
+// columns that can only be sorted (they are filtered by their own controls, or not at all)
+const ORDERS_SORT_ONLY = {
+    order_id: 'order_id',
+    order_status: STATUS_ORDER_SQL,
+    isurgent: 'isurgent',
+    white_hair: 'white_hair',
+    date: 'date'
+};
+// new and tentative together, then inline ... cancelled; the latest first within the same rank
+const ORDERS_DEFAULT_SORT = `IF(order_status = 'tentative', FIELD('new', ${ORDER_STATUSES.map(s => `'${s}'`).join(', ')}), ${STATUS_ORDER_SQL}), date DESC, order_id DESC`;
+
+// `list` (optional): { sort_column, sort_direction, filter_column, filter_expression, status, urgent }, see list-query.js
+//   status: only the orders in this status;  urgent ('1'): only the urgent orders
+async function get_orders_list(page = 1, perPage, customer_id, currentUserId, list = {}){
     let subset =  '';
     let customer_filter = '';
+    customer_id = Number(customer_id) || 0;
 
     //check the user's type of permissions for orders
     const current_user_permissions = helper.emptyOrRows(await db.query(
@@ -491,7 +553,7 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId){
                 }
                 else {
                     const allowed_customer_ids = assigned_user_customers.map(c => c["customer_id"]).join(",");
-                    customer_filter = `ch.customer_id in (${allowed_customer_ids})`;
+                    customer_filter = `ch.customer_id in (${allowed_customer_ids || 'NULL'})`;
                 }
             }
         }
@@ -505,7 +567,7 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId){
         subset = `LIMIT ${offset},${perPage}`
     }    
 
-    const rows = await db.query(
+    const orders_select = 
         `select 
                 o.id order_id,
                 ch.id customer_hat_id,
@@ -525,6 +587,7 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId){
             ch.crown_visible,
             ch.crown_length,
             w.knife,
+            COALESCE(k.name, CAST(w.knife AS CHAR)) knife_name,
             o.white_hair_notes,
             o.white_hair,
             concat(rm_tails_r.name, ' ', rm_tails_r.color) tails_r,
@@ -541,18 +604,39 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId){
             left join customers c on ch.customer_id = c.id
             left join orders_status os on os.order_id = o.id
             left join wings w on ch.wing_id = w.id
+            left join knives k on w.knife_id = k.id
             left join raw_materials rm_wall on ch.hat_material_id=rm_wall.id
             left join raw_materials rm_crown on ch.crown_material_id=rm_crown.id
             left join raw_materials rm_tails_r on ch.tails_material_id_r=rm_tails_r.id
             left join raw_materials rm_tails_l on ch.tails_material_id_l=rm_tails_l.id
-        where c.is_disabled=0 and os.date = (select MAX(os2.date) FROM orders_status os2 where os.id = os2.id)
-    ${(customer_filter=='')? ('') : (' and ' + customer_filter)}
-    order by c.customer_code, o.customer_order_seq_number desc, date desc
-    ${subset}`);
+        where c.is_disabled=0 and os.id = (select os2.id from orders_status os2 where os2.order_id = o.id order by os2.date desc, os2.id desc limit 1)
+    ${(customer_filter=='')? ('') : (' and ' + customer_filter)}`;
 
-    const total = await db.query(
-        `select count(*) as count from orders o left join customer_hats ch on o.customer_hat_id=ch.id ${(customer_filter=='')? ('') : (' where ' + customer_filter)};`
-    );
+    // filter and sort what the select returned (by the names of its columns)
+    const { where: text_filter, params: filter_params, orderBy: column_order } = buildListQuery(list, ORDERS_LIST_COLUMNS, ORDERS_DEFAULT_SORT);
+    const conditions = [];
+    const params = [...filter_params];
+    if(text_filter) {
+        conditions.push(text_filter.replace(/^WHERE /, ''));
+    }
+    if(typeof list.status === 'string' && ORDER_STATUSES.includes(list.status)) {
+        conditions.push('order_status = ?');
+        params.push(list.status);
+    }
+    if(list.urgent === '1' || list.urgent === 'true' || list.urgent === 1 || list.urgent === true) {
+        conditions.push('isurgent = 1');
+    }
+    const where = (conditions.length > 0) ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    let orderBy = column_order;
+    if(typeof list.sort_column === 'string' && Object.prototype.hasOwnProperty.call(ORDERS_SORT_ONLY, list.sort_column)) {
+        const direction = String(list.sort_direction).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+        orderBy = `ORDER BY ${ORDERS_SORT_ONLY[list.sort_column]} ${direction}, ${ORDERS_DEFAULT_SORT}`;
+    }
+
+    const rows = await db.query(`select * from (${orders_select}) orders_list ${where} ${orderBy} ${subset}`, params);
+
+    const total = await db.query(`select count(*) as count from (${orders_select}) orders_list ${where}`, params);
     const total_records = total[0].count;
 
     const total_pages = Math.ceil(total_records / perPage);
@@ -670,6 +754,26 @@ async function get_order_details(order_id, currentUserId){
     return order_details;
 }
 
+// The statuses an order has had, the latest first: which status, when, the notes and who changed it.
+async function get_order_status_history(order_id, currentUserId){
+    const order_rec = helper.emptyOrSingle(await db.query(
+        `select ch.customer_id from orders o inner join customer_hats ch on o.customer_hat_id=ch.id where o.id=(?);`,
+        [order_id]));
+    if(helper.isEmptyObj(order_rec)){
+        throw i18n.translatable_error(404, 'server:orders.invalid_order');
+    }
+    if(!await can_user_access_customer_orders(currentUserId, order_rec["customer_id"], "R")){
+        throw i18n.translatable_error(403, 'server:orders.not_allowed_access');
+    }
+    return helper.emptyOrRows(await db.query(
+        `select os.id, os.date, os.order_status, os.notes, os.updated_by, CONCAT_WS(' ', u.firstname, u.lastname) updated_by_name
+        from orders_status os
+            left join users u on u.id = os.updated_by
+        where os.order_id=(?)
+        order by os.date desc, os.id desc`,
+        [order_id]));
+}
+
 async function update_order_property(propertyDetails, currentUserId, active_connection=null){
 
     //check the order exists, and who the customer is and check permissiosn (before running the heavy query)
@@ -738,8 +842,67 @@ async function update_order_property(propertyDetails, currentUserId, active_conn
     }
 }
 
+// Changes the status of an order: a new record in orders_status (the latest record is the current status).
+// The change must be one the current status allows (STATUS_TRANSITIONS).
+async function change_order_status(order_id, new_status, notes, currentUserId, active_connection=null){
+
+    const order_rec = helper.emptyOrSingle(await db.query(
+        `select ch.customer_id from orders o inner join customer_hats ch on o.customer_hat_id=ch.id where o.id=(?);`,
+        [order_id]));
+    if(helper.isEmptyObj(order_rec)){
+        throw i18n.translatable_error(404, 'server:orders.invalid_order');
+    }
+    if(!await can_user_change_order_status(currentUserId)){
+        throw i18n.translatable_error(403, 'server:orders.status_change_not_permitted');
+    }
+    if(!ORDER_STATUSES.includes(new_status)){
+        throw i18n.translatable_error(400, 'server:orders.invalid_status');
+    }
+    notes = (typeof notes === 'string') ? notes.trim().substring(0, 255) : '';
+
+    let self_executing = false;
+    if(!active_connection) {
+        active_connection = await db.trasnaction_start();
+        self_executing = true;
+    }
+    try {
+        // the order is locked, so that two changes at once cannot both start from the same status
+        await db.transaction_query(`select id from orders where id=(?) for update`, [order_id], active_connection);
+        const current = helper.emptyOrSingle(await db.transaction_query(
+            `select order_status from orders_status where order_id=(?) order by date desc, id desc limit 1`,
+            [order_id], active_connection));
+        const current_status = helper.isEmptyObj(current) ? null : current["order_status"];
+        if(!current_status || !(STATUS_TRANSITIONS[current_status] || []).includes(new_status)){
+            throw i18n.translatable_error(409, 'server:orders.status_change_not_allowed', { from: current_status, to: new_status });
+        }
+
+        const date = new Date();
+        await db.transaction_query(
+            `insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
+            [order_id, date, new_status, (notes == '') ? null : notes, currentUserId],
+            active_connection);
+        if(self_executing) {
+            await db.transaction_commit(active_connection);
+        }
+        return { order_status: new_status, date };
+    }
+    catch(error){
+        if(self_executing) {
+            await db.transaction_rollback(active_connection);
+        }
+        throw(error);
+    }
+    finally {
+        if(self_executing) {
+            await db.transaction_release(active_connection);
+        }
+    }
+}
+
 module.exports = {
     create,
+    change_order_status,
+    get_order_status_history,
     get_orders_list,
     get_order_details,
     update_order_property

@@ -1452,6 +1452,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         status: {
           id: 0,
           date: new Date(),
+          notes: '',
           order_status: (this.is_hat_tentative)? Status.tentative : Status.new
         }
       }));
@@ -1593,8 +1594,9 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         this.aggregateHatBabiesAndMatchingAllocations();
         this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
         if(this.customerHat && this.customerHat.wing){
-            this.customerHat.wing.id = 0;
+            //this.customerHat.wing.id = 0;
             this.customerHat.wing.name = this.generate_unique_hat_name();
+            //this.wing_selected(this.customerHat.wing.id);
           }
           this.placing_order = false;
         },

@@ -9,7 +9,7 @@ import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.com
 import { PaginatorComponent } from '../../common/paginator/paginator.component';
 import { ToastComponent } from '../../common/toast/toast.component';
 import { SingleHatCalculatorComponent } from '../single-hat-calculator/single-hat-calculator.component';
-import { OrderListItem, OrdersList } from '../../../../types';
+import { ListParams, OrderListItem, OrdersList, Status } from '../../../../types';
 import { faArrowLeft, faArrowsRotate, faBasketShopping, faPen, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { OrdersService } from '../../../services/orders.service';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -21,6 +21,7 @@ import { WingsPerHatShorthandPipe } from "../../../utils/pipes/wings-per-hat-sho
 import { PageLoadingComponent } from "../../common/page-loading/page-loading.component";
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import { loadListSort, saveListSort } from '../../../utils/list-sort-storage';
 
 @Component({
   selector: 'app-orders-table',
@@ -54,6 +55,28 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
   updating_white_hair_notes_status: boolean[] = [];
   updating_order_notes_status: boolean[] = [];
   notes_editor_caption: string = "";
+
+  // sorting and filtering (by the server, before paging)
+  // by default the list is in the order of the statuses (new first), the latest first within a status.
+  // the sort the list was left with is kept, so that it opens the same way next time
+  private static readonly SORT_KEY = 'orders';
+  private static readonly SORT_COLUMNS = ['order_id', 'hat_id_with_customer', 'order_status', 'isurgent', 'customer_name', 'ordering_customer', 'wall', 'kippa_size', 'wing_quantity', 'crown', 'crown_visible', 'crown_length', 'knife_name', 'white_hair', 'white_hair_notes', 'date', 'order_notes'];
+  sortColumn?: string = loadListSort(OrdersTableComponent.SORT_KEY, OrdersTableComponent.SORT_COLUMNS)?.column;
+  sortDirection: 'asc' | 'desc' = loadListSort(OrdersTableComponent.SORT_KEY, OrdersTableComponent.SORT_COLUMNS)?.direction ?? 'asc';
+  filterColumn: string = '';        // '' : all columns
+  filterText: string = '';
+  filterStatus: string = '';        // '' : all statuses
+  filterUrgent: boolean = false;
+  statuses: Status[] = Object.values(Status);   // in the order of the list
+  private filterTimer: ReturnType<typeof setTimeout> | undefined;
+
+  get filterActive(): boolean {
+    return this.filterText.trim() !== '';
+  }
+
+  get anyFilterActive(): boolean {
+    return this.filterActive || this.filterStatus !== '' || this.filterUrgent;
+  }
 
   constructor(
     private ordersService: OrdersService, 
@@ -96,7 +119,24 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
   }
 
   geOrders(page: number){
-    this.ordersService.getOrders({ page: page, perPage:this.rowsPerPage }, this.customer_id).subscribe(
+    const list: ListParams = { page: page, perPage: this.rowsPerPage };
+    if (this.sortColumn) {
+      list.sort_column = this.sortColumn;
+      list.sort_direction = this.sortDirection;
+    }
+    if (this.filterActive) {
+      list.filter_expression = this.filterText.trim();
+      if (this.filterColumn) {
+        list.filter_column = this.filterColumn;
+      }
+    }
+    if (this.filterStatus) {
+      list['status'] = this.filterStatus;
+    }
+    if (this.filterUrgent) {
+      list['urgent'] = 1;
+    }
+    this.ordersService.getOrders(list, this.customer_id).subscribe(
     {
       next: (orders: OrdersList) => {
         console.dir(orders);
@@ -118,8 +158,77 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
     })
   }
 
+  /** The overdraft of the tails of both sides (a number, also when the database gives it as text). */
+  tails_overdraft(order: OrderListItem): number {
+    return (Number(order.tails_overdraft_l) || 0) + (Number(order.tails_overdraft_r) || 0);
+  }
+
   pageChange (page: number) {
     this.geOrders(page);
+  }
+
+  /** A column header was clicked: sort by it, ascending; again: descending. */
+  sortBy(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    }
+    else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
+    saveListSort(OrdersTableComponent.SORT_KEY, { column: this.sortColumn, direction: this.sortDirection });
+    this.geOrders(1);
+  }
+
+  sortIndicator(column: string): string {
+    return this.sortColumn === column ? (this.sortDirection === 'asc' ? '▲' : '▼') : '';
+  }
+
+  ariaSort(column: string): 'ascending' | 'descending' | 'none' {
+    return this.sortColumn === column ? (this.sortDirection === 'asc' ? 'ascending' : 'descending') : 'none';
+  }
+
+  /** The filter text was typed: the list is asked for after a short pause in typing. */
+  filterTextChanged(text: string) {
+    this.filterText = text;
+    clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => this.geOrders(1), 300);
+  }
+
+  filterColumnChanged(column: string) {
+    this.filterColumn = column;
+    if (this.filterActive) {
+      this.geOrders(1);
+    }
+  }
+
+  filterStatusChanged(status: string) {
+    this.filterStatus = status;
+    this.geOrders(1);
+  }
+
+  filterUrgentChanged(urgent: boolean) {
+    this.filterUrgent = urgent;
+    this.geOrders(1);
+  }
+
+  /** Clears all the filters: the text (and its column), the status and the urgent orders; the sort goes back to the default. */
+  clearAllFilters() {
+    clearTimeout(this.filterTimer);
+    this.sortColumn = undefined;
+    this.sortDirection = 'asc';
+    saveListSort(OrdersTableComponent.SORT_KEY, null);
+    this.filterText = '';
+    this.filterColumn = '';
+    this.filterStatus = '';
+    this.filterUrgent = false;
+    this.geOrders(1);
+  }
+
+  clearFilter() {
+    clearTimeout(this.filterTimer);
+    this.filterText = '';
+    this.geOrders(1);
   }
 
   update_boolean_status(busy_status_array: boolean[], i: number, property_name: string){

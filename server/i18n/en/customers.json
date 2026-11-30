@@ -202,6 +202,7 @@
     "total_other": "Total: {{count, number}} orders",
     "back_to_calculator": "Back to calculator",
     "col": {
+      "id": "ID",
       "order": "Order",
       "status": "Status",
       "urgent": "Urgent",
@@ -220,8 +221,8 @@
       "date": "Date",
       "notes": "Notes"
     },
-    "tails_same": "{{count, number}} (overdraft: {{overdraft, number}})",
-    "tails_sides": "L: {{left, number}}, R: {{right, number}} (overdrafts: {{overdraft, number}})",
+    "tails_same": "{{name}} (overdraft: {{overdraft, number}})",
+    "tails_sides": "L: {{left}}, R: {{right}} (overdraft: {{overdraft, number}})",
     "empty_all": "No orders created.",
     "empty_all_note": "They should be submitted by customers.",
     "empty_mine": "You haven't created any orders yet.",
@@ -237,16 +238,24 @@
     "toasts": {
       "updated": "{{field}} updated: {{hat}}",
       "update_failed": "Failed to update {{field}}: {{hat}}"
-    }
+    },
+    "filter_placeholder": "Filter…",
+    "filter_all": "All columns",
+    "filter_clear": "Clear the filter",
+    "no_matches": "No orders match the filter.",
+    "status_all": "All statuses",
+    "urgent_only": "Urgent only",
+    "clear_filters": "Clear filters"
   },
   "order_status": {
     "new": "New",
+    "tentative": "Tentative",
     "inline": "In line",
     "shipped": "Shipped",
     "onhold": "On hold",
+    "ready": "Ready",
     "completed": "Completed",
-    "cancelled": "Cancelled",
-    "tentative": "Tentative"
+    "cancelled": "Cancelled"
   },
   "order_editor": {
     "print": "Print",
@@ -275,7 +284,24 @@
     "diagram_title": "Wing diagram",
     "diagram_ruler": "10 cm",
     "thick_outline": "Thick outline on the printout and PDF",
-    "diagram_failed": "The wing diagram could not be prepared, so it is left out"
+    "diagram_failed": "The wing diagram could not be prepared, so it is left out",
+    "change_status": "Change the order status",
+    "change_status_title": "Change order status",
+    "change_status_current": "Current status:",
+    "change_status_new": "Change to:",
+    "change_status_choose": "Choose a status…",
+    "change_status_notes": "Notes",
+    "change_status_button": "Change status",
+    "status_updated": "Order status changed to {{status}}",
+    "status_update_failed": "Failed to change the order status",
+    "status_history_title": "Order status history",
+    "status_history_loading": "Loading status history...",
+    "status_history_empty": "No status records.",
+    "status_history_col_status": "Status",
+    "status_history_col_date": "Changed on",
+    "status_history_col_notes": "Notes",
+    "status_history_col_user": "Changed by",
+    "status_history_failed": "Failed to load the status history"
   },
   "advisor": {
     "title": "Hats Advisor",

@@ -21,6 +21,29 @@
   z-index: 9999 !important;
 }
 
+/* the id and the order columns stay in view when the table is scrolled horizontally */
+.horizontal-scrollable .table .frozen {
+  position: sticky !important;
+  background-color: var(--bs-body-bg);   /* opaque, so that the scrolled cells do not show through */
+  white-space: nowrap;
+}
+.horizontal-scrollable .table tbody .frozen {
+  z-index: 1;
+}
+/* above the other headers (z-index 9999), which come later in the row and would be painted over these when scrolled under them */
+.horizontal-scrollable .table thead .frozen {
+  z-index: 10000 !important;
+}
+.horizontal-scrollable .table .frozen-id {
+  inset-inline-start: 0;
+  width: 4rem;
+  min-width: 4rem;
+  max-width: 4rem;
+}
+.horizontal-scrollable .table .frozen-order {
+  inset-inline-start: 4rem;
+}
+
 #loading_message {
     margin-top: 30px;
 }
@@ -35,6 +58,11 @@ h1 {
 
 .infotitle {
     margin: 20px 0px 20px 0px;
+}
+
+.danger-checkbox:checked {
+    background-color: var(--bs-danger);
+    border: 1px solid var(--bs-danger);
 }
 
 /*
@@ -79,4 +107,46 @@ h1 {
 td.editable:hover {
     background-color: var(--bs-body-color);
     color: var(--bs-body-bg);
+}
+
+.sortable {
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.orders_filter_select {
+    width: auto;
+}
+
+.orders_filter_text {
+    max-width: 260px;
+}
+
+/*
+ The status of an order colors its whole row. The text is always dark, on colors that are light in both the
+ light and the dark theme, so that it stays readable in either. Statuses without a color keep the table's own.
+*/
+tr.row-status-new      { --status-bg: #fff3b8; }
+tr.row-status-tentative { --status-bg: #f0dc8a; }
+tr.row-status-inline  { --status-bg: #ffd9ae; }
+tr.row-status-ready    { --status-bg: #c8eccf; }
+tr.row-status-shipped  { --status-bg: #fbd3e4; }
+
+tr.row-status-new > td:not(.editable:hover),
+tr.row-status-tentative > td:not(.editable:hover),
+tr.row-status-inline > td:not(.editable:hover),
+tr.row-status-ready > td:not(.editable:hover),
+tr.row-status-shipped > td:not(.editable:hover) {
+    background-color: var(--status-bg) !important;
+    box-shadow: none !important;     /* the table's stripes */
+    color: #1b1b1b !important;
+}
+
+tr.row-status-new:hover > td:not(.editable:hover),
+tr.row-status-tentative:hover > td:not(.editable:hover),
+tr.row-status-inline:hover > td:not(.editable:hover),
+tr.row-status-ready:hover > td:not(.editable:hover),
+tr.row-status-shipped:hover > td:not(.editable:hover) {
+    filter: brightness(0.92);
 }

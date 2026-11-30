@@ -44,35 +44,71 @@
         </div>
       </div>
     
+      <!-- filter: by one column, or by all of them; by status; urgent orders only -->
+      <div class="orders_filter d-flex align-items-center flex-wrap gap-2 mb-2" [hidden]="loading || (this.orders.length <= 0 && !anyFilterActive)">
+        <select class="form-select form-select-sm orders_filter_select" [value]="filterColumn" (change)="filterColumnChanged($any($event.target).value); filter_text.focus()">
+          <option value="">{{ 'customers:orders.filter_all' | t }}</option>
+          <option value="hat_id_with_customer">{{ 'customers:orders.col.order' | t }}</option>
+          <option value="customer_name">{{ 'customers:orders.col.name' | t }}</option>
+          <option value="ordering_customer">{{ 'customers:orders.col.for_customer' | t }}</option>
+          <option value="wall">{{ 'customers:orders.col.wall' | t }}</option>
+          <option value="kippa_size">{{ 'customers:orders.col.kippa' | t }}</option>
+          <option value="wing_quantity">{{ 'customers:orders.col.wings' | t }}</option>
+          <option value="crown">{{ 'customers:orders.col.crown' | t }}</option>
+          <option value="crown_visible">{{ 'customers:orders.col.crown_visible' | t }}</option>
+          <option value="crown_length">{{ 'customers:orders.col.crown_length' | t }}</option>
+          <option value="knife_name">{{ 'customers:orders.col.knife' | t }}</option>
+          <option value="white_hair_notes">{{ 'customers:orders.col.white_hair_notes' | t }}</option>
+          <option value="order_notes">{{ 'customers:orders.col.notes' | t }}</option>
+        </select>
+        <input #filter_text type="search" class="form-control form-control-sm orders_filter_text" [value]="filterText" (input)="filterTextChanged($any($event.target).value)" [attr.placeholder]="'customers:orders.filter_placeholder' | t">
+        @if (filterActive) {
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilter()" [attr.title]="'customers:orders.filter_clear' | t">✕</button>
+        }
+        <select class="form-select form-select-sm orders_filter_select" [value]="filterStatus" (change)="filterStatusChanged($any($event.target).value)">
+          <option value="">{{ 'customers:orders.status_all' | t }}</option>
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ status | tenum: 'customers:order_status.' }}</option>
+          }
+        </select>
+        <div class="form-check mb-0">
+          <input class="form-check-input danger-checkbox" type="checkbox" id="filter_urgent" [checked]="filterUrgent" (change)="filterUrgentChanged($any($event.target).checked)">
+          <label class="form-check-label" for="filter_urgent">{{ 'customers:orders.urgent_only' | t }}</label>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="!anyFilterActive && filterColumn === '' && !sortColumn" (click)="clearAllFilters()">{{ 'customers:orders.clear_filters' | t }}</button>
+      </div>
+
       <div [hidden]="loading || this.orders.length == 0" class="container-fluid horizontal-scrollable">
         <div class="row">
     <table class="table  table-striped table-hover" style="border-collapse: collapse; width: 100%;"><!--table-responsive-->
         <thead>
           <tr>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.order' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.status' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.urgent' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.name' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.for_customer' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.wall' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.kippa' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.wings' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.crown' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.crown_visible' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.crown_length' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.knife' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.white_hair' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.white_hair_notes' | t }}</th>
+            <th scope="col" class="sticky-header sortable text-center frozen frozen-id" [attr.aria-sort]="ariaSort('order_id')" (click)="sortBy('order_id')">{{ 'customers:orders.col.id' | t }} {{ sortIndicator('order_id') }}</th>
+            <th scope="col" class="sticky-header sortable frozen frozen-order" [attr.aria-sort]="ariaSort('hat_id_with_customer')" (click)="sortBy('hat_id_with_customer')">{{ 'customers:orders.col.order' | t }} {{ sortIndicator('hat_id_with_customer') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('order_status')" (click)="sortBy('order_status')">{{ 'customers:orders.col.status' | t }} {{ sortIndicator('order_status') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('isurgent')" (click)="sortBy('isurgent')">{{ 'customers:orders.col.urgent' | t }} {{ sortIndicator('isurgent') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('customer_name')" (click)="sortBy('customer_name')">{{ 'customers:orders.col.name' | t }} {{ sortIndicator('customer_name') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('ordering_customer')" (click)="sortBy('ordering_customer')">{{ 'customers:orders.col.for_customer' | t }} {{ sortIndicator('ordering_customer') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('wall')" (click)="sortBy('wall')">{{ 'customers:orders.col.wall' | t }} {{ sortIndicator('wall') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('kippa_size')" (click)="sortBy('kippa_size')">{{ 'customers:orders.col.kippa' | t }} {{ sortIndicator('kippa_size') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('wing_quantity')" (click)="sortBy('wing_quantity')">{{ 'customers:orders.col.wings' | t }} {{ sortIndicator('wing_quantity') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('crown')" (click)="sortBy('crown')">{{ 'customers:orders.col.crown' | t }} {{ sortIndicator('crown') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('crown_visible')" (click)="sortBy('crown_visible')">{{ 'customers:orders.col.crown_visible' | t }} {{ sortIndicator('crown_visible') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('crown_length')" (click)="sortBy('crown_length')">{{ 'customers:orders.col.crown_length' | t }} {{ sortIndicator('crown_length') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('knife_name')" (click)="sortBy('knife_name')">{{ 'customers:orders.col.knife' | t }} {{ sortIndicator('knife_name') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('white_hair')" (click)="sortBy('white_hair')">{{ 'customers:orders.col.white_hair' | t }} {{ sortIndicator('white_hair') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('white_hair_notes')" (click)="sortBy('white_hair_notes')">{{ 'customers:orders.col.white_hair_notes' | t }} {{ sortIndicator('white_hair_notes') }}</th>
             <th scope="col" class="sticky-header">{{ 'customers:orders.col.tails' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.date' | t }}</th>
-            <th scope="col" class="sticky-header">{{ 'customers:orders.col.notes' | t }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('date')" (click)="sortBy('date')">{{ 'customers:orders.col.date' | t }} {{ sortIndicator('date') }}</th>
+            <th scope="col" class="sticky-header sortable" [attr.aria-sort]="ariaSort('order_notes')" (click)="sortBy('order_notes')">{{ 'customers:orders.col.notes' | t }} {{ sortIndicator('order_notes') }}</th>
           </tr>
         </thead>
         <tbody>           
-          <tr *ngFor="let order of this.orders; index as i" role="button">
-            <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.hat_id_with_customer }}</td>
+          <tr *ngFor="let order of this.orders; index as i" role="button" [class]="'row-status-' + order.order_status">
+            <td (click)="go_to_odrer(order.order_id, customer_id)" class="text-center frozen frozen-id">{{ order.order_id }}</td>
+            <td (click)="go_to_odrer(order.order_id, customer_id)" class="frozen frozen-order">{{ order.hat_id_with_customer }}</td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.order_status | tenum: 'customers:order_status.' }}</td>
-            <td class="editable text-center" (click)="update_boolean_status(updating_urgent_status, i, 'isurgent')"><fa-icon *ngIf="updating_urgent_status[i]" [icon]="faArrowsRotate" [animation]="'spin'"></fa-icon><input *ngIf="!updating_urgent_status[i]" class="form-check-input" type="checkbox" onclick="return false;" [checked]="order.isurgent" /></td>
+            <td class="editable text-center" (click)="update_boolean_status(updating_urgent_status, i, 'isurgent')"><fa-icon *ngIf="updating_urgent_status[i]" [icon]="faArrowsRotate" [animation]="'spin'"></fa-icon><input *ngIf="!updating_urgent_status[i]" class="form-check-input danger-checkbox" type="checkbox" onclick="return false;" [checked]="order.isurgent" /></td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.customer_name }}</td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.ordering_customer }}</td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.wall }}</td>
@@ -81,16 +117,18 @@
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.crown }}</td>
             <td (click)="go_to_odrer(order.order_id, customer_id)" class="text-center">{{ order.crown_visible }}</td>
             <td (click)="go_to_odrer(order.order_id, customer_id)" class="text-center">{{ order.crown_length }}</td>
-            <td (click)="go_to_odrer(order.order_id, customer_id)" class="text-center">{{ order.knife }}</td>
+            <td (click)="go_to_odrer(order.order_id, customer_id)" >{{ order.knife_name }}</td>
             <td class="editable text-center" (click)="update_boolean_status(updating_white_hair_status, i, 'white_hair')"><fa-icon *ngIf="updating_white_hair_status[i]" [icon]="faArrowsRotate" [animation]="'spin'"></fa-icon><input *ngIf="!updating_white_hair_status[i]" class="form-check-input" type="checkbox" onclick="return false;" [checked]="order.white_hair" /></td>
             <td class="editable" (click)="edit_white_hair_notes(i)"><fa-icon *ngIf="updating_white_hair_notes_status[i]" [icon]="faArrowsRotate" [animation]="'spin'"></fa-icon><div class="shortened" *ngIf="!updating_white_hair_notes_status[i]">{{ order.white_hair_notes }}</div></td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">
-              <span *ngIf="order.tails_l == order.tails_r">
-                {{ 'customers:orders.tails_same' | t: { count: order.tails_l, overdraft: order.tails_overdraft_l + order.tails_overdraft_r } }}
-              </span>
-              <span *ngIf="order.tails_l != order.tails_r">
-                {{ 'customers:orders.tails_sides' | t: { left: order.tails_l, right: order.tails_r, overdraft: order.tails_overdraft_l + order.tails_overdraft_r } }}
-              </span>
+              <ng-container *ngIf="order.tails_l || order.tails_r || tails_overdraft(order) > 0">
+                <span *ngIf="order.tails_l == order.tails_r">
+                  {{ 'customers:orders.tails_same' | t: { name: order.tails_l || '', overdraft: tails_overdraft(order) } }}
+                </span>
+                <span *ngIf="order.tails_l != order.tails_r">
+                  {{ 'customers:orders.tails_sides' | t: { left: order.tails_l || '-', right: order.tails_r || '-', overdraft: tails_overdraft(order) } }}
+                </span>
+              </ng-container>
             </td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.date  | dateStr }}</td>
             <td class="editable" (click)="edit_order_notes(i)"><fa-icon *ngIf="updating_order_notes_status[i]" [icon]="faArrowsRotate" [animation]="'spin'"></fa-icon><div class="shortened" *ngIf="!updating_order_notes_status[i]">{{ order.order_notes }}</div></td>
@@ -103,7 +141,9 @@
     <app-paginator #paginator [pages]=4  (onPageChange)="pageChange($event)" />
     </div>
     
-      <div [hidden]="loading || (this.orders.length > 0)" style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; flex-grow: 1; text-align: center;margin: 50px 0;">
+      <div [hidden]="loading || this.orders.length > 0 || !anyFilterActive" class="text-center my-4">{{ 'customers:orders.no_matches' | t }}</div>
+
+      <div [hidden]="loading || (this.orders.length > 0) || anyFilterActive" style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; flex-grow: 1; text-align: center;margin: 50px 0;">
         <div *ngIf="this.customer_id <= 0">
             {{ 'customers:orders.empty_all' | t }}<br/>
             {{ 'customers:orders.empty_all_note' | t }}

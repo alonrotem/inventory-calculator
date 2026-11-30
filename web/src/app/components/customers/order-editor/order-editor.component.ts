@@ -3,8 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../../services/toast.service';
 import { OrdersService } from '../../../services/orders.service';
+import { UsersService } from '../../../services/users.service';
 import { firstValueFrom } from 'rxjs';
-import { OrderDetails, Status } from '../../../../types';
+import { OrderDetails, OrderStatusHistoryRecord, Status, STATUS_TRANSITIONS } from '../../../../types';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft, faArrowRight, faArrowsRotate, faPencil, faSave, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { DateStrPipe } from "../../../utils/pipes/date_pipe";
@@ -17,11 +18,13 @@ import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 import { WingDiagramComponent } from '../../wings/wing-diagram/wing-diagram.component';
 import { DIAGRAM_PAGE, composeDiagramPages } from './order-diagram-page';
+import { FormsModule } from '@angular/forms';
+import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
 
 @Component({
   selector: 'app-order-editor',
   standalone: true,
-  imports: [TranslatePipe, TranslateEnumPipe, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent],
+  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent],
   templateUrl: './order-editor.component.html',
   styleUrl: './order-editor.component.scss'
 })
@@ -30,32 +33,33 @@ export class OrderEditorComponent implements OnInit {
     /*✓*/ id: 0,
     /*✓*/ hat_id_with_customer: '',
     /*✓*/ isurgent: false,
-    /*-*/ customer_name: '',
+    /*✓*/ customer_name: '',
     /*✓*/ wall_material: '',
     /*✓*/ wall_material_color: '',
-    /*-*/ kippa_size: 0,
-    /*-*/ diameter_inches: 0,
-    /*-*/ wing_quantity: 0,
-    /*-*/ crown_material: '',
-    /*-*/ wall_allocation_id: 0,
-    /*-*/ crown_allocation_id: 0,
-    /*-*/ tails_allocation_id_l: 0,
-    /*-*/ tails_allocation_id_r: 0,
+    /*✓*/ kippa_size: 0,
+    /*✓*/ diameter_inches: 0,
+    /*✓*/ wing_quantity: 0,
+    /*✓*/ crown_material: '',
+    /*✓*/ crown_material_color: '',
+    /*✓*/ wall_allocation_id: 0,
+    /*✓*/ crown_allocation_id: 0,
+    /*✓*/ tails_allocation_id_l: 0,
+    /*✓*/ tails_allocation_id_r: 0,
     /*-*/ crown_visible: 0,
     /*-*/ crown_length: 0,
     /*-*/ knife: 0,
     /*-*/ knife_id: null,
-    /*-*/ knife_name: null,
-    /*-*/ knife_width_cm: null,
-    /*-*/ split_l1: 1,
+    /*✓*/ knife_name: null,
+    /*✓*/ knife_width_cm: null,
+    /*✓*/ split_l1: 1,
     /*-*/ top_tilt: 0,
     /*-*/ top_opening: 0,
     /*-*/ white_hair_notes: '',
     /*-*/ white_hair: false,
-    /*-*/ h_material_l: '',
-    /*-*/ h_material_color_l: '',
-    /*-*/ h_materiall_r: '',
-    /*-*/ h_material_color_r: '',
+    /*✓*/ h_material_l: '',
+    /*✓*/ h_material_color_l: '',
+    /*✓*/ h_materiall_r: '',
+    /*✓*/ h_material_color_r: '',
     /*-*/ shorten_top_by: 0,
     /*-*/ shorten_crown_by: 0,
     /*-*/ tails_overdraft_l: 0,
@@ -83,6 +87,20 @@ export class OrderEditorComponent implements OnInit {
 
   @ViewChild('printSection') printSection!: ElementRef;
   @ViewChild('screenDiagram') screenDiagram?: WingDiagramComponent;
+  @ViewChild('status_dialog') status_dialog!: ModalDialogComponent;
+  @ViewChild('status_history_dialog') status_history_dialog!: ModalDialogComponent;
+
+  /** The status history of the order (the dialog), the latest first. */
+  status_history: OrderStatusHistoryRecord[] = [];
+  status_history_loading: boolean = false;
+
+  /** Only users who manage orders (C, R or D on orders) change statuses, not those who only see their own customers' orders. */
+  can_change_status: boolean = false;
+
+  /** The change of the order's status (the dialog): the statuses it can be changed to from its current one, the choice and the notes. */
+  allowed_statuses: Status[] = [];
+  new_status: string = '';
+  status_notes: string = '';
 
   /** The pages of the wing diagram in real size, as images for printing (none until they are drawn, see drawDiagramPages). */
   diagramPages: string[] = [];
@@ -96,6 +114,7 @@ export class OrderEditorComponent implements OnInit {
     private activatedRoute: ActivatedRoute,
     private router: Router, 
     private toastService: ToastService,
+    private usersService: UsersService,
     private translation: TranslationService,
     private changeDetector: ChangeDetectorRef){
       // the texts of the diagram page are drawn on it
@@ -115,6 +134,8 @@ export class OrderEditorComponent implements OnInit {
   ngOnInit(): void {
       const id = Number(this.activatedRoute.snapshot.queryParamMap.get('id'));
       this.customer_id = Number(this.activatedRoute.snapshot.queryParamMap.get('customer_id'));
+      this.can_change_status = this.usersService.does_user_have_access_to_area(this.usersService.currentUserValue,
+        ['C', 'R', 'D'].map(permission => ({ area: 'orders', permission })));
       this.getOrder(id);
   }
 
@@ -141,9 +162,60 @@ export class OrderEditorComponent implements OnInit {
     });
   }
 
-  openUpdateStatus(){}
+  /** The statuses the order can be changed to (none when it is in a final status, or the user may not change statuses). */
+  get next_statuses(): Status[] {
+    return this.can_change_status ? (STATUS_TRANSITIONS[this.orderDetails.last_status as Status] ?? []) : [];
+  }
 
-  openHistoryDialog(){}
+  openUpdateStatus(){
+    this.allowed_statuses = this.next_statuses;
+    if (this.orderDetails.id <= 0 || this.allowed_statuses.length == 0) {
+      return;
+    }
+    this.new_status = this.allowed_statuses.length == 1 ? this.allowed_statuses[0] : '';
+    this.status_notes = '';
+    this.status_dialog.open();
+  }
+
+  /** The dialog is only closed by "Change status" when a status was chosen. */
+  canConfirmStatus = (): boolean => this.new_status !== '';
+
+  statusConfirmed(){
+    const order_id = this.orderDetails.id;
+    const status = this.new_status;
+    this.ordersService.changeOrderStatus(order_id, status, this.status_notes).subscribe({
+      next: (result) => {
+        this.orderDetails.last_status = result.order_status;
+        this.orderDetails.last_update_date = new Date(result.date);
+        this.toastService.showSuccess(this.translation.t('customers:order_editor.status_updated', { status: this.translation.enumLabel('customers:order_status.', result.order_status) }));
+      },
+      error: (error) => {
+        console.log(error);
+        this.toastService.showError(error?.error?.message || this.translation.t('customers:order_editor.status_update_failed'));
+      }
+    });
+  }
+
+  /** The statuses the order has had, the latest first. */
+  openHistoryDialog(){
+    if (this.orderDetails.id <= 0) {
+      return;
+    }
+    this.status_history = [];
+    this.status_history_loading = true;
+    this.ordersService.getOrderStatusHistory(this.orderDetails.id).subscribe({
+      next: (records) => {
+        this.status_history = records;
+        this.status_history_loading = false;
+      },
+      error: (error) => {
+        console.log(error);
+        this.status_history_loading = false;
+        this.toastService.showError(error?.error?.message || this.translation.t('customers:order_editor.status_history_failed'));
+      }
+    });
+    this.status_history_dialog.open();
+  }
 
   /** The print styles apply to the sheet only while printing (also for Ctrl+P, not just the Print button). */
   @HostListener('window:beforeprint')
@@ -208,7 +280,7 @@ export class OrderEditorComponent implements OnInit {
     }
     const options = {
       margin:       10,
-      filename:     `hat_order_${this.orderDetails.hat_id_with_customer}.pdf`,
+      filename:     `order_${this.orderDetails.id}-${this.orderDetails.hat_id_with_customer}.pdf`,
       image:        { type: 'jpeg', quality: 0.98 },
       html2canvas:  { scale: 2 },
       jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }

@@ -10,15 +10,15 @@
                 <label class="form-check-label ms-2"><input type="checkbox" class="form-check-input" [checked]="thickOutline" (change)="thickOutline = $any($event.target).checked"> {{ 'customers:order_editor.thick_outline' | t }}</label>
                 <button class="btn btn-success" *ngIf="unsaved_changes"><fa-icon [icon]="faSave"></fa-icon></button>
             </span>
-            <span class="order-status-area">
+            <span class="order-status-area" [class.clickable]="next_statuses.length > 0" (click)="openUpdateStatus()" [attr.title]="next_statuses.length > 0 ? ('customers:order_editor.change_status' | t) : null">
                 <span>{{ 'customers:order_editor.status' | t }} <span class="order-status order-status-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</span></span>
-                <span style="cursor:pointer;" (click)="openUpdateStatus()">
+                <span *ngIf="next_statuses.length > 0">
                     <span class="text-primary">
                         <fa-icon [icon]="faPencil"></fa-icon>
                     </span>
                 </span>
                 <span>
-                    <span class="icon-history"(click)="openHistoryDialog()" style="font-size: 23px; cursor:pointer;" [attr.title]="'customers:bank.history' | t"></span>
+                    <span class="icon-history"(click)="$event.stopPropagation(); openHistoryDialog()" style="font-size: 23px; cursor:pointer;" [attr.title]="'customers:bank.history' | t"></span>
                 </span>
             </span>
         </div>
@@ -44,7 +44,7 @@
         </div>
         <div class="fields-row">
             {{ 'customers:order_editor.for_customer' | t: { name: orderDetails.customer_name, date: (orderDetails.create_date | dateStr) } }}
-            <div *ngIf="orderDetails.isurgent" class="text-danger">
+            <div *ngIf="orderDetails.isurgent" class="bg-danger text-white text-center pt-2 pb-2 mt-1 mb-1 urgent">
                 <fa-icon [icon]="faTriangleExclamation"></fa-icon> {{ 'customers:order_editor.urgent' | t }}
             </div>
         </div>
@@ -65,27 +65,57 @@
                 </div>
                 <div class="col-lg-3 col-6 d-flex flex-column">
                     <div class="detail-title">{{ 'customers:order_editor.knife_model' | t }}</div>
-                    <div class="detail-field flex-grow-1">{{ orderDetails.knife_name || orderDetails.knife }}</div>
+                    <div class="detail-field flex-grow-1">{{ orderDetails.knife_name || orderDetails.knife }} ({{ orderDetails.knife_width_cm }}cm)</div>
                 </div>
             </div>
 
             <div class="row  fields-row">
-                <div class="col-2"></div>
-                <div class="col-4 d-flex flex-column">
-                    <div class="detail-title">{{ 'customers:order_editor.material' | t }}</div>
-                    <div class="detail-field flex-grow-1 material-container">
-                        <span>{{ orderDetails.wall_material }} {{ orderDetails.wall_material_color | tenum: 'common:colors.' }}</span>
-                        <span class="alloc-container">
-                            <div>{{ 'customers:order_editor.alloc' | t }}</div>
-                            {{ orderDetails.wall_allocation_id }}
-                        </span>
-                    </div>
-                </div>
                 <div class="col-4 d-flex flex-column">
                     <div class="detail-title">{{ 'customers:order_editor.wings' | t }}</div>
                     <div class="detail-field flex-grow-1">{{ orderDetails.wing_quantity }}</div>
                 </div>
             </div>
+
+<div class="row  fields-row">
+    <div class="col-1"></div>
+    <div class="col-10">
+    <table>
+        <tr>
+            <td>Crown</td>
+            <td>{{ orderDetails.crown_material }} {{ orderDetails.crown_material_color | tenum: 'common:colors.' }}</td>
+            <td>{{(orderDetails.crown_allocation_id > 0)?('customers:order_editor.alloc' | t) + orderDetails.crown_allocation_id :'No allocation (Tentative)' }}</td>
+        </tr>
+        <tr>
+            <td>Wall</td>
+            <td>{{ orderDetails.wall_material }} {{ orderDetails.wall_material_color | tenum: 'common:colors.' }}</td>
+            <td>{{(orderDetails.wall_allocation_id > 0)?('customers:order_editor.alloc' | t) + orderDetails.wall_allocation_id :'No allocation (Tentative)' }}</td>
+        </tr>
+        <tr>
+            <td>HL</td>
+            <td>
+                {{ (orderDetails.h_material_l)? (orderDetails.h_material_l + (orderDetails.h_material_color_l | tenum: 'common:colors.')):'No material selected' }}
+            </td>
+            <td>
+                {{ (orderDetails.tails_allocation_id_l > 0)? ('customers:order_editor.alloc' | t) + orderDetails.tails_allocation_id_l:'No allocation'}}
+                {{ (orderDetails.tails_overdraft_l)?'(Overdraft: '+ orderDetails.tails_overdraft_l +')':'(No overdraft)' }}
+            </td>
+        </tr>
+        <tr>
+            <td>HR</td>
+            <td>
+                {{ (orderDetails.h_materiall_r)? (orderDetails.h_materiall_r + (orderDetails.h_material_color_r | tenum: 'common:colors.')):'No material selected' }}
+            </td>
+            <td>
+                {{ (orderDetails.tails_allocation_id_r > 0)? ('customers:order_editor.alloc' | t) + orderDetails.tails_allocation_id_r:'No allocation'}}
+                {{ (orderDetails.tails_overdraft_r)?'(Overdraft: '+ orderDetails.tails_overdraft_r +')':'(No overdraft)' }}
+        </tr>
+    </table>
+    </div>
+    <div class="col-1"></div>
+</div>
+
+
+
         
             <div class="row fields-row">
                 <div class="col-4">
@@ -95,12 +125,23 @@
                                 {{ baby.position }}
                             </td>
                             <td>
-                                {{ baby.length }}
+                                {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ baby.length }}
                             </td>
                         </tr>
                     </table>
                 </div>
                 <div class="col-4">
+                    
+                    <div class="field-center">
+                        <div>Kippa size:</div>
+                        <div>{{ orderDetails.kippa_size }}</div>
+                    </div>
+
+                    <div class="field-center">
+                        <div>Diameter</div>
+                        <div>{{ orderDetails.diameter_inches }}"</div>
+                    </div>
+                    
 
                 </div>
                 <div class="col-4">
@@ -179,3 +220,63 @@
         </div>
     </div>
 </div>
+
+<!-- change the status of the order -->
+<app-modal-dialog
+  #status_dialog
+  [modalTitle]="'customers:order_editor.change_status_title' | t"
+  [btnSaveIcon]="faPencil"
+  [btnSaveText]="'customers:order_editor.change_status_button' | t"
+  [btnCancelText]="'common:actions.cancel' | t"
+  [canClose]="canConfirmStatus"
+  (confirm)="statusConfirmed()">
+  <div class="mb-3">
+    {{ 'customers:order_editor.change_status_current' | t }}
+    <strong class="order-status order-status-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</strong>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="new_status">{{ 'customers:order_editor.change_status_new' | t }}</label>
+    <select id="new_status" class="form-select" [(ngModel)]="new_status">
+      <option value="" disabled>{{ 'customers:order_editor.change_status_choose' | t }}</option>
+      <option *ngFor="let status of allowed_statuses" [value]="status">{{ status | tenum: 'customers:order_status.' }}</option>
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="status_notes">{{ 'customers:order_editor.change_status_notes' | t }}</label>
+    <textarea id="status_notes" class="form-control" rows="3" maxlength="255" (keyup.enter)="$event.stopPropagation()" [(ngModel)]="status_notes"></textarea>
+  </div>
+</app-modal-dialog>
+
+<!-- the status history of the order -->
+<app-modal-dialog
+  #status_history_dialog
+  [btnSaveClass]="'d-none'"
+  [btnCancelClass]="'btn-primary m-auto'"
+  [modalTitle]="'<span class=\'icon-history\'></span> ' + ('customers:order_editor.status_history_title' | t)"
+  [modalSize]="'lg'">
+  <div *ngIf="status_history_loading" class="text-center my-4">
+    <fa-icon [icon]="faArrowsRotate" [animation]="'spin'" size="2x"></fa-icon>
+    <div class="mt-2">{{ 'customers:order_editor.status_history_loading' | t }}</div>
+  </div>
+  <div *ngIf="!status_history_loading && status_history.length == 0" class="text-center my-4">
+    {{ 'customers:order_editor.status_history_empty' | t }}
+  </div>
+  <table *ngIf="!status_history_loading && status_history.length > 0" class="table table-light">
+    <thead>
+      <tr>
+        <th scope="col">{{ 'customers:order_editor.status_history_col_status' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.status_history_col_date' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.status_history_col_notes' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.status_history_col_user' | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let record of status_history">
+        <td><span class="order-status order-status-{{record.order_status}}">{{ record.order_status | tenum: 'customers:order_status.' }}</span></td>
+        <td>{{ record.date | dateStr }}</td>
+        <td style="white-space: pre-line;">{{ record.notes }}</td>
+        <td>{{ record.updated_by_name }}</td>
+      </tr>
+    </tbody>
+  </table>
+</app-modal-dialog>

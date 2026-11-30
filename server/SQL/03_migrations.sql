@@ -157,12 +157,13 @@ CALL add_column_if_not_exists('raw_materials', 'is_usable_for_h_material', 'bool
 call drop_column_if_exists('orders', 'is_tentative');
 call convert_column_type('orders_status', 'order_status', 'ENUM(
 			''new'',
+            ''tentative'',
             ''inline'',
             ''shipped'',
             ''onhold'',
+            ''ready'',
             ''completed'',
-            ''cancelled'',
-            ''tentative''
+            ''cancelled''
 		) NOT NULL'
 );
 

@@ -205,6 +205,7 @@
     "total_other": "סה״כ: {{count, number}} הזמנות",
     "back_to_calculator": "חזרה למחשבון",
     "col": {
+      "id": "מס׳",
       "order": "הזמנה",
       "status": "סטטוס",
       "urgent": "דחוף",
@@ -223,8 +224,8 @@
       "date": "תאריך",
       "notes": "הערות"
     },
-    "tails_same": "{{count, number}} (חריגה: {{overdraft, number}})",
-    "tails_sides": "L: {{left, number}}, R: {{right, number}} (חריגות: {{overdraft, number}})",
+    "tails_same": "{{name}} (חריגה: {{overdraft, number}})",
+    "tails_sides": "L: {{left}}, R: {{right}} (חריגה: {{overdraft, number}})",
     "empty_all": "לא נוצרו הזמנות.",
     "empty_all_note": "הלקוחות צריכים להגיש אותן.",
     "empty_mine": "עדיין לא יצרתם הזמנות.",
@@ -240,16 +241,24 @@
     "toasts": {
       "updated": "{{field}} עודכן: {{hat}}",
       "update_failed": "עדכון {{field}} נכשל: {{hat}}"
-    }
+    },
+    "filter_placeholder": "סינון…",
+    "filter_all": "כל העמודות",
+    "filter_clear": "ניקוי הסינון",
+    "no_matches": "אין הזמנות שמתאימות לסינון.",
+    "status_all": "כל הסטטוסים",
+    "urgent_only": "דחופות בלבד",
+    "clear_filters": "ניקוי הסינונים"
   },
   "order_status": {
     "new": "חדשה",
+    "tentative": "זמנית",
     "inline": "בתור",
     "shipped": "נשלחה",
     "onhold": "בהמתנה",
+    "ready": "מוכנה",
     "completed": "הושלמה",
-    "cancelled": "בוטלה",
-    "tentative": "זמנית"
+    "cancelled": "בוטלה"
   },
   "order_editor": {
     "print": "הדפסה",
@@ -278,7 +287,24 @@
     "diagram_title": "תרשים הכנף",
     "diagram_ruler": "10 ס״מ",
     "thick_outline": "קו מתאר עבה בהדפסה וב-PDF",
-    "diagram_failed": "לא ניתן היה להכין את תרשים הכנף, ולכן הוא הושמט"
+    "diagram_failed": "לא ניתן היה להכין את תרשים הכנף, ולכן הוא הושמט",
+    "change_status": "שינוי סטטוס ההזמנה",
+    "change_status_title": "שינוי סטטוס ההזמנה",
+    "change_status_current": "סטטוס נוכחי:",
+    "change_status_new": "שינוי ל:",
+    "change_status_choose": "בחירת סטטוס…",
+    "change_status_notes": "הערות",
+    "change_status_button": "שינוי סטטוס",
+    "status_updated": "סטטוס ההזמנה שונה ל{{status}}",
+    "status_update_failed": "שינוי סטטוס ההזמנה נכשל",
+    "status_history_title": "היסטוריית סטטוס ההזמנה",
+    "status_history_loading": "טוען את היסטוריית הסטטוס...",
+    "status_history_empty": "אין רשומות סטטוס.",
+    "status_history_col_status": "סטטוס",
+    "status_history_col_date": "תאריך שינוי",
+    "status_history_col_notes": "הערות",
+    "status_history_col_user": "שונה על ידי",
+    "status_history_failed": "טעינת היסטוריית הסטטוס נכשלה"
   },
   "advisor": {
     "title": "יועץ כובעים",

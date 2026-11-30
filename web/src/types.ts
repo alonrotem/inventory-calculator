@@ -600,6 +600,7 @@ export interface OrderDetails {
     diameter_inches: number;
     wing_quantity: number;
     crown_material: string;
+    crown_material_color: string;
     wall_allocation_id: number;
     crown_allocation_id: number;
     tails_allocation_id_l: number;
@@ -630,19 +631,44 @@ export interface OrderDetails {
     top_opening: number;
 }
 
+// in the order of the orders list
 export enum Status {
 	new = 'new',
+    tentative = 'tentative',
     inline = 'inline',
     shipped = 'shipped',
     onhold = 'onhold',
+    ready = 'ready',
     completed = 'completed',
-    cancelled = 'cancelled',
-    tentative = 'tentative'
+    cancelled = 'cancelled'
+}
+
+// the statuses an order can be changed to, from each status (the server has the same: STATUS_TRANSITIONS in orders.js)
+export const STATUS_TRANSITIONS: Record<Status, Status[]> = {
+    [Status.new]: [Status.inline, Status.onhold, Status.cancelled],
+    [Status.tentative]: [Status.inline, Status.onhold, Status.cancelled],
+    [Status.onhold]: [Status.inline, Status.cancelled],
+    [Status.inline]: [Status.ready, Status.cancelled],
+    [Status.ready]: [Status.shipped],
+    [Status.shipped]: [Status.completed],
+    [Status.completed]: [],
+    [Status.cancelled]: []
+};
+
+// a record of the status history of an order (the latest first)
+export interface OrderStatusHistoryRecord {
+    id: number;
+    date: Date;
+    order_status: Status;
+    notes: string | null;
+    updated_by: number;
+    updated_by_name: string | null;
 }
 
 export interface OrderStatus {
     id: number;
     date: Date;
+    notes: string;
     order_status: Status;
 }
 
@@ -664,6 +690,7 @@ export interface OrderListItem {
     crown_visible: number;
     crown_length: number;
     knife: number;
+    knife_name: string;     // the name of the wing's knife (its size when it has no knife)
     white_hair_notes: string;
     white_hair: boolean;
     tails_r: string;

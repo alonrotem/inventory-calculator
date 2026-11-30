@@ -21,7 +21,10 @@
     "no_access": "User has no permissions to access orders",
     "invalid_order": "Invalid order number",
     "not_allowed_update": "User is not allowed to update orders from this customer",
-    "placed": "Order placed successfully."
+    "placed": "Order placed successfully.",
+    "invalid_status": "Invalid order status",
+    "status_change_not_allowed": "An order that is '{{from}}' cannot be changed to '{{to}}'",
+    "status_change_not_permitted": "User is not allowed to change the status of orders"
   },
   "raw": {
     "exists": "A material with the name {{name}} and color {{color}} already exists",

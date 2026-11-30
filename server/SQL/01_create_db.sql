@@ -712,12 +712,13 @@ CREATE TABLE IF NOT EXISTS `orders_status` (
 	`date`    	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`order_status`	ENUM(
 			'new',
+            'tentative',
             'inline',
             'shipped',
             'onhold',
+            'ready',
             'completed',
-            'cancelled',
-            'tentative'
+            'cancelled'
 		) NOT NULL,
 	`notes`				varchar(255) NULL,
 	`updated_by`		int not null default 1,

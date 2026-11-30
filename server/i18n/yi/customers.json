@@ -202,6 +202,7 @@
     "total_other": "סך הכל: {{count, number}} באַשטעלונגען",
     "back_to_calculator": "צוריק צום רעכענער",
     "col": {
+      "id": "נומ׳",
       "order": "באַשטעלונג",
       "status": "סטאַטוס",
       "urgent": "דרינגלעך",
@@ -220,8 +221,8 @@
       "date": "דאַטום",
       "notes": "באַמערקונגען"
     },
-    "tails_same": "{{count, number}} (איבערצי: {{overdraft, number}})",
-    "tails_sides": "L: {{left, number}}, R: {{right, number}} (איבערצי: {{overdraft, number}})",
+    "tails_same": "{{name}} (איבערצי: {{overdraft, number}})",
+    "tails_sides": "L: {{left}}, R: {{right}} (איבערצי: {{overdraft, number}})",
     "empty_all": "קיין באַשטעלונגען זענען נישט געשאַפֿן געוואָרן.",
     "empty_all_note": "קונים דאַרפֿן זיי אײַנגעבן.",
     "empty_mine": "איר האָט נאָך נישט געשאַפֿן קיין באַשטעלונגען.",
@@ -237,16 +238,24 @@
     "toasts": {
       "updated": "{{field}} דערהיינטיקט: {{hat}}",
       "update_failed": "מען האָט נישט געקענט דערהיינטיקן {{field}}: {{hat}}"
-    }
+    },
+    "filter_placeholder": "פֿילטער…",
+    "filter_all": "אַלע שפּאַלטן",
+    "filter_clear": "אויסמעקן דעם פֿילטער",
+    "no_matches": "קײן באַשטעלונגען פּאַסן נישט צום פֿילטער.",
+    "status_all": "אַלע סטאַטוסן",
+    "urgent_only": "נאָר דרינגלעכע",
+    "clear_filters": "אויסמעקן די פֿילטערס"
   },
   "order_status": {
     "new": "נײַע",
+    "tentative": "פּראָוויזאָריש",
     "inline": "אין דער ריי",
     "shipped": "געשיקט",
     "onhold": "אויף האַלט",
+    "ready": "גרייט",
     "completed": "פֿאַרענדיקט",
-    "cancelled": "באַטולט",
-    "tentative": "פּראָוויזאָריש"
+    "cancelled": "באַטולט"
   },
   "order_editor": {
     "print": "דרוקן",
@@ -275,7 +284,24 @@
     "diagram_title": "דיאַגראַם פֿון דעם פֿליגל",
     "diagram_ruler": "10 סם",
     "thick_outline": "דיקער קאנטור אין דרוק און PDF",
-    "diagram_failed": "מען האָט נישט געקענט צוגרייטן דעם פֿליגל־דיאַגראַם, דעריבער איז ער אויסגעלאָזט"
+    "diagram_failed": "מען האָט נישט געקענט צוגרייטן דעם פֿליגל־דיאַגראַם, דעריבער איז ער אויסגעלאָזט",
+    "change_status": "בײַטן דעם סטאַטוס פֿון דער באַשטעלונג",
+    "change_status_title": "בײַטן באַשטעלונג־סטאַטוס",
+    "change_status_current": "איצטיקער סטאַטוס:",
+    "change_status_new": "בײַטן צו:",
+    "change_status_choose": "קלײַבט אױס אַ סטאַטוס…",
+    "change_status_notes": "הערות",
+    "change_status_button": "בײַטן סטאַטוס",
+    "status_updated": "באַשטעלונג־סטאַטוס געביטן צו {{status}}",
+    "status_update_failed": "נישט געלונגען צו בײַטן דעם סטאַטוס פֿון דער באַשטעלונג",
+    "status_history_title": "היסטאָריע פֿון באַשטעלונג־סטאַטוס",
+    "status_history_loading": "לאָדט די סטאַטוס־היסטאָריע...",
+    "status_history_empty": "קײן סטאַטוס־רעקאָרדס נישטאָ.",
+    "status_history_col_status": "סטאַטוס",
+    "status_history_col_date": "געביטן אום",
+    "status_history_col_notes": "הערות",
+    "status_history_col_user": "געביטן דורך",
+    "status_history_failed": "נישט געלונגען צו לאָדן די סטאַטוס־היסטאָריע"
   },
   "advisor": {
     "title": "היט־יועץ",
