@@ -1,0 +1,30 @@
+meta {
+  name: Get knife
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{romtech_server}}/knives/single/{{knife_id}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an object", function() {
+    expect(res.body).to.be.an("object");
+  });
+}
+
+docs {
+  Run "Get knives" first (it sets knife_id).
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

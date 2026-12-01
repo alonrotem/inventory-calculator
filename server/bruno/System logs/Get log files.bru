@@ -1,0 +1,30 @@
+meta {
+  name: Get log files
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{romtech_server}}/systemlogs
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (Array.isArray(res.body) && res.body.length > 0) { const f = res.body[0]; bru.setVar("log_file", typeof f === "string" ? f : (f.name || f.filename)); }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an array", function() {
+    expect(res.body).to.be.an("array");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

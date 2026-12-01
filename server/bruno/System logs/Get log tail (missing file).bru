@@ -1,0 +1,20 @@
+meta {
+  name: Get log tail (missing file)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{romtech_server}}/systemlogs/getlogtail/no-such-file.log
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

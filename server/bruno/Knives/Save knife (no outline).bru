@@ -1,0 +1,37 @@
+meta {
+  name: Save knife (no outline)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{romtech_server}}/knives
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": 0,
+    "name": "bruno test knife",
+    "width_cm": 10,
+    "data": {
+      "nodes": []
+    }
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("the outline is required", function() {
+    expect(res.body.message || res.body.error).to.exist;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

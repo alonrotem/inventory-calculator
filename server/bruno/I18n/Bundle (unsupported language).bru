@@ -1,0 +1,30 @@
+meta {
+  name: Bundle (unsupported language)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{romtech_server}}/i18n/bundle/xx
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("says the language is not supported", function() {
+    expect(res.body.message).to.be.a("string");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

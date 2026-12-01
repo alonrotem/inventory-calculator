@@ -1,0 +1,26 @@
+meta {
+  name: Customer names
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{romtech_server}}/customers/names
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an array", function() {
+    expect(res.body).to.be.an("array");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

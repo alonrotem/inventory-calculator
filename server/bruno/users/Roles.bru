@@ -1,0 +1,26 @@
+meta {
+  name: Roles
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{romtech_server}}/users/roles
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an array", function() {
+    expect(res.body).to.be.an("array");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

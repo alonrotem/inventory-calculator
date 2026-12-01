@@ -1,0 +1,43 @@
+meta {
+  name: Get orders (own filters and sort)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{romtech_server}}/orders?page=1&perPage=10&total_height=>10&top_length=<=45&sort_column=total_height&sort_direction=desc
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  perPage: 10
+  total_height: >10
+  top_length: <=45
+  sort_column: total_height
+  sort_direction: desc
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a list page: data array and meta", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.meta).to.be.an("object");
+  });
+  test("each order has the new height columns", function() {
+    for (const o of res.body.data) {
+      expect(o).to.have.property("total_height");
+      expect(o).to.have.property("crown_longest");
+      expect(o).to.have.property("top_length");
+    }
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

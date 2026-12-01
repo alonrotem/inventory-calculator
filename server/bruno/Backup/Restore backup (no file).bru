@@ -1,0 +1,32 @@
+meta {
+  name: Restore backup (no file)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{romtech_server}}/backup
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "data": "{\"conf_del_all\": false}"
+  }
+}
+
+tests {
+  test("is refused without a file", function() {
+    expect(res.status).to.be.oneOf([400, 500]);
+  });
+}
+
+docs {
+  The restore itself replaces the data of the system, so it has no automated request here. This only checks that a request without a file is refused.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

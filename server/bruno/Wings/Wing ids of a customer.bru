@@ -1,0 +1,30 @@
+meta {
+  name: Wing ids of a customer
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{romtech_server}}/wings/customer/{{customer_id}}/wing_ids
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body exists", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+docs {
+  Run "Get customers" first (it sets customer_id).
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{romtech_server}}/users/send-code
+  url: {{romtech_server}}/users/send-changed-email-verification-code
   body: json
   auth: inherit
 }
@@ -16,10 +16,14 @@ body:json {
   }
 }
 
-script:post-response {
-  if(res.body.access_token) {
-    bru.setVar("auth_token", res.body.access_token);
-  }
+tests {
+  test("does not crash", function() {
+    expect(res.status).to.be.below(500);
+  });
+}
+
+docs {
+  Was /users/send-code, which does not exist any more.
 }
 
 settings {

@@ -1,0 +1,26 @@
+meta {
+  name: Raw quantity history
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{romtech_server}}/transaction_history/raw_quantity_history/kg
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body exists", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

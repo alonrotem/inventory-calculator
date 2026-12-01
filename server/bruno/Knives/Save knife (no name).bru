@@ -1,0 +1,31 @@
+meta {
+  name: Save knife (no name)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{romtech_server}}/knives
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": 0,
+    "name": "",
+    "width_cm": 10,
+    "data": {
+      "nodes": []
+    }
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

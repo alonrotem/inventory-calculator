@@ -1,0 +1,32 @@
+meta {
+  name: Languages
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{romtech_server}}/i18n/languages
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("has a default and the languages", function() {
+    expect(res.body.default).to.be.a("string");
+    expect(res.body.languages).to.be.an("array");
+    expect(res.body.languages.length).to.be.above(0);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

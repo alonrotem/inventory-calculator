@@ -1,0 +1,28 @@
+meta {
+  name: Change status (unknown order)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{romtech_server}}/orders/status
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "order_id": 0,
+    "order_status": "cancelled",
+    "notes": "bruno"
+  }
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

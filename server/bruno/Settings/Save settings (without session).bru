@@ -1,0 +1,28 @@
+meta {
+  name: Save settings (without session)
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{romtech_server}}/settings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  []
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 401
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

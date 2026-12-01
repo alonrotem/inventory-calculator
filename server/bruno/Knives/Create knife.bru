@@ -1,0 +1,59 @@
+meta {
+  name: Create knife
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{romtech_server}}/knives
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": 0,
+    "name": "bruno test knife",
+    "width_cm": 12,
+    "data": {
+      "nodes": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        },
+        {
+          "x": 50,
+          "y": 80
+        }
+      ]
+    }
+  }
+}
+
+script:post-response {
+  const k = res.body && (res.body.knife || res.body);
+  if (k && k.id) { bru.setVar("bruno_knife_id", k.id); }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the knife was created", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+docs {
+  Creates a knife named "bruno test knife"; "Delete knife" removes it again.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

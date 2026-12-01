@@ -1,0 +1,26 @@
+meta {
+  name: Status history of an order
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{romtech_server}}/orders/{{order_id}}/status_history
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body exists", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

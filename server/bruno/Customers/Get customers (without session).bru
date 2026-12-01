@@ -1,0 +1,24 @@
+meta {
+  name: Get customers (without session)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{romtech_server}}/customers
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 401
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

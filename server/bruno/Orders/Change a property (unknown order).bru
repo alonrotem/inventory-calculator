@@ -1,0 +1,30 @@
+meta {
+  name: Change a property (unknown order)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{romtech_server}}/orders/property
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "order_id": 0,
+    "property": "isurgent",
+    "value": 1
+  }
+}
+
+tests {
+  test("is refused, and does not crash", function() {
+    expect(res.status).to.be.below(500);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

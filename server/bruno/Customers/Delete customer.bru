@@ -1,0 +1,26 @@
+meta {
+  name: Delete customer
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{romtech_server}}/customers/{{bruno_customer_id}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("has a message", function() {
+    expect(res.body.message).to.be.a("string");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

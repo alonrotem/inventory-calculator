@@ -1,0 +1,36 @@
+meta {
+  name: Get orders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{romtech_server}}/orders?page=1&perPage=10
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  perPage: 10
+}
+
+script:post-response {
+  if (res.body && Array.isArray(res.body.data) && res.body.data.length > 0) { bru.setVar("order_id", res.body.data[0].order_id); }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a list page: data array and meta", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.meta).to.be.an("object");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,39 @@
+meta {
+  name: Clean up customer
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{romtech_server}}/customers/{{bruno_customer_id}}/clean_up
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "orders": true,
+    "allocations": true,
+    "banks": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("has a message and a summary", function() {
+    expect(res.body.message).to.be.a("string");
+    expect(res.body.summary).to.be.an("object");
+  });
+}
+
+docs {
+  Orders, allocations and banks of the customer go; the material returns to the purchases. Also sets the order sequence number back to 1.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

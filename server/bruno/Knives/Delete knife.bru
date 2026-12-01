@@ -1,0 +1,30 @@
+meta {
+  name: Delete knife
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{romtech_server}}/knives/{{bruno_knife_id}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the knife was deleted", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+docs {
+  Run "Create knife" first.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

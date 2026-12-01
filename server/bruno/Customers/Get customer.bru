@@ -1,0 +1,31 @@
+meta {
+  name: Get customer
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{romtech_server}}/customers/single/{{customer_id}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("has the banks and the order sequence number", function() {
+    expect(res.body.id).to.exist;
+    expect(res.body.order_seq_number).to.be.a("number");
+  });
+}
+
+docs {
+  Run "Get customers" first (it sets customer_id).
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

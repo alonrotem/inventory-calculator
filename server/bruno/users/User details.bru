@@ -1,0 +1,30 @@
+meta {
+  name: User details
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{romtech_server}}/users/details/{{user_id}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an object", function() {
+    expect(res.body).to.be.an("object");
+  });
+}
+
+docs {
+  user_id is set by "user status".
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

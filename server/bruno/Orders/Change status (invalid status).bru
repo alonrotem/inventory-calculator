@@ -1,0 +1,34 @@
+meta {
+  name: Change status (invalid status)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{romtech_server}}/orders/status
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "order_id": "{{order_id}}",
+    "order_status": "no-such-status",
+    "notes": "bruno"
+  }
+}
+
+tests {
+  test("is refused (400, or 404/403 when the order is not reachable)", function() {
+    expect(res.status).to.be.oneOf([400, 403, 404]);
+  });
+}
+
+docs {
+  Changes nothing. A real change (e.g. to cancelled) lowers the customer order sequence number by 1.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

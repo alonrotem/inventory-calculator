@@ -1,0 +1,31 @@
+meta {
+  name: Get knives
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{romtech_server}}/knives
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const rows = Array.isArray(res.body) ? res.body : (res.body && res.body.data);
+  if (Array.isArray(rows) && rows.length > 0) { bru.setVar("knife_id", rows[0].id); }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is a list", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

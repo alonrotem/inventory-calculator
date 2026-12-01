@@ -1,0 +1,32 @@
+meta {
+  name: Clean up customer (nothing selected)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{romtech_server}}/customers/{{bruno_customer_id}}/clean_up
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "orders": false,
+    "allocations": false,
+    "banks": false
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+docs {
+  Nothing to clean up: the server refuses.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

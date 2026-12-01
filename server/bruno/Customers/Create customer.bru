@@ -1,0 +1,46 @@
+meta {
+  name: Create customer
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{romtech_server}}/customers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": 0,
+    "name": "Bruno test customer",
+    "business_name": "Bruno",
+    "email": "bruno-test@example.com",
+    "phone": "0000000",
+    "tax_id": "",
+    "customer_code": "BRU",
+    "banks": [],
+    "banks_baby_allocations": [],
+    "knives": []
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.customer) { bru.setVar("bruno_customer_id", res.body.customer.id); }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the customer was created", function() {
+    expect(res.body.customer).to.be.an("object");
+    expect(res.body.customer.id).to.be.above(0);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

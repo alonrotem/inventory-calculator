@@ -1,0 +1,20 @@
+meta {
+  name: Delete a log (missing file)
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{romtech_server}}/systemlogs/no-such-file.log
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

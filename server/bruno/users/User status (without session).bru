@@ -1,0 +1,24 @@
+meta {
+  name: User status (without session)
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{romtech_server}}/users/status
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 401
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

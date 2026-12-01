@@ -1,0 +1,30 @@
+meta {
+  name: Get log tail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{romtech_server}}/systemlogs/getlogtail/{{log_file}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body exists", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+docs {
+  Run "Get log files" first.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

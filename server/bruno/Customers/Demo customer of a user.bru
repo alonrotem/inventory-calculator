@@ -1,0 +1,22 @@
+meta {
+  name: Demo customer of a user
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{romtech_server}}/customers/demo/0
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("answers (a user without a demo customer gets an empty result)", function() {
+    expect(res.status).to.be.below(500);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

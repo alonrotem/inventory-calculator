@@ -1,0 +1,33 @@
+meta {
+  name: Get orders (by status)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{romtech_server}}/orders?page=1&perPage=10&status=cancelled
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  perPage: 10
+  status: cancelled
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("a list page: data array and meta", function() {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.meta).to.be.an("object");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

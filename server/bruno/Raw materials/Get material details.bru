@@ -5,9 +5,23 @@ meta {
 }
 
 get {
-  url: {{romtech_server}}/raw_materials/single/1
+  url: {{romtech_server}}/raw_materials/single/{{raw_material_id}}
   body: none
   auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an object", function() {
+    expect(res.body).to.be.an("object");
+  });
+}
+
+docs {
+  Run "Get materials" first (it sets raw_material_id).
 }
 
 settings {

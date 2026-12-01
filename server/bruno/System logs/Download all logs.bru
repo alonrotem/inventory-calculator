@@ -1,0 +1,22 @@
+meta {
+  name: Download all logs
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{romtech_server}}/systemlogs/getall/
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("a zip, or 404 when there are no logs", function() {
+    expect(res.status).to.be.oneOf([200, 404]);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

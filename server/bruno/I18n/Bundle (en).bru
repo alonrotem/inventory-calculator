@@ -1,0 +1,30 @@
+meta {
+  name: Bundle (en)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{romtech_server}}/i18n/bundle/en
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an object", function() {
+    expect(res.body).to.be.an("object");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

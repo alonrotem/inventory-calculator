@@ -1,0 +1,30 @@
+meta {
+  name: Wings of a customer
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{romtech_server}}/wings/customer/{{customer_id}}?customerWingsOnly=true
+  body: none
+  auth: inherit
+}
+
+params:query {
+  customerWingsOnly: true
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body exists", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

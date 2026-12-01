@@ -1,13 +1,30 @@
 meta {
   name: Get order
   type: http
-  seq: 1
+  seq: 4
 }
 
 get {
-  url: {{romtech_server}}/orders/57
+  url: {{romtech_server}}/orders/{{order_id}}
   body: none
   auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body is an object", function() {
+    expect(res.body).to.be.an("object");
+  });
+  test("has the heights", function() {
+    expect(res.body).to.have.property("total_height");
+  });
+}
+
+docs {
+  Run "Get orders" first (it sets order_id).
 }
 
 settings {

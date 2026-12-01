@@ -1,0 +1,26 @@
+meta {
+  name: Get wing by name
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{romtech_server}}/wings/names/nonexistent-wing
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("the body exists", function() {
+    expect(res.body).to.exist;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

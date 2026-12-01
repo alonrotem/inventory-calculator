@@ -10,6 +10,16 @@ get {
   auth: inherit
 }
 
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("is a zip", function() {
+    expect(res.headers["content-type"]).to.contain("zip");
+  });
+}
+
 settings {
   encodeUrl: true
   timeout: 0

@@ -1,0 +1,24 @@
+meta {
+  name: Flow (without session)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{romtech_server}}/transaction_history/flow/raw_material/1
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
+}
+
+assert {
+  res.status: eq 401
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
