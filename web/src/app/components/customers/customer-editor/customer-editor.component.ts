@@ -8,7 +8,7 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { NgSelectComponent, NgSelectModule } from '@ng-select/ng-select';
 import { DateStrPipe } from '../../../utils/pipes/date_pipe';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faSave, faTrashAlt, faTimesCircle, IconDefinition, faArrowLeft, faMoneyCheckDollar, faTriangleExclamation, faCalculator, faFlask } from '@fortawesome/free-solid-svg-icons';
+import { faSave, faTrashAlt, faTimesCircle, IconDefinition, faArrowLeft, faMoneyCheckDollar, faTriangleExclamation, faCalculator, faFlask, faBroom } from '@fortawesome/free-solid-svg-icons';
 import { ConfirmationDialogComponent } from "../../common/confirmation-dialog/confirmation-dialog.component";
 import { AutocompleteLibModule } from 'angular-ng-autocomplete';
 import { ToastService } from '../../../services/toast.service';
@@ -32,6 +32,7 @@ import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 import { TranslationKey } from '../../../i18n/translation-keys';
 import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
+import { BackupService } from '../../../services/backup.service';
 
 @Component({
   selector: 'app-customer-editor',
@@ -83,6 +84,7 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
   faTriangleExclamation: IconDefinition = faTriangleExclamation;
   faCalculator: IconDefinition = faCalculator;
   faFlask: IconDefinition = faFlask;
+  faBroom: IconDefinition = faBroom;
   is_new_customer: Boolean = true;
   banks_loaded_quantities: any[] = [];
   raw_materials_list: RawMaterialBasicDetails[] = [];
@@ -115,6 +117,13 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
   @ViewChild('disable_customer_dialog') disable_customer_dialog!: ModalDialogComponent;
   // the message typed in the dialog that asks to disable the customer
   disable_message: string = '';
+  @ViewChild('clean_up_dialog') clean_up_dialog!: ModalDialogComponent;
+  // the clean up: what to clean (banks include their allocations), and whether to download a backup first
+  clean_up_orders: boolean = false;
+  clean_up_allocations: boolean = false;
+  clean_up_banks: boolean = false;
+  clean_up_backup: boolean = true;
+  cleaning_up: boolean = false;
   @ViewChild('unsaved_changes_dialog') unsaved_changes_dialog!: UnsavedChangesDialogComponent;
   @ViewChild('hats_calculator') hats_calculator!: HatsCalculatorDialogComponent;
   @ViewChild("btn_save", { read: ElementRef }) btn_save!: ElementRef;
@@ -129,6 +138,7 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
     activatedRoute: ActivatedRoute,
     private unsavedNavigationConfirmationService: UnsavedNavigationConfirmationService,
     private usersService: UsersService,
+    private backupService: BackupService,
     toastService: ToastService,
     stateService: StateService,
     router: Router
@@ -492,5 +502,75 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
 
   disable_cancelled() {
     this.customerItem.is_disabled = false;
+  }
+
+  /** Backups can be created by the user. */
+  get can_create_backup(): boolean {
+    return this.usersService.does_user_have_access_to_area(this.usersService.currentUserValue, [{ area: 'backup', permission: 'C' }]);
+  }
+
+  /** The allocations of a bank are cleaned up with it. */
+  clean_up_banks_changed() {
+    if(this.clean_up_banks) {
+      this.clean_up_allocations = true;
+    }
+  }
+
+  get clean_up_nothing_selected(): boolean {
+    return !this.clean_up_orders && !this.clean_up_allocations && !this.clean_up_banks;
+  }
+
+  open_clean_up_dialog() {
+    if(this.clean_up_nothing_selected) {
+      return;
+    }
+    this.clean_up_dialog.open();
+  }
+
+  /** Downloads a backup of the system (the same as the backup page). Resolves with false when it failed. */
+  private download_backup(): Promise<boolean> {
+    return new Promise<boolean>(resolve => {
+      this.backupService.getBackup(true, true).subscribe({
+        next: (response) => {
+          const filename = this.backupService.extractFilename(response.headers.get('Content-Disposition')) || 'backup_file';
+          const url = window.URL.createObjectURL(new Blob([response.body!], { type: response.body!.type }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          window.URL.revokeObjectURL(url);
+          resolve(true);
+        },
+        error: () => resolve(false)
+      });
+    });
+  }
+
+  /** Confirmed: the backup is downloaded first (if the user chose it, and is permitted), and then the clean up takes place. */
+  async clean_up_confirmed() {
+    this.cleaning_up = true;
+    if(this.clean_up_backup && this.can_create_backup) {
+      if(!await this.download_backup()) {
+        this.toastService.showError(this.translation.t('customers:editor.clean_up.backup_failed'));
+        this.cleaning_up = false;
+        return;
+      }
+    }
+    this.customersService.cleanUpCustomer(this.customerItem.id, {
+      orders: this.clean_up_orders,
+      allocations: this.clean_up_allocations || this.clean_up_banks,
+      banks: this.clean_up_banks
+    }).subscribe({
+      next: (data) => {
+        this.toastService.showSuccess(data['message']);
+        this.clean_up_orders = this.clean_up_allocations = this.clean_up_banks = false;
+        this.cleaning_up = false;
+        this.getCustomer(this.customerItem.id);
+      },
+      error: (error) => {
+        this.toastService.showError(error?.error?.message || this.translation.t('customers:editor.clean_up.failed'));
+        this.cleaning_up = false;
+      }
+    });
   }
 }

@@ -33,6 +33,8 @@ export class BankAllocationDialogComponent implements ModalContentDirective, Mod
   @Input() QuantityInBank: number = 0;
   @Input() CurrentQuantity: number = 0;
   @Input() MaxQuantity: number = 0;
+  /** The allocation cannot be reduced below what was already cut from it (babies, or tails). It is part of the red "allocated" part of the bar. */
+  @Input() MinQuantity: number = 0;
   @Input() QuantityUnits: string = "";
   @Input() AllocationType: Bank_Allocation_Type = Bank_Allocation_Type.babies;
   @Input() LockAllocationType: boolean = false;
@@ -78,9 +80,9 @@ export class BankAllocationDialogComponent implements ModalContentDirective, Mod
   onOpen(): void {
 
     this.attemptedClose = false;
-    this.meter.bankQuantity = this.CurrentQuantity + this.QuantityInBank - (this.CurrentQuantity + this.RemainingInBank);
+    this.meter.bankQuantity = this.QuantityInBank - this.RemainingInBank;
     //console.log("this.meter.bankQuantity " + this.meter.bankQuantity);
-    this.meter.materialInUse = this.QuantityInBank - (this.CurrentQuantity + this.RemainingInBank);
+    this.meter.materialInUse = this.QuantityInBank - (this.CurrentQuantity + this.RemainingInBank) + this.MinQuantity;
     //console.log("this.meter.materialInUse " + this.meter.materialInUse);
     this.meter.totalCapacity = this.QuantityInBank;
     //console.log("this.meter.totalCapacity " + this.meter.totalCapacity);
@@ -97,7 +99,7 @@ export class BankAllocationDialogComponent implements ModalContentDirective, Mod
     //console.dir(this.editedObject);
     this.attemptedClose = true;
     this.quantityForm.form.markAllAsTouched();
-    let okToClose = (this.is_demo_customer) || ((this.CurrentQuantity > 0) && (this.CurrentQuantity <= this.MaxQuantity));
+    let okToClose = ((this.is_demo_customer) || ((this.CurrentQuantity > 0) && (this.CurrentQuantity <= this.MaxQuantity))) && (this.CurrentQuantity >= this.MinQuantity);
     if(this.quantityForm.valid && okToClose){
       return true;
     }
@@ -112,13 +114,13 @@ export class BankAllocationDialogComponent implements ModalContentDirective, Mod
   close: EventEmitter<Customer_Bank_Baby_Allocation> = new EventEmitter<Customer_Bank_Baby_Allocation>();
 
   capacityBarChanged(quantity:number){
-    this.CurrentQuantity = Math.round(this.meter.notInUseCapacity);
+    this.CurrentQuantity = Math.round(this.meter.notInUseCapacity) + this.MinQuantity;
   }
 
   quantityChanged() {
     //console.log("this.CurrentQuantity " + this.CurrentQuantity + ", this.MaxQuantity " + this.MaxQuantity);
     if(this.CurrentQuantity >= 0 && this.CurrentQuantity <= this.MaxQuantity){
-      this.meter.bankQuantity = this.CurrentQuantity + (this.QuantityInBank - this.RemainingInBank);
+      this.meter.bankQuantity = Math.max(this.CurrentQuantity, this.MinQuantity) + this.meter.materialInUse - this.MinQuantity;
       this.meter.recalculate();  
     }
   }

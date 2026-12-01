@@ -46,6 +46,11 @@ export class CustomersService {
     return this.apiService.put(`${environment.serverUrl}/customers/`, customer, { });
   };
 
+  /** Cleans up the data of a customer (see clean_up in the server): orders, allocations and/or banks. */
+  cleanUpCustomer = (id: number, options: { orders: boolean, allocations: boolean, banks: boolean }): Observable<any> => {
+    return this.apiService.post(`${environment.serverUrl}/customers/${id}/clean_up`, options, { });
+  };
+
   deleteCustomer = (id: number): Observable<any> => {
     return this.apiService.delete(`${environment.serverUrl}/customers/${id}`, { });
   };

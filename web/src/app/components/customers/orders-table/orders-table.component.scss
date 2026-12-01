@@ -123,6 +123,10 @@ td.editable:hover {
     max-width: 260px;
 }
 
+.orders_filter_number {
+    width: 8.5rem;
+}
+
 /*
  The status of an order colors its whole row. The text is always dark, on colors that are light in both the
  light and the dark theme, so that it stays readable in either. Statuses without a color keep the table's own.

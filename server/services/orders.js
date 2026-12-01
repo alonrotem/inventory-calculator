@@ -8,7 +8,7 @@ const fs = require('fs');
 const wings = require('./wings');
 const customers = require('./customers');
 const transaction_history = require('./transaction_history');
-const { buildListQuery } = require('./list-query');
+const { buildListQuery, columnCondition } = require('./list-query');
 const { logger } = require("../logger");
 
 async function can_user_access_customer_orders(user_id, customer_id, required_permission_level){
@@ -425,8 +425,17 @@ const ORDERS_LIST_COLUMNS = {
     white_hair_notes: { type: 'text', sql: 'white_hair_notes' },
     order_notes: { type: 'text', sql: 'order_notes' }
 };
+// the columns that have a filter of their own: the request has them by name, with a number or a comparison (e.g. 42, >40, <=45)
+const ORDERS_NUMBER_FILTERS = {
+    total_height: { type: 'number', sql: 'total_height' },
+    crown_longest: { type: 'number', sql: 'crown_longest' },
+    top_length: { type: 'number', sql: 'top_length' }
+};
 // columns that can only be sorted (they are filtered by their own controls, or not at all)
 const ORDERS_SORT_ONLY = {
+    total_height: 'total_height',
+    crown_longest: 'crown_longest',
+    top_length: 'top_length',
     order_id: 'order_id',
     order_status: STATUS_ORDER_SQL,
     isurgent: 'isurgent',
@@ -515,6 +524,9 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId, li
             concat(rm_crown.name, ' ', rm_crown.color) crown,
             ch.crown_visible,
             ch.crown_length,
+            wb_summary.crown_longest,
+            wb_summary.top_length,
+            ROUND(COALESCE(k.width_cm, w.knife, 0) + COALESCE(wb_summary.l1_length, 0) + COALESCE(wb_summary.crown_longest, 0), 2) total_height,
             w.knife,
             COALESCE(k.name, CAST(w.knife AS CHAR)) knife_name,
             o.white_hair_notes,
@@ -534,6 +546,14 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId, li
             left join orders_status os on os.order_id = o.id
             left join wings w on ch.wing_id = w.id
             left join knives k on w.knife_id = k.id
+            left join (
+                select parent_wing_id,
+                    max(case when position like 'C%' then length end) crown_longest,
+                    max(case when position = 'TOP' then length end) top_length,
+                    max(case when position = 'L1' then length end) l1_length
+                from wings_babies
+                group by parent_wing_id
+            ) wb_summary on wb_summary.parent_wing_id = ch.wing_id
             left join raw_materials rm_wall on ch.hat_material_id=rm_wall.id
             left join raw_materials rm_crown on ch.crown_material_id=rm_crown.id
             left join raw_materials rm_tails_r on ch.tails_material_id_r=rm_tails_r.id
@@ -547,6 +567,14 @@ async function get_orders_list(page = 1, perPage, customer_id, currentUserId, li
     const params = [...filter_params];
     if(text_filter) {
         conditions.push(text_filter.replace(/^WHERE /, ''));
+    }
+    for(const [name, column] of Object.entries(ORDERS_NUMBER_FILTERS)) {
+        const expression = typeof list[name] === 'string' ? list[name].trim() : '';
+        if(expression) {
+            const condition = columnCondition(column, expression);
+            conditions.push(condition.sql);
+            params.push(...condition.params);
+        }
     }
     if(typeof list.status === 'string' && ORDER_STATUSES.includes(list.status)) {
         conditions.push('order_status = ?');
@@ -629,6 +657,9 @@ async function get_order_details(order_id, currentUserId){
 
         ch.crown_visible,
         ch.crown_length,
+        wb_summary.crown_longest,
+        wb_summary.top_length,
+        ROUND(COALESCE(k.width_cm, w.knife, 0) + COALESCE(wb_summary.l1_length, 0) + COALESCE(wb_summary.crown_longest, 0), 2) total_height,
         w.knife,
         o.white_hair_notes,
         o.white_hair,
@@ -659,6 +690,14 @@ async function get_order_details(order_id, currentUserId){
         #left join orders_status os on os.order_id = o.id
         left join wings w on ch.wing_id = w.id
         left join knives k on w.knife_id = k.id
+        left join (
+            select parent_wing_id,
+                max(case when position like 'C%' then length end) crown_longest,
+                max(case when position = 'TOP' then length end) top_length,
+                max(case when position = 'L1' then length end) l1_length
+            from wings_babies
+            group by parent_wing_id
+        ) wb_summary on wb_summary.parent_wing_id = ch.wing_id
         left join raw_materials rm_wall on ch.hat_material_id=rm_wall.id
         left join raw_materials rm_crown on ch.crown_material_id=rm_crown.id
         left join raw_materials rm_tails_l on ch.tails_material_id_l=rm_tails_l.id
@@ -1071,8 +1110,36 @@ async function change_order_status(order_id, new_status, notes, currentUserId, a
     }
 }
 
+// Deletes all the orders of a customer, and its hats. What each order (that was not cancelled yet) took from the allocations goes back to them.
+// Runs in the transaction of the caller (conn). Returns the number of orders that were deleted.
+async function delete_customer_orders(customer_id, currentUserId, conn){
+    const customer_orders = helper.emptyOrRows(await db.transaction_query(
+        `select o.id,
+            (select os.order_status from orders_status os where os.order_id = o.id order by os.date desc, os.id desc limit 1) last_status
+        from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
+        where ch.customer_id=(?)
+        order by o.id`,
+        [customer_id], conn));
+    for(const order of customer_orders){
+        if(order.last_status !== 'cancelled'){      // a cancelled order has already given its material back
+            await return_order_material(order.id, currentUserId, conn);
+        }
+    }
+    await db.transaction_query(
+        `delete from orders_status where order_id in
+            (select o.id from orders o inner join customer_hats ch on ch.id = o.customer_hat_id where ch.customer_id=(?))`,
+        [customer_id], conn);
+    await db.transaction_query(
+        `delete from orders where customer_hat_id in (select id from customer_hats where customer_id=(?))`,
+        [customer_id], conn);
+    await db.transaction_query(`delete from customer_hats where customer_id=(?)`, [customer_id], conn);
+    return customer_orders.length;
+}
+
 module.exports = {
     create,
+    delete_customer_orders,
+    user_has_orders_area_permission,
     change_order_status,
     get_order_status_history,
     get_order_material_sources,

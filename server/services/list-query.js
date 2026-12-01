@@ -65,4 +65,4 @@ function buildListQuery(query, columns, defaultSortSql, clause = 'WHERE') {
   return { where, params, orderBy };
 }
 
-module.exports = { buildListQuery };
+module.exports = { buildListQuery, columnCondition };

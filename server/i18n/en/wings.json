@@ -68,6 +68,7 @@
     "assigned": "This wing is specifically assigned to the following customers:",
     "select_knife": "Select the knife for this wing:",
     "pick_knife": "Pick a knife",
+    "knife_required": "Pick a knife for the wing before saving",
     "total_height": "Total wing height: {{height}}",
     "shorten_pairs": "Allow shortening babies of this wing in pairs (for selected materials)",
     "preview": "Wing preview",

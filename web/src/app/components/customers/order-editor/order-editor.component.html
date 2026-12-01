@@ -111,6 +111,11 @@
                         <div class="field-inline">{{ orderDetails.diameter_inches | number: '1.1-1' }}"</div>
                     </div>
 
+                    <div>
+                        <div class="detail-title">{{ 'customers:orders.col.total_height' | t }}</div>
+                        <div class="field-inline">{{ orderDetails.total_height != null ? ('common:units.cm_1' | t: { value: orderDetails.total_height }) : '' }}</div>
+                    </div>
+
                 </div>           
             </div>        
             <!--/experimental-->            

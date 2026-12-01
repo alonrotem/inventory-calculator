@@ -271,6 +271,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
         allow_shortening_babies_in_pairs: false,
         customers: []
       };
+      this.applyDefaultKnife();
     }
   }
 
@@ -299,6 +300,23 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
     this.updateKnifeOptions();
   }
 
+  /** A new wing starts with the straight knife selected (or the first knife of the list, when there is no straight one). */
+  private applyDefaultKnife(){
+    if(!this.is_new_wing || !this.show_titles_buttons || !this.wing || this.wing.knife_id || this.knives.length == 0){
+      return;
+    }
+    if(this.customer_id > 0 && this.customerKnifeIds === null){
+      return;   // the customer's knives are not known yet
+    }
+    const knife = this.knives.find(k => /straight/i.test(k.name)) ?? this.knives[0];
+    this.wing.knife_id = knife.id;
+    this.wing.knife = knife.width_cm;
+    this.calculate_total_wing_height();
+    if(this.undoStack.length == 0){
+      this.startHistory();   // the default is where undo ends, not a change of the user
+    }
+  }
+
   // the knives to pick from: all of them, or the customer's (c_id) knives.
   // The wing's current knife is kept, so it still shows even if it's not one of the customer's knives
   updateKnifeOptions(){
@@ -306,6 +324,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
     this.knives = this.customerKnifeIds
       ? this.allKnives.filter(k => this.customerKnifeIds!.has(k.id) || k.id == current)
       : this.allKnives;
+    this.applyDefaultKnife();
   }
 
   calculate_total_wing_height(){
@@ -389,7 +408,10 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
   save(goToHatEditor: boolean = false, goToWingsList: boolean = false)
   {
     this.wingForm.form.markAllAsTouched();
-    if(this.wingForm.form.valid)
+    if(!this.wing?.knife_id){
+      this.toastService.showError(this.translation.t('wings:editor.knife_required'));
+    }
+    if(this.wingForm.form.valid && this.wing?.knife_id)
     {
       this.wingForm.form.markAsPristine();
       if(this.wing){

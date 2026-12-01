@@ -29,6 +29,30 @@
     </div>
 </app-modal-dialog>
 
+<!-- clean up: the big red "are you sure" -->
+<app-modal-dialog
+    #clean_up_dialog
+    [preventDismiss]="true"
+    [modalSize]="'lg'"
+    [modalTitle]="'customers:editor.clean_up.confirm_title' | t"
+    [btnSaveText]="'customers:editor.clean_up.confirm_yes' | t"
+    [btnSaveIcon]="faBroom"
+    [btnSaveClass]="'btn-danger btn-lg'"
+    [btnCancelText]="'common:actions.cancel' | t"
+    (confirm)="clean_up_confirmed()">
+    <div class="border border-danger border-3 rounded p-3 bg-danger-subtle text-danger-emphasis text-center">
+        <fa-icon [icon]="faTriangleExclamation" class="text-danger" size="4x"></fa-icon>
+        <h4 class="mt-3 text-danger">{{ 'customers:editor.clean_up.confirm_text' | t: { name: customerItem.name } }}</h4>
+        <ul class="text-start d-inline-block fw-bold">
+            <li *ngIf="clean_up_orders">{{ 'customers:editor.clean_up.confirm_orders' | t }}</li>
+            <li *ngIf="clean_up_allocations || clean_up_banks">{{ 'customers:editor.clean_up.confirm_allocations' | t }}</li>
+            <li *ngIf="clean_up_banks">{{ 'customers:editor.clean_up.confirm_banks' | t }}</li>
+        </ul>
+        <div class="fw-bold">{{ 'customers:editor.clean_up.confirm_irreversible' | t }}</div>
+        <div *ngIf="clean_up_backup && can_create_backup" class="mt-2">{{ 'customers:editor.clean_up.confirm_backup' | t }}</div>
+    </div>
+</app-modal-dialog>
+
 <app-unsaved-changes-dialog #unsaved_changes_dialog></app-unsaved-changes-dialog>
 
 <app-hats-calculator-dialog #hats_calculator />
@@ -199,6 +223,36 @@
                     <label class="text-danger form-check-label" for="chkDisableCustomer">
                         {{ 'customers:editor.advanced.disable' | t }}
                     </label>
+                </div>
+            </div>
+
+            <!-- clean up -->
+            <div class="advanced-row border border-danger rounded p-3 mx-auto my-4" style="width: 85%; max-width: 40rem;" *ngIf="!is_new_customer && customerItem.id > 0">
+                <h5 class="text-danger"><fa-icon [icon]="faBroom" class="me-2"></fa-icon>{{ 'customers:editor.clean_up.title' | t }}</h5>
+                <div class="mb-2">{{ 'customers:editor.clean_up.explanation' | t }}</div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkCleanUpOrders" [(ngModel)]="clean_up_orders" [ngModelOptions]="{ standalone: true }">
+                    <label class="form-check-label" for="chkCleanUpOrders">{{ 'customers:editor.clean_up.orders' | t }}</label>
+                    <div class="small text-secondary">{{ 'customers:editor.clean_up.orders_hint' | t }}</div>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkCleanUpAllocations" [(ngModel)]="clean_up_allocations" [ngModelOptions]="{ standalone: true }" [disabled]="clean_up_banks">
+                    <label class="form-check-label" for="chkCleanUpAllocations">{{ 'customers:editor.clean_up.allocations' | t }}</label>
+                    <div class="small text-secondary">{{ 'customers:editor.clean_up.allocations_hint' | t }}</div>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="chkCleanUpBanks" [(ngModel)]="clean_up_banks" [ngModelOptions]="{ standalone: true }" (change)="clean_up_banks_changed()">
+                    <label class="form-check-label" for="chkCleanUpBanks">{{ 'customers:editor.clean_up.banks' | t }}</label>
+                    <div class="small text-secondary">{{ 'customers:editor.clean_up.banks_hint' | t }}</div>
+                </div>
+                <div class="form-check mt-3" *ngIf="can_create_backup">
+                    <input class="form-check-input" type="checkbox" id="chkCleanUpBackup" [(ngModel)]="clean_up_backup" [ngModelOptions]="{ standalone: true }">
+                    <label class="form-check-label" for="chkCleanUpBackup">{{ 'customers:editor.clean_up.backup' | t }}</label>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-danger" [disabled]="clean_up_nothing_selected || cleaning_up" (click)="open_clean_up_dialog()">
+                        <fa-icon [icon]="faBroom"></fa-icon> {{ 'customers:editor.clean_up.button' | t }}
+                    </button>
                 </div>
             </div>
 

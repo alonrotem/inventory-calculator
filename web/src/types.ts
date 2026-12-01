@@ -636,6 +636,9 @@ export interface OrderDetails {
     tails_allocation_id_r: number;
     crown_visible: number;
     crown_length: number;
+    total_height?: number | null;     // the knife width + L1 + the longest crown baby
+    crown_longest?: number | null;    // the longest crown baby
+    top_length?: number | null;       // the top baby
     knife: number;
     white_hair_notes: string;
     white_hair: boolean;
@@ -718,6 +721,9 @@ export interface OrderListItem {
     crown: string,
     crown_visible: number;
     crown_length: number;
+    total_height?: number | null;     // the knife width + L1 + the longest crown baby
+    crown_longest?: number | null;    // the longest crown baby
+    top_length?: number | null;       // the top baby
     knife: number;
     knife_name: string;     // the name of the wing's knife (its size when it has no knife)
     white_hair_notes: string;

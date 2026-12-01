@@ -60,13 +60,17 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
   // by default the list is in the order of the statuses (new first), the latest first within a status.
   // the sort the list was left with is kept, so that it opens the same way next time
   private static readonly SORT_KEY = 'orders';
-  private static readonly SORT_COLUMNS = ['order_id', 'hat_id_with_customer', 'order_status', 'isurgent', 'customer_name', 'ordering_customer', 'wall', 'kippa_size', 'wing_quantity', 'crown', 'crown_visible', 'crown_length', 'knife_name', 'white_hair', 'white_hair_notes', 'date', 'order_notes'];
+  private static readonly SORT_COLUMNS = ['order_id', 'hat_id_with_customer', 'order_status', 'isurgent', 'customer_name', 'ordering_customer', 'wall', 'kippa_size', 'wing_quantity', 'crown', 'crown_visible', 'crown_length', 'total_height', 'crown_longest', 'top_length', 'knife_name', 'white_hair', 'white_hair_notes', 'date', 'order_notes'];
   sortColumn?: string = loadListSort(OrdersTableComponent.SORT_KEY, OrdersTableComponent.SORT_COLUMNS)?.column;
   sortDirection: 'asc' | 'desc' = loadListSort(OrdersTableComponent.SORT_KEY, OrdersTableComponent.SORT_COLUMNS)?.direction ?? 'asc';
   filterColumn: string = '';        // '' : all columns
   filterText: string = '';
   filterStatus: string = '';        // '' : all statuses
   filterUrgent: boolean = false;
+  // the filters of their own (a number, or a comparison: 42, >40, <=45)
+  filterTotalHeight: string = '';
+  filterCrownLongest: string = '';
+  filterTopLength: string = '';
   statuses: Status[] = Object.values(Status);   // in the order of the list
   private filterTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -75,7 +79,8 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
   }
 
   get anyFilterActive(): boolean {
-    return this.filterActive || this.filterStatus !== '' || this.filterUrgent;
+    return this.filterActive || this.filterStatus !== '' || this.filterUrgent
+      || this.filterTotalHeight.trim() !== '' || this.filterCrownLongest.trim() !== '' || this.filterTopLength.trim() !== '';
   }
 
   constructor(
@@ -129,6 +134,15 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
       if (this.filterColumn) {
         list.filter_column = this.filterColumn;
       }
+    }
+    if (this.filterTotalHeight.trim()) {
+      list['total_height'] = this.filterTotalHeight.trim();
+    }
+    if (this.filterCrownLongest.trim()) {
+      list['crown_longest'] = this.filterCrownLongest.trim();
+    }
+    if (this.filterTopLength.trim()) {
+      list['top_length'] = this.filterTopLength.trim();
     }
     if (this.filterStatus) {
       list['status'] = this.filterStatus;
@@ -195,6 +209,21 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
     this.filterTimer = setTimeout(() => this.geOrders(1), 300);
   }
 
+  /** One of the filters of their own was typed: the list is asked for after a short pause in typing. */
+  numberFilterChanged(filter: 'total_height' | 'crown_longest' | 'top_length', text: string) {
+    if (filter === 'total_height') {
+      this.filterTotalHeight = text;
+    }
+    else if (filter === 'crown_longest') {
+      this.filterCrownLongest = text;
+    }
+    else {
+      this.filterTopLength = text;
+    }
+    clearTimeout(this.filterTimer);
+    this.filterTimer = setTimeout(() => this.geOrders(1), 300);
+  }
+
   filterColumnChanged(column: string) {
     this.filterColumn = column;
     if (this.filterActive) {
@@ -222,6 +251,9 @@ export class OrdersTableComponent extends NavigatedMessageComponent implements O
     this.filterColumn = '';
     this.filterStatus = '';
     this.filterUrgent = false;
+    this.filterTotalHeight = '';
+    this.filterCrownLongest = '';
+    this.filterTopLength = '';
     this.geOrders(1);
   }
 

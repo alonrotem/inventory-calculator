@@ -108,6 +108,8 @@
                     bindValue="id"
                     [searchFn]="knifeSearch"
                     name="knife_selector"
+                    #knifeModel="ngModel"
+                    required
                     [placeholder]="'wings:editor.pick_knife' | t"
                     [ngModel]="wing!.knife_id"
                     (change)="knifeChanged($event)"
@@ -130,6 +132,7 @@
                         </div>
                     </ng-template>
                 </ng-select>
+                <div class="text-danger" *ngIf="knifeModel.invalid && (knifeModel.touched || knifeModel.dirty)">{{ 'wings:editor.knife_required' | t }}</div>
                 @if (hoveredKnife && knifeShapes[hoveredKnife.id]; as shape) {
                     <div class="knife_hover_preview" [style.left.px]="hoverPosition.left" [style.top.px]="hoverPosition.top">
                         <svg class="knife_picture knife_picture_large" [attr.viewBox]="shape.viewBox" preserveAspectRatio="xMidYMid meet"><path [attr.d]="shape.d" /></svg>

@@ -12,6 +12,7 @@ import { NumericInputDirective } from '../../../utils/directives/auto-numeric.di
 import { SettingsService } from '../../../services/settings.service';
 import { faSave, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
+import { TranslationService } from '../../../i18n/translation.service';
 
 @Component({
   selector: 'app-baby-editor-dialog',
@@ -61,25 +62,21 @@ export class BabyEditorDialogComponent implements ModalContentDirective, ModalDi
   public editedObject: null = null;
   //appendBaby: EventEmitter<{ length: number; quantity: number }> = new EventEmitter<{ length: number; quantity: number }>();
   babiesUpdated: EventEmitter<{changes_made: boolean, babies: { length: number; quantity: number }[]}> = new EventEmitter<{changes_made: boolean, babies: { length: number; quantity: number }[]}>();
-  customer_banks_babies_reduce_from_allocation: boolean = false;
+  /** The units available in the allocation when the dialog was opened, and the number of babies it had then (for the limit below). */
+  private initial_units_available: number = 0;
+  private initial_total: number = 0;
 
 
   isSubmitted : boolean = false;
   babyEditMode: boolean = false; // babyEditmode: editing an existing baby. Otherwise in add mode
   @Input() is_demo_customer: boolean = false;
 
-  constructor(private fb: FormBuilder, private toastService: ToastService, private settingsService: SettingsService) {
+  constructor(private fb: FormBuilder, private toastService: ToastService, private settingsService: SettingsService, private translation: TranslationService) {
   }
 
   close: EventEmitter<any> = new EventEmitter<Baby>();
 
   ngAfterViewInit(): void {
-    this.settingsService.getSettings(["customer_banks_babies_reduce_from_allocation"]).subscribe({
-      next: (setting:Record<string, any>) => { 
-        this.customer_banks_babies_reduce_from_allocation = setting["customer_banks_babies_reduce_from_allocation"]; 
-      },
-      error: (err: any) => { console.error(err) }
-    });    
     this.length_picker.lengthChange.subscribe((value: number[]) => {
       this.highlighted_baby_length = value.length > 0 ? value[0] : this.min_length;
       this.highlightLength();
@@ -97,6 +94,8 @@ export class BabyEditorDialogComponent implements ModalContentDirective, ModalDi
     //keeping a copy, for cancellation
     this.edited_babies = (JSON.parse(JSON.stringify(this.babies_data)));
     this.top_ups = this.lengths.map(l => { return { length: l, top_up: 0 } });
+    this.initial_units_available = this.units_available;
+    this.initial_total = this.babies_data.reduce((n, b) => n + (Number(b.quantity) || 0), 0);
     //console.log("subscribing...");
 
     this.highlightLength();
@@ -107,6 +106,38 @@ export class BabyEditorDialogComponent implements ModalContentDirective, ModalDi
   error: (error: any)=> {
     alert(error);
   }});   
+  }
+
+  /** Every baby that is added takes a unit of the allocation, and never more than what is left in it (not for demo customers). */
+  get available_now(): number {
+    const total = this.edited_babies.reduce((n, b) => n + (Number(b.quantity) || 0), 0)
+      + this.top_ups.reduce((n, t) => n + (Number(t.top_up) || 0), 0);
+    return this.initial_units_available - (total - this.initial_total);
+  }
+
+  /** What is already set for the highlighted length (in the current mode), which the next value replaces. */
+  get stored_for_highlighted(): number {
+    if(this.babyEditMode){
+      return Number(this.edited_babies.find(b => b.length == this.highlighted_baby_length)?.quantity) || 0;
+    }
+    return Number(this.top_ups.find(t => t.length == this.highlighted_baby_length)?.top_up) || 0;
+  }
+
+  get highlighted_max(): number {
+    return this.available_now + this.stored_for_highlighted;
+  }
+
+  get highlighted_over_limit(): boolean {
+    if(this.is_demo_customer) {
+      return false;
+    }
+    return ((this.babyEditMode) ? this.highlighted_baby_quantity : this.highlighted_baby_top_up) > this.highlighted_max;
+  }
+
+  private notify_not_enough(){
+    this.toastService.showError(this.translation.t('wings:baby_editor.not_enough', {
+      available: this.available_now, before: this.stored_for_highlighted, max: this.highlighted_max
+    }));
   }
 
   switch_mode(){
@@ -170,6 +201,10 @@ export class BabyEditorDialogComponent implements ModalContentDirective, ModalDi
         return false;
       }
       else {
+        if(this.highlighted_over_limit){
+          this.notify_not_enough();
+          return false;
+        }
         this.updateCurrentHighlghtedValues();
         this.edited_babies.forEach(b => {
           let baby_to_modify = this.babies_data.find(bd => bd.length == b.length);
@@ -218,11 +253,9 @@ export class BabyEditorDialogComponent implements ModalContentDirective, ModalDi
   */
   sendit(event:any){
     this.enter_was_pressed_dont_close_the_dialog = true;
-    if(this.customer_banks_babies_reduce_from_allocation && this.highlighted_baby_quantity > this.units_available + this.highlighted_baby_quantity_before_change)
+    if(this.highlighted_over_limit){
+      this.notify_not_enough();
       return;
-    
-    if(this.customer_banks_babies_reduce_from_allocation) {
-      this.units_available -= ((this.babyEditMode)? (this.highlighted_baby_quantity - this.highlighted_baby_quantity_before_change) : this.highlighted_baby_top_up);
     }
 
     if(this.highlighted_baby_length >= this.min_length){

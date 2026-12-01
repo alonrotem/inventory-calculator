@@ -170,4 +170,24 @@ router.delete('/:id',
     }
   });
 
+/* POST: clean up the data of a customer: { orders, allocations, banks } */
+router.post('/:id/clean_up',
+  auth_request([{requiredArea:'customers', requiredPermission:'D'}, {requiredArea:'customer_resources_by_customer_id', requiredPermission:'D'}]),
+  async function(req, res, next) {
+    try {
+      logger.info(`post /customers/${req.params.id}/clean_up ${JSON.stringify(req.body)}`);
+      let response = await customers.clean_up(req.params.id, req.body, req["auth_token"].id);
+      logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+      res.json(response);
+    } catch (err) {
+      logger.error(`Error cleaning up customer ${err.message}`);
+      if(err.status){
+        res.status(err.status).json(i18n.error_body(req, err));
+      }
+      else {
+        next(err);
+      }
+    }
+  });
+
 module.exports = router;

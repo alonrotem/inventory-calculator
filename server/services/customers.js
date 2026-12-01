@@ -964,6 +964,80 @@ async function remove(id, currentUserId, active_connection=null){
   }
 }
 
+/**
+ * Cleans up the data of a customer, in one transaction. options: { orders, allocations, banks } (true to clean up).
+ *  orders:      all the orders (and hats) are deleted; the babies and tails they took go back to their allocations
+ *  allocations: all the allocations are deleted; their units go back to their banks
+ *  banks:       all the banks (and their allocations) are deleted; their units go back to their purchases
+ * The material ledger records each movement.
+ */
+async function clean_up(id, options, currentUserId){
+  const do_orders = !!options?.orders;
+  const do_banks = !!options?.banks;
+  const do_allocations = !!options?.allocations || do_banks;     // the allocations of a bank go with it
+  if(!do_orders && !do_allocations){
+    throw i18n.translatable_error(400, 'server:customers.clean_up_nothing');
+  }
+  if(!await canUserAccessThisCustomer(id, currentUserId, "D") || !await canUserAccessAdvancedCustomerFeatures(currentUserId, "U")){
+    throw i18n.translatable_error(403, 'server:customers.no_clean_up');
+  }
+  // (required here and not at the top of the file: orders.js requires this file)
+  const orders = require('./orders');
+  if(do_orders && !await orders.user_has_orders_area_permission(currentUserId, ['D'])){
+    throw i18n.translatable_error(403, 'server:customers.no_clean_up');
+  }
+
+  const customer_id = Number(id);
+  const active_connection = await db.trasnaction_start();
+  try {
+    const summary = { orders: 0, allocations: 0, banks: 0 };
+
+    if(do_orders){
+      summary.orders = await orders.delete_customer_orders(customer_id, currentUserId, active_connection);
+    }
+
+    const banks = helper.emptyOrRows(await db.transaction_query(
+      `select id, raw_material_purchase_id from customer_banks where customer_id=(?)`, [customer_id], active_connection));
+    const allocation_ids = helper.emptyOrRows(await db.transaction_query(
+      `select id from customer_banks_allocations where customer_bank_id in (select id from customer_banks where customer_id=(?))`,
+      [customer_id], active_connection)).map(a => a.id);
+
+    if(do_banks){
+      // the banks give their allocations back, and then themselves, to their purchases
+      await delete_all_customer_banks(`where customer_id=${customer_id}`, false, active_connection, currentUserId);
+      summary.banks = banks.length;
+      summary.allocations = allocation_ids.length;
+      const purchase_ids = [...new Set(banks.map(b => b.raw_material_purchase_id))];
+      if(purchase_ids.length > 0){
+        await db.transaction_query(
+          `update raw_material_purchases rmp
+            set rmp.remaining_quantity = rmp.purchase_quantity - COALESCE((select sum(cb.quantity) from customer_banks cb where cb.raw_material_purchase_id = rmp.id), 0)
+            where rmp.id in (?)`,
+          [purchase_ids], active_connection);
+      }
+    }
+    else if(do_allocations && allocation_ids.length > 0){
+      for(const allocation_id of allocation_ids){
+        await transaction_history.release_allocation(active_connection, allocation_id, currentUserId);
+      }
+      await db.transaction_query(`delete from allocation_babies where allocation_id in (?)`, [allocation_ids], active_connection);
+      await db.transaction_query(`delete from customer_banks_allocations where id in (?)`, [allocation_ids], active_connection);
+      await db.transaction_query(`update customer_banks set remaining_quantity = quantity where customer_id=(?)`, [customer_id], active_connection);
+      summary.allocations = allocation_ids.length;
+    }
+
+    await db.transaction_commit(active_connection);
+    return { message: i18n.tr('server:customers.clean_up_done', summary), summary };
+  }
+  catch(error){
+    await db.transaction_rollback(active_connection);
+    throw(error);
+  }
+  finally {
+    await db.transaction_release(active_connection);
+  }
+}
+
 //add/remove/update customer banks for raw material
 //gets the current state of banks per raw material.
 // * removes ones from the db that are no longer there
@@ -1313,6 +1387,7 @@ module.exports = {
     getDemoCustomerForUserId,
     getMultiple,
     remove,
+    clean_up,
     getNames,
     sync_banks_for_raw_material,
     moveBabiesToOrder,
