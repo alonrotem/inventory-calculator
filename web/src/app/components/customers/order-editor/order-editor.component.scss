@@ -19,16 +19,41 @@
     text-transform: capitalize;
 }
 
-.order-status-completed, .order-status-shipped, .order-status-ready {
+.order-status-shipped {
     color: var(--bs-success);
 }
 
-.order-status-tentative, .order-status-new, .order-status-inline  {
-    color: var(--bs-primary);
+/* the list of statuses to change to (our own list: the options of a select are colored by the browser when hovered).
+   The items keep their colors when the mouse is over them. */
+.status-picker-button {
+    cursor: pointer;
 }
 
-.order-status-cancelled, .order-status-onhold {
-    color: var(--bs-danger);
+.status-picker-list {
+    z-index: 5;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.375rem;
+    overflow: hidden;
+}
+
+.status-picker-item {
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0.375rem 0.75rem;
+    text-align: start;
+    cursor: pointer;
+}
+
+.status-picker-placeholder {
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+/* the statuses that have colors (see styles.scss) are shown as a label */
+.order-status[class*="status-colored-"] {
+    padding: 0 0.5rem;
+    border-radius: 0.25rem;
 }
 
 .order-status-area {

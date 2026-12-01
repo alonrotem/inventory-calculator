@@ -297,6 +297,8 @@ CALL add_column_if_not_exists('customers', 'default_num_of_wings_per_hat', 'INT 
 CALL add_column_if_not_exists('customers', 'is_disabled', 'BOOL not null default false');
 
 -- Role permissions: widen the area ENUM first (existing DBs), then add missing permissions
+-- Remove rows of an area that is not in the ENUM (it was added by mistake), or the ENUM cannot be converted
+delete from `role_permissions` where `area` not in ('dashboard', 'raw_materials', 'bank_baby_management', 'customers', 'customers_advanced_features', 'orders', 'knives', 'wings', 'wings_through_orders', 'system_settings', 'backup', 'system_logs', 'user_management', 'customer_resources_by_customer_id', 'orders_resources_by_customer_id');
 CALL convert_column_type('role_permissions', 'area', "ENUM('dashboard', 'raw_materials', 'bank_baby_management', 'customers', 'customers_advanced_features', 'orders', 'knives', 'wings', 'wings_through_orders', 'system_settings', 'backup', 'system_logs', 'user_management', 'customer_resources_by_customer_id', 'orders_resources_by_customer_id') NOT NULL");
 -- Adds only the permissions a role does not have yet, so permissions changed by an admin are kept.
 -- Roles are matched by name to their first row (lowest id), as `roles` may hold repeated names.

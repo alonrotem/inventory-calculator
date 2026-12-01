@@ -1,7 +1,7 @@
 meta {
   name: User details
   type: http
-  seq: 20
+  seq: 19
 }
 
 get {
@@ -20,11 +20,11 @@ tests {
   });
 }
 
-docs {
-  user_id is set by "user status".
-}
-
 settings {
   encodeUrl: true
   timeout: 0
+}
+
+docs {
+  user_id is set by "user status".
 }

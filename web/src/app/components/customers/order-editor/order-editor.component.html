@@ -16,7 +16,7 @@
                 <button class="btn btn-secondary ms-3" (click)="exportPdf()"><span class="icon-file-pdf"></span> PDF</button>
             </span>
             <span class="order-status-area" [class.clickable]="next_statuses.length > 0" (click)="openUpdateStatus()" [attr.title]="next_statuses.length > 0 ? ('customers:order_editor.change_status' | t) : null">
-                <span>{{ 'customers:order_editor.status' | t }} <span class="order-status order-status-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</span></span>
+                <span>{{ 'customers:order_editor.status' | t }} <span class="order-status order-status-{{orderDetails.last_status}} status-colored-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</span></span>
                 <span *ngIf="next_statuses.length > 0">
                     <span class="text-primary">
                         <fa-icon [icon]="faPencil"></fa-icon>
@@ -341,14 +341,20 @@
   (confirm)="statusConfirmed()">
   <div class="mb-3">
     {{ 'customers:order_editor.change_status_current' | t }}
-    <strong class="order-status order-status-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</strong>
+    <strong class="order-status order-status-{{orderDetails.last_status}} status-colored-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</strong>
   </div>
   <div class="mb-3">
     <label class="form-label" for="new_status">{{ 'customers:order_editor.change_status_new' | t }}</label>
-    <select id="new_status" class="form-select" [(ngModel)]="new_status">
-      <option value="" disabled>{{ 'customers:order_editor.change_status_choose' | t }}</option>
-      <option *ngFor="let status of allowed_statuses" [value]="status">{{ status | tenum: 'customers:order_status.' }}</option>
-    </select>
+    <!-- a list of our own (not a select): the browser colors the option under the mouse by itself, and it cannot be styled -->
+    <div class="status-picker position-relative">
+      <button type="button" id="new_status" [class]="'form-select text-start status-picker-button status-colored-' + new_status" (click)="status_list_open = !status_list_open" [attr.aria-expanded]="status_list_open">
+        {{ new_status ? (new_status | tenum: 'customers:order_status.') : ('customers:order_editor.change_status_choose' | t) }}
+      </button>
+      <div *ngIf="status_list_open" class="status-picker-list position-absolute w-100 shadow">
+        <button type="button" class="status-picker-item status-picker-placeholder" (click)="choose_status('')">{{ 'customers:order_editor.change_status_choose' | t }}</button>
+        <button type="button" *ngFor="let status of allowed_statuses" [class]="'status-picker-item status-colored-' + status" (click)="choose_status(status)">{{ status | tenum: 'customers:order_status.' }}</button>
+      </div>
+    </div>
   </div>
   <div>
     <label class="form-label" for="status_notes">{{ 'customers:order_editor.change_status_notes' | t }}</label>
@@ -381,7 +387,7 @@
     </thead>
     <tbody>
       <tr *ngFor="let record of status_history">
-        <td><span class="order-status order-status-{{record.order_status}}">{{ record.order_status | tenum: 'customers:order_status.' }}</span></td>
+        <td><span class="order-status order-status-{{record.order_status}} status-colored-{{record.order_status}}">{{ record.order_status | tenum: 'customers:order_status.' }}</span></td>
         <td>{{ record.date | dateStr }}</td>
         <td style="white-space: pre-line;">{{ record.notes }}</td>
         <td>{{ record.updated_by_name }}</td>

@@ -108,6 +108,7 @@ export class OrderEditorComponent implements OnInit {
   /** The change of the order's status (the dialog): the statuses it can be changed to from its current one, the choice and the notes. */
   allowed_statuses: Status[] = [];
   new_status: string = '';
+  status_list_open: boolean = false;
   status_notes: string = '';
 
   /** The pages of the wing diagram in real size, as images for printing (none until they are drawn, see drawDiagramPages). */
@@ -186,7 +187,13 @@ export class OrderEditorComponent implements OnInit {
     }
     this.new_status = this.allowed_statuses.length == 1 ? this.allowed_statuses[0] : '';
     this.status_notes = '';
+    this.status_list_open = false;
     this.status_dialog.open();
+  }
+
+  choose_status(status: string){
+    this.new_status = status;
+    this.status_list_open = false;
   }
 
   /** The dialog is only closed by "Change status" when a status was chosen. */

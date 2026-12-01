@@ -1,7 +1,7 @@
 meta {
   name: Users (without session)
   type: http
-  seq: 21
+  seq: 20
 }
 
 get {
@@ -10,12 +10,12 @@ get {
   auth: inherit
 }
 
-script:pre-request {
-  req.deleteHeader("authorization");
-}
-
 assert {
   res.status: eq 401
+}
+
+script:pre-request {
+  req.deleteHeader("authorization");
 }
 
 settings {

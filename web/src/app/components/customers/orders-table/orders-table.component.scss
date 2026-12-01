@@ -127,30 +127,4 @@ td.editable:hover {
     width: 8.5rem;
 }
 
-/*
- The status of an order colors its whole row. The text is always dark, on colors that are light in both the
- light and the dark theme, so that it stays readable in either. Statuses without a color keep the table's own.
-*/
-tr.row-status-new      { --status-bg: #fff3b8; }
-tr.row-status-tentative { --status-bg: #f0dc8a; }
-tr.row-status-inline  { --status-bg: #ffd9ae; }
-tr.row-status-ready    { --status-bg: #c8eccf; }
-tr.row-status-shipped  { --status-bg: #fbd3e4; }
-
-tr.row-status-new > td:not(.editable:hover),
-tr.row-status-tentative > td:not(.editable:hover),
-tr.row-status-inline > td:not(.editable:hover),
-tr.row-status-ready > td:not(.editable:hover),
-tr.row-status-shipped > td:not(.editable:hover) {
-    background-color: var(--status-bg) !important;
-    box-shadow: none !important;     /* the table's stripes */
-    color: #1b1b1b !important;
-}
-
-tr.row-status-new:hover > td:not(.editable:hover),
-tr.row-status-tentative:hover > td:not(.editable:hover),
-tr.row-status-inline:hover > td:not(.editable:hover),
-tr.row-status-ready:hover > td:not(.editable:hover),
-tr.row-status-shipped:hover > td:not(.editable:hover) {
-    filter: brightness(0.92);
-}
+/* The colors of the statuses (the order column) are in styles.scss */

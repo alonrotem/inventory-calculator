@@ -2,6 +2,24 @@
 @import "bootstrap/scss/variables";
 
 /* You can add global styles to this file, and also import other style files */
+
+/* The colors of the order statuses (the order column of the orders table, the status of the order, the list of statuses).
+   The text is black, except on cancelled. Shipped has no color of its own. */
+.status-colored-new       { --status-bg: #FFF3B8; --status-fg: #000000; }
+.status-colored-tentative { --status-bg: #FD9A01; --status-fg: #000000; }
+.status-colored-inline    { --status-bg: #FF66FF; --status-fg: #000000; }
+.status-colored-onhold    { --status-bg: #FFFF00; --status-fg: #000000; }
+.status-colored-ready     { --status-bg: #00FF00; --status-fg: #000000; }
+.status-colored-cancelled { --status-bg: #FE0002; --status-fg: #FFFFFF; }
+.status-colored-completed { --status-bg: #00FFFF; --status-fg: #000000; }
+
+.status-colored-new, .status-colored-tentative, .status-colored-inline,
+.status-colored-onhold, .status-colored-ready, .status-colored-cancelled, .status-colored-completed {
+    background-color: var(--status-bg) !important;
+    color: var(--status-fg) !important;
+    box-shadow: none !important;     /* the stripes of a table */
+}
+
 html, body {
     height: 100%;
 }

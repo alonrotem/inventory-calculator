@@ -110,9 +110,9 @@
           </tr>
         </thead>
         <tbody>           
-          <tr *ngFor="let order of this.orders; index as i" role="button" [class]="'row-status-' + order.order_status">
+          <tr *ngFor="let order of this.orders; index as i" role="button">
             <td (click)="go_to_odrer(order.order_id, customer_id)" class="text-center frozen frozen-id">{{ order.order_id }}</td>
-            <td (click)="go_to_odrer(order.order_id, customer_id)" class="frozen frozen-order">{{ order.hat_id_with_customer }}</td>
+            <td (click)="go_to_odrer(order.order_id, customer_id)" class="frozen frozen-order" [class]="'frozen frozen-order status-colored-' + order.order_status">{{ order.hat_id_with_customer }}</td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.order_status | tenum: 'customers:order_status.' }}</td>
             <td class="editable text-center" (click)="update_boolean_status(updating_urgent_status, i, 'isurgent')"><fa-icon *ngIf="updating_urgent_status[i]" [icon]="faArrowsRotate" [animation]="'spin'"></fa-icon><input *ngIf="!updating_urgent_status[i]" class="form-check-input danger-checkbox" type="checkbox" onclick="return false;" [checked]="order.isurgent" /></td>
             <td (click)="go_to_odrer(order.order_id, customer_id)">{{ order.customer_name }}</td>
