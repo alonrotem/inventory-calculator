@@ -647,8 +647,6 @@ CREATE TABLE  IF NOT EXISTS `customer_hats`
     
     `tails_allocation_id_r`	INT NOT NULL default 0,
     `tails_allocation_id_l` INT NOT NULL default 0,
-    `tails_overdraft_r`		FLOAT not NULL default 0.17,
-    `tails_overdraft_l`		FLOAT not NULL default 0.17,
     
     `mayler_width`	FLOAT NULL,
     `hr_width`	FLOAT NULL default 0.17,

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
-import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord } from '../../types';
+import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource } from '../../types';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -33,6 +33,12 @@ export class OrdersService {
 
   getOrderStatusHistory(order_id: number): Observable<OrderStatusHistoryRecord[]> {
     return this.apiService.get(`${environment.serverUrl}/orders/${order_id}/status_history`, {
+      responseType: 'json'
+    });
+  }
+
+  getOrderMaterialSources(order_id: number): Observable<OrderMaterialSource[]> {
+    return this.apiService.get(`${environment.serverUrl}/orders/${order_id}/material_sources`, {
       responseType: 'json'
     });
   }

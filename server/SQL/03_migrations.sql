@@ -114,17 +114,10 @@ call add_fk('customer_hats', 'fk_customer_hats_tails_alloc_id_l', 'tails_allocat
 call add_fk('customer_hats', 'fk_customer_hats_tails_alloc_id_r', 'tails_allocation_id_r', 'customer_banks_allocations', 'id', true);
 */
 
--- Tails overdraft (r/l)
-CALL rename_column('customer_hats', 'tails_overdraft', 'tails_overdraft_r');
-CALL add_column_if_not_exists('customer_hats', 'tails_overdraft_l', 'float null');
-call convert_column_type('customer_hats', 'tails_overdraft_l', 'float null');
-call convert_column_type('customer_hats', 'tails_overdraft_r', 'float null');
-
-update customer_hats set tails_overdraft_r = (tails_overdraft_r/2)
-	where tails_overdraft_l is null;
-
-update customer_hats set tails_overdraft_l = tails_overdraft_r 
-	where tails_overdraft_l is null;
+-- The tails overdraft is kept on the orders only (a hat serves many orders), not on customer_hats
+CALL drop_column_if_exists('customer_hats', 'tails_overdraft');
+CALL drop_column_if_exists('customer_hats', 'tails_overdraft_r');
+CALL drop_column_if_exists('customer_hats', 'tails_overdraft_l');
 
 
 -- Tails (hr/hl)
@@ -138,15 +131,16 @@ update customer_hats set hr_width = 0.17
 call convert_column_type('customer_banks_allocations', 'tails_quantity', 'float not null default 0');
 call convert_column_type('customer_banks_allocations', 'tails_in_orders', 'float not null default 0');
 
--- Single order overdrafts
+-- Single order overdrafts (r/l)
 CALL rename_column('orders', 'tails_overdraft', 'tails_overdraft_r');
+CALL add_column_if_not_exists('orders', 'tails_overdraft_r', 'float null');
 call convert_column_type('orders', 'tails_overdraft_r', 'float null');
 CALL add_column_if_not_exists('orders', 'tails_overdraft_l', 'float null');
 
 update orders set tails_overdraft_r = (tails_overdraft_r/2)
 	where tails_overdraft_l is null;
 
-update orders set tails_overdraft_l = tails_overdraft_r 
+update orders set tails_overdraft_l = tails_overdraft_r
 	where tails_overdraft_l is null;
 
 -- material can be used for H material

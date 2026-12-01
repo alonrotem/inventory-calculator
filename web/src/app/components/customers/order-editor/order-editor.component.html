@@ -5,10 +5,15 @@
             <span>
                 <!--http://localhost:4200/inventory/customer/orders?customer_id=10-->
                 <button class="btn btn-warning" (click)="goToCustomersList()"><fa-icon [icon]="faArrowLeft"></fa-icon></button>
-                <button class="btn btn-secondary" (click)="print()"><span class="icon-printer"></span> {{ 'customers:order_editor.print' | t }}</button>
-                <button class="btn btn-secondary" (click)="exportPdf()"><span class="icon-file-pdf"></span> PDF</button>
-                <label class="form-check-label ms-2"><input type="checkbox" class="form-check-input" [checked]="thickOutline" (change)="thickOutline = $any($event.target).checked"> {{ 'customers:order_editor.thick_outline' | t }}</label>
-                <button class="btn btn-success" *ngIf="unsaved_changes"><fa-icon [icon]="faSave"></fa-icon></button>
+                <span class="input-group d-inline-flex flex-nowrap w-auto align-middle">
+                    <button class="btn btn-secondary" (click)="print()" style="margin-inline-end: 0;"><span class="icon-printer"></span> {{ 'customers:order_editor.print' | t }}</button>
+                    <select class="form-select flex-grow-0 w-auto" [(ngModel)]="print_scope" [attr.aria-label]="'customers:order_editor.print_scope' | t" [attr.title]="'customers:order_editor.print_scope' | t">
+                        <option value="all">{{ 'customers:order_editor.print_scope_all' | t }}</option>
+                        <option value="sheet">{{ 'customers:order_editor.print_scope_sheet' | t }}</option>
+                        <option value="diagram">{{ 'customers:order_editor.print_scope_diagram' | t }}</option>
+                    </select>
+                </span>
+                <button class="btn btn-secondary ms-3" (click)="exportPdf()"><span class="icon-file-pdf"></span> PDF</button>
             </span>
             <span class="order-status-area" [class.clickable]="next_statuses.length > 0" (click)="openUpdateStatus()" [attr.title]="next_statuses.length > 0 ? ('customers:order_editor.change_status' | t) : null">
                 <span>{{ 'customers:order_editor.status' | t }} <span class="order-status order-status-{{orderDetails.last_status}}">{{ orderDetails.last_status | tenum: 'customers:order_status.' }}</span></span>
@@ -22,8 +27,13 @@
                 </span>
             </span>
         </div>
+        <div class="toolbar">
+            <label class="form-check-label ms-2"><input type="checkbox" class="form-check-input" [checked]="thickOutline" (change)="thickOutline = $any($event.target).checked"> {{ 'customers:order_editor.thick_outline' | t }}</label>
+            <button class="btn btn-success" *ngIf="unsaved_changes"><fa-icon [icon]="faSave"></fa-icon></button>
+            <button class="btn btn-secondary" style="margin-inline-end: 0px;" *ngIf="can_see_material_sources && orderDetails.id > 0" (click)="openMaterialSourcesDialog()"><fa-icon [icon]="faSitemap"></fa-icon> {{ 'customers:order_editor.material_sources' | t }}</button>
+        </div>        
 
-        <div class="printable-content" #printSection>
+        <div class="printable-content" #printSection [class.scope-sheet]="print_scope == 'sheet'" [class.scope-diagram]="print_scope == 'diagram'">
         <div class="sheet-page">
     
         <!-- loading animation -->
@@ -49,7 +59,62 @@
             </div>
         </div>
 
+
         <div  [hidden]="loading">
+
+            <!--experimental-->
+            <div class="row fields-row">
+                <div class="col d-flex flex-row flex-wrap justify-content-between">
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.last_update' | t }}</div>
+                        <div class="field-inline">
+                            {{ orderDetails.last_update_date | dateStr: true }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.hat_number' | t }}</div>
+                        <div class="field-inline">
+                            {{ orderDetails.hat_id_with_customer }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.hat_style' | t }}</div>
+                        <div class="field-inline">
+                            {{ orderDetails.wing_name }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.knife_model' | t }}</div>
+                        <div class="field-inline">{{ orderDetails.knife_name || orderDetails.knife }} ({{ 'common:units.cm_1' | t: { value: orderDetails.knife_width_cm } }})</div>
+                    </div>
+                </div>           
+            </div>
+
+            <div class="row fields-row">
+                <div class="col d-flex flex-row flex-wrap justify-content-between">
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.wings' | t }}</div>
+                        <div class="field-inline">{{ orderDetails.wing_quantity }}</div>
+                    </div>
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.mayler' | t }}</div>
+                        <div class="field-inline">{{ 'common:units.cm_1' | t: { value: orderDetails.mayler_width } }}</div>
+                    </div>
+
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.kippa_size' | t }}</div>
+                        <div class="field-inline">{{ 'common:units.cm_1' | t: { value: orderDetails.kippa_size | number: '1.1-1' } }}</div>
+                    </div>
+
+                    <div>
+                        <div class="detail-title">{{ 'customers:order_editor.diameter' | t }}</div>
+                        <div class="field-inline">{{ orderDetails.diameter_inches | number: '1.1-1' }}"</div>
+                    </div>
+
+                </div>           
+            </div>        
+            <!--/experimental-->            
+        <!--
             <div class="row fields-row">
                 <div class="col-lg-3 col-6 d-flex flex-column">
                     <div class="detail-title">{{ 'customers:order_editor.last_update' | t }}</div>
@@ -75,138 +140,177 @@
                     <div class="detail-field flex-grow-1">{{ orderDetails.wing_quantity }}</div>
                 </div>
             </div>
+        -->
 
 <div class="row  fields-row">
     <div class="col-1"></div>
     <div class="col-10">
     <table>
         <tr>
-            <td>Crown</td>
+            <td>{{ 'customers:order_editor.segment.crown' | t }}</td>
             <td>{{ orderDetails.crown_material }} {{ orderDetails.crown_material_color | tenum: 'common:colors.' }}</td>
-            <td>{{(orderDetails.crown_allocation_id > 0)?('customers:order_editor.alloc' | t) + orderDetails.crown_allocation_id :'No allocation (Tentative)' }}</td>
+            <td>{{(orderDetails.crown_allocation_id > 0)?('customers:order_editor.alloc' | t) + orderDetails.crown_allocation_id :('customers:order_editor.no_allocation_tentative' | t) }}</td>
         </tr>
         <tr>
-            <td>Wall</td>
+            <td>{{ 'customers:order_editor.segment.wall' | t }}</td>
             <td>{{ orderDetails.wall_material }} {{ orderDetails.wall_material_color | tenum: 'common:colors.' }}</td>
-            <td>{{(orderDetails.wall_allocation_id > 0)?('customers:order_editor.alloc' | t) + orderDetails.wall_allocation_id :'No allocation (Tentative)' }}</td>
+            <td>{{(orderDetails.wall_allocation_id > 0)?('customers:order_editor.alloc' | t) + orderDetails.wall_allocation_id :('customers:order_editor.no_allocation_tentative' | t) }}</td>
         </tr>
         <tr>
-            <td>HL</td>
+            <td>{{ 'customers:order_editor.segment.hl' | t }}</td>
             <td>
-                {{ (orderDetails.h_material_l)? (orderDetails.h_material_l + (orderDetails.h_material_color_l | tenum: 'common:colors.')):'No material selected' }}
+                {{ (orderDetails.h_material_l)? (orderDetails.h_material_l + (orderDetails.h_material_color_l | tenum: 'common:colors.')):('customers:order_editor.no_material' | t) }}
             </td>
             <td>
-                {{ (orderDetails.tails_allocation_id_l > 0)? ('customers:order_editor.alloc' | t) + orderDetails.tails_allocation_id_l:'No allocation'}}
-                {{ (orderDetails.tails_overdraft_l)?'(Overdraft: '+ orderDetails.tails_overdraft_l +')':'(No overdraft)' }}
+                {{ (orderDetails.tails_allocation_id_l > 0)? 
+                    ((('customers:order_editor.alloc' | t) + orderDetails.tails_allocation_id_l) + ' ' + ((orderDetails.tails_overdraft_l)? ('customers:order_editor.overdraft' | t: { count: orderDetails.tails_overdraft_l }) : ('customers:order_editor.no_overdraft' | t))) :
+                    ('customers:order_editor.material_sources_none' | t)
+                }}
             </td>
         </tr>
         <tr>
-            <td>HR</td>
+            <td>{{ 'customers:order_editor.segment.hr' | t }}</td>
             <td>
-                {{ (orderDetails.h_materiall_r)? (orderDetails.h_materiall_r + (orderDetails.h_material_color_r | tenum: 'common:colors.')):'No material selected' }}
+                {{ (orderDetails.h_materiall_r)? (orderDetails.h_materiall_r + (orderDetails.h_material_color_r | tenum: 'common:colors.')):('customers:order_editor.no_material' | t) }}
             </td>
             <td>
-                {{ (orderDetails.tails_allocation_id_r > 0)? ('customers:order_editor.alloc' | t) + orderDetails.tails_allocation_id_r:'No allocation'}}
-                {{ (orderDetails.tails_overdraft_r)?'(Overdraft: '+ orderDetails.tails_overdraft_r +')':'(No overdraft)' }}
+                {{ (orderDetails.tails_allocation_id_r > 0)? 
+                    ((('customers:order_editor.alloc' | t) + orderDetails.tails_allocation_id_r) + ' ' + ((orderDetails.tails_overdraft_r)? ('customers:order_editor.overdraft' | t: { count: orderDetails.tails_overdraft_r }) : ('customers:order_editor.no_overdraft' | t))) :
+                    ('customers:order_editor.material_sources_none' | t)
+                }}
+            </td>
         </tr>
     </table>
     </div>
     <div class="col-1"></div>
 </div>
 
-
-
-        
-            <div class="row fields-row">
-                <div class="col-4">
-                    <table>
-                        <tr *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'L' : false)">
-                            <td>
-                                {{ baby.position }}
-                            </td>
-                            <td>
-                                {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ baby.length }}
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-                <div class="col-4">
-                    
-                    <div class="field-center">
-                        <div>Kippa size:</div>
-                        <div>{{ orderDetails.kippa_size }}</div>
-                    </div>
-
-                    <div class="field-center">
-                        <div>Diameter</div>
-                        <div>{{ orderDetails.diameter_inches }}"</div>
-                    </div>
-                    
-
-                </div>
-                <div class="col-4">
-                                        
-                    <table>
-                        <tr *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'R' : false)">
-                            <td>
-                                {{ baby.position }}
-                            </td>
-                            <td>
-                                {{ baby.length }}
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div> <!-- babies list -->
-
-            </div>
+    <div class="row fields-row">
+        <div class="col-4">
+            <table>
+                <tr *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'L' : false)">
+                    <td>
+                        {{ baby.position }}
+                    </td>
+                    <td>
+                        {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ baby.length | number: '1.1-1' }}
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="col-4">
             
-            <div class="row fields-row">
-                <div class="col-12 col-md-6">
-                    <table class="checks-table">
-                        <tr><td>A</td><td>{{ 'customers:order_editor.step_crown' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>B</td><td>{{ 'customers:order_editor.step_fr' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>C</td><td>{{ 'customers:order_editor.step_h' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>D</td><td>{{ 'customers:order_editor.step_sew' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>E</td><td>{{ 'customers:order_editor.step_second_r' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>F</td><td>{{ 'customers:order_editor.step_cover' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>G</td><td>{{ 'customers:order_editor.step_band' | t }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>H</td><td>{{ 'customers:order_editor.step_glance' | t }}</td><td><div class="check_line"></div></td></tr>
-                    </table>
-                </div>
-                <div class="col-12 col-md-6">
-                    <table class="checks-table">
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'A' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'AB' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABC' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCD' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDE' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDEF' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDEFG' } }}</td><td><div class="check_line"></div></td></tr>
-                        <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDEFGH' } }}</td><td><div class="check_line"></div></td></tr>
-                    </table>
-                </div>
+            <table>
+                <tr *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'C' : false)">
+                    <td>
+                        {{ baby.position }}
+                    </td>
+                    <td>
+                        {{ baby.length | number: '1.1-1' }}
+                    </td>
+                </tr>
+            </table>
+
+            <div class="field-center">
+                <div>{{ 'customers:order_editor.crown_visible' | t }}</div>
+                <div>{{ 'common:units.cm_1' | t: { value: orderDetails.crown_visible | number: '1.1-1' } }}</div>
+            </div>            
+
+            <!-- Top: should be only one -->
+            <div class="field-center" *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'T' : false)">
+                <div>{{ baby.position }}</div>
+                <div>{{ baby.length | number: '1.1-1' }}</div>
             </div>
+        </div>
+        <div class="col-4">
+                                
+            <table>
+                <tr *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'R' : false)">
+                    <td>
+                        {{ baby.position }}
+                    </td>
+                    <td>
+                        {{ baby.length | number: '1.1-1' }}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div> <!-- babies list -->
 
+    <div class="row fields-row">
+        <div class="col">
+            <table>
+                <tr>
+                    <td style="vertical-align: top; padding: 5px;">
+                        {{ 'customers:calc.white_hair' | t }}
+                    </td>
+                    <td style="vertical-align: top;padding: 5px;">
+                        {{ (orderDetails.white_hair ? 'common:actions.yes' : 'common:actions.no') | t }}
+                    </td>
+                    <td style="width: 70%; vertical-align: top;padding: 5px;">
+                        {{ orderDetails.white_hair_notes }}
+                    </td>
+                </tr>
+            </table>
 
+            <table style="margin-top: 5px;">
+                <tr>
+                    <td style="vertical-align: top; padding: 5px;">
+                        {{ 'customers:calc.place.notes' | t }}
+                    </td>
+                    <td style="width: 70%; vertical-align: top;padding: 5px;">
+                        {{ orderDetails.order_notes }}
+                    </td>
+                </tr>
+            </table>            
+        </div>
+    </div>
 
+    </div>
+    
+    <div class="row fields-row">
+        <div class="col-12 col-sm-6">
+            <table class="checks-table">
+                <tr><td>A</td><td>{{ 'customers:order_editor.step_crown' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>B</td><td>{{ 'customers:order_editor.step_fr' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>C</td><td>{{ 'customers:order_editor.step_h' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>D</td><td>{{ 'customers:order_editor.step_sew' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>E</td><td>{{ 'customers:order_editor.step_second_r' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>F</td><td>{{ 'customers:order_editor.step_cover' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>G</td><td>{{ 'customers:order_editor.step_band' | t }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>H</td><td>{{ 'customers:order_editor.step_glance' | t }}</td><td><div class="check_line"></div></td></tr>
+            </table>
+        </div>
+        <div class="col-12 col-sm-6">
+            <table class="checks-table">
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'A' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'AB' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABC' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCD' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDE' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDEF' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDEFG' } }}</td><td><div class="check_line"></div></td></tr>
+                <tr><td>{{ 'customers:order_editor.checked' | t: { steps: 'ABCDEFGH' } }}</td><td><div class="check_line"></div></td></tr>
+            </table>
+        </div>
+    </div>
 
-            <!-- the wing, on the screen (the printout and the PDF have it in real size on a page of its own) -->
-            <div class="row fields-row screen-diagram" data-html2canvas-ignore>
-                <div class="col-12">
-                    <div class="detail-title">{{ 'customers:order_editor.diagram_title' | t }}</div>
-                    <app-wing-diagram
-                        #screenDiagram
-                        [preset_theme]="'light'"
-                        [lefts]="orderDetails.babies | sortbabies | prefix: 'L' : true"
-                        [rights]="orderDetails.babies | sortbabies | prefix: 'R' : true"
-                        [top_length]="orderDetails.babies | sortbabies | prefix: 'TOP' : true"
-                        [crown]="orderDetails.babies | sortbabies | prefix: 'C' : true"
-                        [split_l1]="orderDetails.split_l1 || 1"
-                        [top_tilt]="orderDetails.top_tilt || 0"
-                        [top_opening]="orderDetails.top_opening || 0"
-                        [knife_id]="orderDetails.knife_id" />
-                </div>
+    <!-- the wing, on the screen (the printout and the PDF have it in real size on a page of its own) -->
+    <div class="row fields-row screen-diagram" data-html2canvas-ignore>
+        <div class="col-12">
+            <div class="detail-title">{{ 'customers:order_editor.diagram_title' | t }}</div>
+            <app-wing-diagram
+                #screenDiagram
+                [preset_theme]="'light'"
+                [lefts]="orderDetails.babies | sortbabies | prefix: 'L' : true"
+                [rights]="orderDetails.babies | sortbabies | prefix: 'R' : true"
+                [top_length]="orderDetails.babies | sortbabies | prefix: 'TOP' : true"
+                [crown]="orderDetails.babies | sortbabies | prefix: 'C' : true"
+                [split_l1]="orderDetails.split_l1 || 1"
+                [top_tilt]="orderDetails.top_tilt || 0"
+                [top_opening]="orderDetails.top_opening || 0"
+                [knife_id]="orderDetails.knife_id" />
+        </div>
 
         </div><!--details area-->
 
@@ -276,6 +380,47 @@
         <td>{{ record.date | dateStr }}</td>
         <td style="white-space: pre-line;">{{ record.notes }}</td>
         <td>{{ record.updated_by_name }}</td>
+      </tr>
+    </tbody>
+  </table>
+</app-modal-dialog>
+
+<!-- where the material of the hat comes from: allocation - bank - purchase - material -->
+<app-modal-dialog
+  #material_sources_dialog
+  [btnSaveClass]="'d-none'"
+  [btnCancelClass]="'btn-primary m-auto'"
+  [modalTitle]="'customers:order_editor.material_sources_title' | t"
+  [modalSize]="'lg'">
+  <div *ngIf="material_sources_loading" class="text-center my-4">
+    <fa-icon [icon]="faArrowsRotate" [animation]="'spin'" size="2x"></fa-icon>
+    <div class="mt-2">{{ 'customers:order_editor.material_sources_loading' | t }}</div>
+  </div>
+  <table *ngIf="!material_sources_loading && material_sources.length > 0" class="table table-light">
+    <thead>
+      <tr>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_segment' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_material' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_allocation' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_bank' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_purchase' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_vendor' | t }}</th>
+        <th scope="col">{{ 'customers:order_editor.material_sources_col_date' | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let source of material_sources">
+        <td><strong>{{ source.segment | tenum: 'customers:order_editor.segment.' }}</strong></td>
+        <td>{{ source.material_name || '-' }} {{ source.material_color | tenum: 'common:colors.' }}</td>
+        <td>
+          <span *ngIf="source.allocation_id > 0">#{{ source.allocation_id }}</span>
+          <span *ngIf="source.allocation_id > 0 && source.allocation_deleted" class="text-muted"> {{ 'customers:order_editor.material_sources_deleted' | t }}</span>
+          <span *ngIf="source.allocation_id <= 0" class="text-muted">{{ 'customers:order_editor.material_sources_none' | t }}</span>
+        </td>
+        <td>{{ source.bank_id ? '#' + source.bank_id : '-' }}</td>
+        <td>{{ source.purchase_id ? '#' + source.purchase_id : '-' }}</td>
+        <td>{{ source.vendor_name || '-' }}</td>
+        <td>{{ source.purchased_at ? (source.purchased_at | dateStr) : '-' }}</td>
       </tr>
     </tbody>
   </table>

@@ -133,7 +133,21 @@
       "delete_purchase_plain": "בטוחים שברצונכם למחוק את הרכישה הזאת?",
       "cancel_changes_title": "ביטול שינויים",
       "cancel_changes_text": "בטוחים שברצונכם לבטל את השינויים שעשיתם בבנק הזה?"
-    }
+    },
+    "col_purchase_id": "מס׳",
+    "col_hats": "כובעים",
+    "hats_open": "הצגת ההזמנות שנעשו מרכישה זו",
+    "hats_title": "הזמנות שנעשו מרכישה #{{id}}",
+    "hats_loading": "טוען את ההזמנות...",
+    "hats_empty": "לא נעשו הזמנות מרכישה זו.",
+    "hats_failed": "טעינת ההזמנות נכשלה",
+    "hats_col_order": "הזמנה",
+    "hats_col_customer": "לקוח",
+    "hats_col_hats": "כובעים",
+    "hats_col_wings": "כנפיים",
+    "hats_col_from": "החומר שימש עבור",
+    "hats_col_status": "סטטוס",
+    "hats_col_date": "תאריך סטטוס"
   },
   "customer_table": {
     "title": "בנקים של לקוחות",

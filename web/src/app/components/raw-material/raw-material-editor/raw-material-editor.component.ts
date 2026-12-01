@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, forwardRef, OnInit, ViewChild, inject } from '@angular/core';
 import { DecimalPipe, Location, NgClass, NgFor, NgIf } from '@angular/common';
-import { Country, Currency, RawMaterial, RawMaterialCustomerBank, RawMaterialBasicDetails, TransactionType, RawMaterialPurchase, Customers, Customer_Bank } from '../../../../types';
+import { Country, Currency, RawMaterial, RawMaterialCustomerBank, RawMaterialBasicDetails, TransactionType, RawMaterialPurchase, PurchaseOrder, Customers, Customer_Bank } from '../../../../types';
 import { Router, RouterModule } from '@angular/router';
 import { RouterLink, RouterOutlet, ActivatedRoute } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -161,6 +161,11 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
   @ViewChild('customer_table') customer_table!: RawMaterialCustomerTableComponent;
   @ViewChild('save_changes_button') save_changes_button!: SaveChangesButtonComponent;
   @ViewChild('purchase_editor') purchase_editor!: ModalDialogComponent;
+  @ViewChild('purchase_orders_dialog') purchase_orders_dialog!: ModalDialogComponent;
+
+  /** The orders made from a purchase (the dialog). */
+  purchase_orders: PurchaseOrder[] = [];
+  purchase_orders_loading: boolean = false;
   @ViewChild("meter") meter!: CapacityBarComponent;
   @ViewChild("confirm_action") confirm_action!: ConfirmationDialogComponent;
   @ViewChild("customerAutocomplete") customerAutocomplete!: AutocompleteComponent;
@@ -629,6 +634,35 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
 
   openHistoryDialog() {
     this.history_dialog.open(this.rawMaterialItem);
+  }
+
+  /** The orders which were made from a purchase: the babies and tails of the order came from the allocations of the purchase's banks. */
+  openPurchaseOrders(purchase: RawMaterialPurchase) {
+    this.purchase_orders = [];
+    this.purchase_orders_loading = true;
+    this.purchase_orders_dialog.modalTitle = this.translation.t('raw_materials:editor.hats_title', { id: purchase.id });
+    this.rawMaterialsService.getOrdersOfPurchase(purchase.id).subscribe({
+      next: (orders) => {
+        this.purchase_orders = orders;
+        this.purchase_orders_loading = false;
+      },
+      error: (error) => {
+        this.console.log(error);
+        this.purchase_orders_loading = false;
+        this.toastService.showError(error?.error?.message || this.translation.t('raw_materials:editor.hats_failed'));
+      }
+    });
+    this.purchase_orders_dialog.open();
+  }
+
+  /** The segments of the order's hat whose material came from the purchase, e.g. "Wall, HL". */
+  purchase_order_segments(order: PurchaseOrder): string {
+    const segments: string[] = [];
+    if (order.from_wall) segments.push(this.translation.t('customers:order_editor.segment.wall'));
+    if (order.from_crown) segments.push(this.translation.t('customers:order_editor.segment.crown'));
+    if (order.from_hl) segments.push(this.translation.t('customers:order_editor.segment.hl'));
+    if (order.from_hr) segments.push(this.translation.t('customers:order_editor.segment.hr'));
+    return segments.join(', ');
   }
 
   // the flow of material of a purchase: bought/removed, and to/from its customer banks

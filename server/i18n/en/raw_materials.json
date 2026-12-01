@@ -131,7 +131,21 @@
       "delete_purchase_plain": "Are you sure you want to delete this purchase?",
       "cancel_changes_title": "Cancel changes",
       "cancel_changes_text": "Are you sure you want to cancel the changes you made to this bank?"
-    }
+    },
+    "col_purchase_id": "ID",
+    "col_hats": "Hats",
+    "hats_open": "Show the orders made from this purchase",
+    "hats_title": "Orders made from purchase #{{id}}",
+    "hats_loading": "Loading the orders...",
+    "hats_empty": "No orders were made from this purchase.",
+    "hats_failed": "Failed to load the orders",
+    "hats_col_order": "Order",
+    "hats_col_customer": "Customer",
+    "hats_col_hats": "Hats",
+    "hats_col_wings": "Wings",
+    "hats_col_from": "Material used for",
+    "hats_col_status": "Status",
+    "hats_col_date": "Status date"
   },
   "customer_table": {
     "title": "Customer banks",

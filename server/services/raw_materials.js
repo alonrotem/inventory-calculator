@@ -31,6 +31,14 @@ async function getSingle(id){
         order by rmp.purchased_at desc;`);
       raw_material.purchases = helper.emptyOrRows(purchases);
 
+      // how many ordered hats were made from each purchase (not counting the cancelled orders)
+      const purchase_orders = await getOrdersOfPurchases(raw_material.purchases.map(p => p.id));
+      for(const purchase of raw_material.purchases){
+        purchase.hats_count = purchase_orders
+          .filter(o => o.purchase_id == purchase.id && o.order_status !== 'cancelled')
+          .reduce((acc, o) => acc + o.num_of_hats, 0);
+      }
+
       const customer_bank_rows = await db.query(
         `select 
         cb.id, c.name, c.business_name, cb.raw_material_purchase_id, cb.customer_id, cb.quantity, cb.remaining_quantity, cb.quantity_units, cb.quantity_in_kg,
@@ -47,6 +55,62 @@ async function getSingle(id){
       raw_material.customer_banks = customer_banks;
     }
     return raw_material;
+}
+
+// The orders made from purchases: the babies/tails of the order came from an allocation of one of the purchase's banks.
+// The material ledger finds the allocations which do not exist anymore.
+// Returns a row per purchase and order: { purchase_id, order_id, hat_id_with_customer, customer_name, num_of_hats, wing_quantity,
+//   order_status, status_date, from_wall, from_crown, from_hl, from_hr }
+async function getOrdersOfPurchases(purchase_ids){
+  const ids = (purchase_ids || []).map(Number).filter(n => n > 0);
+  if(ids.length == 0){
+    return [];
+  }
+  const id_list = ids.join(',');
+  const rows = helper.emptyOrRows(await db.query(
+    `WITH pa AS (
+        SELECT a.id allocation_id, cb.raw_material_purchase_id purchase_id
+          FROM customer_banks_allocations a
+          JOIN customer_banks cb ON cb.id = a.customer_bank_id
+         WHERE cb.raw_material_purchase_id IN (${id_list})
+        UNION
+        SELECT th.allocation_id, th.purchase_id
+          FROM transaction_history th
+         WHERE th.allocation_id IS NOT NULL AND th.purchase_id IN (${id_list})
+    )
+    SELECT pa.purchase_id, o.id order_id, o.customer_order_seq_number, c.customer_code, c.name customer_name,
+        o.num_of_hats, o.wing_quantity,
+        MAX(ch.wall_allocation_id = pa.allocation_id) from_wall,
+        MAX(ch.crown_allocation_id = pa.allocation_id) from_crown,
+        MAX(ch.tails_allocation_id_l = pa.allocation_id) from_hl,
+        MAX(ch.tails_allocation_id_r = pa.allocation_id) from_hr,
+        (SELECT os.order_status FROM orders_status os WHERE os.order_id = o.id ORDER BY os.date DESC, os.id DESC LIMIT 1) order_status,
+        (SELECT os.date FROM orders_status os WHERE os.order_id = o.id ORDER BY os.date DESC, os.id DESC LIMIT 1) status_date
+    FROM pa
+        JOIN customer_hats ch ON pa.allocation_id IN (ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r)
+        JOIN orders o ON o.customer_hat_id = ch.id
+        LEFT JOIN customers c ON c.id = ch.customer_id
+    GROUP BY pa.purchase_id, o.id, o.customer_order_seq_number, c.customer_code, c.name, o.num_of_hats, o.wing_quantity
+    ORDER BY pa.purchase_id, o.id DESC`));
+  return rows.map(r => ({
+    purchase_id: r.purchase_id,
+    order_id: r.order_id,
+    hat_id_with_customer: `${r.customer_code ?? ''}${r.customer_order_seq_number}`,
+    customer_name: r.customer_name,
+    num_of_hats: Number(r.num_of_hats),
+    wing_quantity: Number(r.wing_quantity),
+    order_status: r.order_status,
+    status_date: r.status_date,
+    from_wall: !!r.from_wall,
+    from_crown: !!r.from_crown,
+    from_hl: !!r.from_hl,
+    from_hr: !!r.from_hr
+  }));
+}
+
+// the orders (all the statuses) which were made from one purchase
+async function getOrdersOfPurchase(purchase_id){
+  return await getOrdersOfPurchases([purchase_id]);
 }
 
 // the columns of the list that can be sorted and filtered: the aliases of the select (the list is grouped, so it is filtered with HAVING)
@@ -460,6 +524,7 @@ async function remove(id, currentUserId=null, active_connection=null){
 
 module.exports = {
     getSingle,
+    getOrdersOfPurchase,
     getMultiple,
     save_material,
     sync_raw_material_purchases,

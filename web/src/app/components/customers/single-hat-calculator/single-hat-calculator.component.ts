@@ -124,8 +124,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     original_wing_name: '',
     crown_visible: 0,
     crown_length: 0,
-    tails_overdraft_r: 0,
-    tails_overdraft_l: 0,
     single_hat_orders: [],
     save_wing_for_customer: false,
     save_wing_name_for_customer: ''
@@ -686,8 +684,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       this.calculated_hats_info.tails_remaining_r = 0;
       this.calculated_hats_info.tails_overdraft_r = this.customerHat.wing_quantity * this.order_amount;
     }
-    this.customerHat.tails_overdraft_l = this.calculated_hats_info.tails_overdraft_l;
-    this.customerHat.tails_overdraft_r = this.calculated_hats_info.tails_overdraft_r;
 
     //console.log("-- after calculations, order amount ", this.order_amount);
     this.advisor.runCalculations();
@@ -1544,52 +1540,25 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
                 //allocationBaby.quantity_in_allocation += (this.order_amount * this.customerHat.wing_quantity);
               }
             });
-            //this.customerHat.tails_allocation_id
-            //let arr_adjusted_wings_per_hat = this.customerHat.adjusted_wings_per_hat.split(",");
-            const total_num_of_wings = this.customerHat.single_hat_orders
-              .reduce((accumulator, currentItem) => { 
-                //let curVal_num = parseInt(currentItem.wing_quantity);
-                //if(isNaN(curVal_num)){
-                //  curVal_num = 0;
-                //}
-                return accumulator + currentItem.wing_quantity;
-              }, 0);
+          }
 
-            if (this.tails_allocation_l){
-              if(this.tails_allocation_l.tails_quantity >= total_num_of_wings) {
-                this.tails_allocation_l.tails_quantity -= total_num_of_wings;
-                this.tails_allocation_l.tails_in_orders += total_num_of_wings;
-              }
-              else {
-                const missing_tails_in_allocation = total_num_of_wings - this.tails_allocation_l.tails_quantity;
-                //move all the tails in the allocation to the orders, and the remainder to overdraft
-                this.tails_allocation_l.tails_in_orders += this.tails_allocation_l.tails_quantity;
-                this.tails_allocation_l.tails_quantity = 0;
-                this.customerHat.tails_overdraft_l = missing_tails_in_allocation;
-              }            
+          // The tails are independent of the order being tentative (which is only about the wall/crown banks).
+          // Half of the wings on each side: the tails in the allocation move from tails_quantity to tails_in_orders,
+          // and the ones it is missing are the overdraft, which the server shares out between the orders (first order first) when it saves them.
+          const total_num_of_wings = this.customerHat.single_hat_orders
+            .reduce((accumulator, currentItem) => accumulator + currentItem.wing_quantity, 0);
+          const tails_per_side = total_num_of_wings / 2;
+          // no allocation (no material, no bank or no allocation picked): everything is overdraft.
+          // When the left and the right share an allocation, it is the same object, so the right sees what the left took.
+          const move_tails_to_orders = (allocation: { tails_quantity: number, tails_in_orders: number } | null) => {
+            if (allocation) {
+              const moved = Math.min(Math.max(allocation.tails_quantity, 0), tails_per_side);
+              allocation.tails_quantity -= moved;
+              allocation.tails_in_orders += moved;
             }
-            else {
-              this.customerHat.tails_overdraft_l = total_num_of_wings;
-            }
-
-            if (this.tails_allocation_r){
-              if(this.tails_allocation_r.tails_quantity >= total_num_of_wings) {
-                this.tails_allocation_r.tails_quantity -= total_num_of_wings;
-                this.tails_allocation_r.tails_in_orders += total_num_of_wings;
-              }
-              else {
-                const missing_tails_in_allocation = total_num_of_wings - this.tails_allocation_r.tails_quantity;
-                //move all the tails in the allocation to the orders, and the remainder to overdraft
-                this.tails_allocation_r.tails_in_orders += this.tails_allocation_r.tails_quantity;
-                this.tails_allocation_r.tails_quantity = 0;
-                this.customerHat.tails_overdraft_r = missing_tails_in_allocation;
-              }            
-            }
-            else {
-              this.customerHat.tails_overdraft_r = total_num_of_wings;
-            }
-        }
-
+          };
+          move_tails_to_orders(this.tails_allocation_l);
+          move_tails_to_orders(this.tails_allocation_r);
 
         this.aggregateHatBabiesAndMatchingAllocations();
         this.order_amount = Math.min(this.total_num_of_possible_hats, 10);

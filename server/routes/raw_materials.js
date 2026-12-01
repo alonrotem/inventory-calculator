@@ -44,6 +44,19 @@ router.get('/single/:id', auth_request([{ requiredArea: 'raw_materials', require
     }
   });
 
+  router.get('/purchases/:id/orders', auth_request([{ requiredArea: 'raw_materials', requiredPermission: 'R' }]), async function(req, res, next) {
+    logger.info(`get /raw_materials/purchases/${req.params.id}/orders`);
+    try {
+      const response = await raw_materials.getOrdersOfPurchase(req.params.id);
+      logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+      res.json(response);
+    }
+    catch (err) {
+      logger.error(`Error getting the orders of purchase ${ req.params.id }: ${err.message}`);
+      next(err);
+    }
+  });
+
   router.get('/names/:customer_id', auth_request(), async function(req, res, next) {
     logger.info(`get /raw_materials/names/${req.params.id}`);
     try {

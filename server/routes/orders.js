@@ -44,6 +44,26 @@ const { auth_request } = require('../middleware/auth_request');
     }
   });
 
+  router.get('/:id/material_sources',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`get /orders/${req.params.id}/material_sources`);
+      try {
+        const response = await orders.get_order_material_sources(req.params.id, req["auth_token"].id);
+        logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+        res.json(response);
+      }
+      catch (err) {
+        logger.error(`Error getting the material sources of order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
   router.get('/:id/status_history',
     auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
     async function(req, res, next) {

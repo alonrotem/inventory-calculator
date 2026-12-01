@@ -95,6 +95,37 @@ export interface RawMaterialPurchase {
     price: number;
     currency: string;
     notes: string;
+    hats_count?: number;      // the ordered hats made from this purchase (not counting cancelled orders); read-only, from the server
+}
+
+// An order made from a purchase (through the allocations of its banks)
+export interface PurchaseOrder {
+    purchase_id: number;
+    order_id: number;
+    hat_id_with_customer: string;
+    customer_name: string;
+    num_of_hats: number;
+    wing_quantity: number;
+    order_status: Status;
+    status_date: Date;
+    from_wall: boolean;
+    from_crown: boolean;
+    from_hl: boolean;
+    from_hr: boolean;
+}
+
+// Where the material of a segment of the hat of an order comes from: allocation - bank - purchase - material
+export interface OrderMaterialSource {
+    segment: 'wall' | 'crown' | 'hl' | 'hr';
+    allocation_id: number;               // 0: no allocation (tentative, or no allocation picked)
+    allocation_deleted: boolean;         // the allocation does not exist anymore (the ids come from the material ledger)
+    bank_id: number | null;
+    purchase_id: number | null;
+    vendor_name: string | null;
+    purchased_at: Date | null;
+    material_id: number | null;
+    material_name: string | null;
+    material_color: string | null;
 }
 
 export interface RawMaterialBasicDetails {
@@ -547,8 +578,6 @@ export interface CustomerHat {
     crown_allocation_id: number;
     tails_allocation_id_r: number | null;
     tails_allocation_id_l: number | null;
-    tails_overdraft_r: number;
-    tails_overdraft_l: number;
 
     crown_visible: number;
     crown_length: number;

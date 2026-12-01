@@ -5,11 +5,11 @@ import { ToastService } from '../../../services/toast.service';
 import { OrdersService } from '../../../services/orders.service';
 import { UsersService } from '../../../services/users.service';
 import { firstValueFrom } from 'rxjs';
-import { OrderDetails, OrderStatusHistoryRecord, Status, STATUS_TRANSITIONS } from '../../../../types';
+import { OrderDetails, OrderMaterialSource, OrderStatusHistoryRecord, Status, STATUS_TRANSITIONS } from '../../../../types';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faArrowLeft, faArrowRight, faArrowsRotate, faPencil, faSave, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faArrowRight, faArrowsRotate, faPencil, faSave, faSitemap, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { DateStrPipe } from "../../../utils/pipes/date_pipe";
-import { NgFor, NgIf } from '@angular/common';
+import { DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { SortBabiesPipe } from "../../../utils/pipes/sort-babies-pipe";
 import { PrefixPipe } from "../../../utils/pipes/prefix-pipe";
 import html2pdf from 'html2pdf.js';
@@ -24,7 +24,7 @@ import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.com
 @Component({
   selector: 'app-order-editor',
   standalone: true,
-  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent],
+  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe],
   templateUrl: './order-editor.component.html',
   styleUrl: './order-editor.component.scss'
 })
@@ -45,7 +45,7 @@ export class OrderEditorComponent implements OnInit {
     /*✓*/ crown_allocation_id: 0,
     /*✓*/ tails_allocation_id_l: 0,
     /*✓*/ tails_allocation_id_r: 0,
-    /*-*/ crown_visible: 0,
+    /*✓*/ crown_visible: 0,
     /*-*/ crown_length: 0,
     /*-*/ knife: 0,
     /*-*/ knife_id: null,
@@ -64,7 +64,7 @@ export class OrderEditorComponent implements OnInit {
     /*-*/ shorten_crown_by: 0,
     /*-*/ tails_overdraft_l: 0,
     /*-*/ tails_overdraft_r: 0,
-    /*-*/ mayler_width: 0,
+    /*✓*/ mayler_width: 0,
     /*-*/ hl_width: 0,
     /*-*/ hr_width: 0,
     /*-*/ order_notes: '',
@@ -78,6 +78,7 @@ export class OrderEditorComponent implements OnInit {
   faSave: IconDefinition = faSave;
   faArrowLeft: IconDefinition = faArrowLeft;
   faPencil: IconDefinition = faPencil;
+  faSitemap: IconDefinition = faSitemap;
   faTriangleExclamation: IconDefinition = faTriangleExclamation;
   customer_id: number = 0;
   loading: boolean = false;
@@ -89,6 +90,13 @@ export class OrderEditorComponent implements OnInit {
   @ViewChild('screenDiagram') screenDiagram?: WingDiagramComponent;
   @ViewChild('status_dialog') status_dialog!: ModalDialogComponent;
   @ViewChild('status_history_dialog') status_history_dialog!: ModalDialogComponent;
+  @ViewChild('material_sources_dialog') material_sources_dialog!: ModalDialogComponent;
+
+  /** Where the material of each segment of the hat comes from (the dialog): allocation, bank, purchase and material. */
+  material_sources: OrderMaterialSource[] = [];
+  material_sources_loading: boolean = false;
+  /** Only users who manage orders (R on orders) see where the material comes from (vendors and purchases). */
+  can_see_material_sources: boolean = false;
 
   /** The status history of the order (the dialog), the latest first. */
   status_history: OrderStatusHistoryRecord[] = [];
@@ -108,6 +116,8 @@ export class OrderEditorComponent implements OnInit {
   private diagramQueue: Promise<void> = Promise.resolve();
   /** Whether the printout and the PDF have the thick outline around the diagram (the user's choice, before printing). */
   thickOutline: boolean = true;
+  /** What the Print button prints (the PDF always has everything): everything, the work order page only, or the diagram only (the user's choice). */
+  print_scope: 'all' | 'sheet' | 'diagram' = 'all';
 
   constructor(
     private ordersService: OrdersService,
@@ -136,6 +146,8 @@ export class OrderEditorComponent implements OnInit {
       this.customer_id = Number(this.activatedRoute.snapshot.queryParamMap.get('customer_id'));
       this.can_change_status = this.usersService.does_user_have_access_to_area(this.usersService.currentUserValue,
         ['C', 'R', 'D'].map(permission => ({ area: 'orders', permission })));
+      this.can_see_material_sources = this.usersService.does_user_have_access_to_area(this.usersService.currentUserValue,
+        [{ area: 'orders', permission: 'R' }]);
       this.getOrder(id);
   }
 
@@ -217,6 +229,27 @@ export class OrderEditorComponent implements OnInit {
     this.status_history_dialog.open();
   }
 
+  /** Where the material of the wall, the crown, HL and HR comes from: allocation - bank - purchase - material. */
+  openMaterialSourcesDialog(){
+    if (this.orderDetails.id <= 0) {
+      return;
+    }
+    this.material_sources = [];
+    this.material_sources_loading = true;
+    this.ordersService.getOrderMaterialSources(this.orderDetails.id).subscribe({
+      next: (sources) => {
+        this.material_sources = sources;
+        this.material_sources_loading = false;
+      },
+      error: (error) => {
+        console.log(error);
+        this.material_sources_loading = false;
+        this.toastService.showError(error?.error?.message || this.translation.t('customers:order_editor.material_sources_failed'));
+      }
+    });
+    this.material_sources_dialog.open();
+  }
+
   /** The print styles apply to the sheet only while printing (also for Ctrl+P, not just the Print button). */
   @HostListener('window:beforeprint')
   beforePrint() {
@@ -262,13 +295,19 @@ export class OrderEditorComponent implements OnInit {
   }
 
   async print() {
-    await this.refreshDiagramPage();
-    if (!this.diagramPages.length) {
-      this.toastService.showError(this.translation.t('customers:order_editor.diagram_failed'));
+    // the diagram pages are needed unless only the work order page is printed (the styles hide what is not in the scope)
+    if (this.print_scope != 'sheet') {
+      await this.refreshDiagramPage();
+      if (!this.diagramPages.length) {
+        this.toastService.showError(this.translation.t('customers:order_editor.diagram_failed'));
+        if (this.print_scope == 'diagram') {
+          return;
+        }
+      }
+      this.changeDetector.detectChanges();   // the images of the diagram pages are in the sheet
+      const images = Array.from(this.printSection.nativeElement.querySelectorAll('.diagram-sheet img')) as HTMLImageElement[];
+      await Promise.all(images.map(image => image.decode().catch(() => { })));
     }
-    this.changeDetector.detectChanges();   // the images of the diagram pages are in the sheet
-    const images = Array.from(this.printSection.nativeElement.querySelectorAll('.diagram-sheet img')) as HTMLImageElement[];
-    await Promise.all(images.map(image => image.decode().catch(() => { })));
     window.print();
   }
 

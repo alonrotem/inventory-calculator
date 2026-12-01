@@ -779,18 +779,18 @@ ON DUPLICATE KEY UPDATE
         -- Check if the table exists
         SET @table_exists = (SELECT COUNT(*) num FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'customer_hats');
         -- Prepare the INSERT statement only if the table exists
-        SET @sql = IF(@table_exists > 0, "INSERT INTO `customer_hats` (`id`, `hat_material_id`, `crown_material_id`, `tails_material_id_r`, `wing_id`, `original_wing_name`, `customer_id`, `shorten_top_by`, `shorten_crown_by`, `wall_allocation_id`, `crown_allocation_id`, `tails_allocation_id_r`, `tails_overdraft_r`, `mayler_width`, `hr_width`, `crown_visible`, `crown_length`, `order_date`, `tails_material_id_l`, `tails_allocation_id_l`, `tails_overdraft_l`, `hl_width`) 
+        SET @sql = IF(@table_exists > 0, "INSERT INTO `customer_hats` (`id`, `hat_material_id`, `crown_material_id`, `tails_material_id_r`, `wing_id`, `original_wing_name`, `customer_id`, `shorten_top_by`, `shorten_crown_by`, `wall_allocation_id`, `crown_allocation_id`, `tails_allocation_id_r`, `mayler_width`, `hr_width`, `crown_visible`, `crown_length`, `order_date`, `tails_material_id_l`, `tails_allocation_id_l`, `hl_width`) 
 VALUES
-(2, 3, 3, 2, 99, 'H&M T10.5 C11', 17, 0, 0, 5, 5, 0, 23, 0.17, 0.17, 11, 11, null, 2, 0, 23, 0.17),
-(3, 3, 3, 2, 100, 'H&M T10.5 C11', 17, 0, 0, 5, 5, 12, 92, 0.15, 0.17, 7.5, 11, null, 2, 12, 92, 0.17),
-(4, 3, 3, 2, 102, 'DM 159 2', 17, 0, 0, 5, 5, 12, 45, 0.17, 0.17, 7, 10.5, null, 2, 12, 45, 0.17),
-(5, 3, 3, 2, 103, 'DM 159 1', 17, 0, 0, 5, 5, 12, 22.5, 0.17, 0.17, 7, 10.5, null, 2, 12, 22.5, 0.17),
-(6, 3, 3, 4, 105, 'HM-3 95135 ', 17, 0, 0, 5, 5, 0, 147, 0.15, 0.17, 8, 8, null, 4, 0, 147, 0.17),
-(8, 3, 3, 2, 107, 'HM-3 95135 ', 22, 0, 0, 16, 16, 0, 23, 0.15, 3.5, 4.5, 8, null, 2, 0, 23, 3.5),
-(19, 3, 3, 0, 113, 'DM 159 1', 10, 0, 0, 9, 9, 0, 45, 0.17, 3.5, 10.5, 10.5, null, 0, 0, 45, 3.5)
+(2, 3, 3, 2, 99, 'H&M T10.5 C11', 17, 0, 0, 5, 5, 0, 0.17, 0.17, 11, 11, null, 2, 0, 0.17),
+(3, 3, 3, 2, 100, 'H&M T10.5 C11', 17, 0, 0, 5, 5, 12, 0.15, 0.17, 7.5, 11, null, 2, 12, 0.17),
+(4, 3, 3, 2, 102, 'DM 159 2', 17, 0, 0, 5, 5, 12, 0.17, 0.17, 7, 10.5, null, 2, 12, 0.17),
+(5, 3, 3, 2, 103, 'DM 159 1', 17, 0, 0, 5, 5, 12, 0.17, 0.17, 7, 10.5, null, 2, 12, 0.17),
+(6, 3, 3, 4, 105, 'HM-3 95135 ', 17, 0, 0, 5, 5, 0, 0.15, 0.17, 8, 8, null, 4, 0, 0.17),
+(8, 3, 3, 2, 107, 'HM-3 95135 ', 22, 0, 0, 16, 16, 0, 0.15, 3.5, 4.5, 8, null, 2, 0, 3.5),
+(19, 3, 3, 0, 113, 'DM 159 1', 10, 0, 0, 9, 9, 0, 0.17, 3.5, 10.5, 10.5, null, 0, 0, 3.5)
 as new_customer_hats
 ON DUPLICATE KEY UPDATE
-`hat_material_id`=new_customer_hats.`hat_material_id`, `crown_material_id`=new_customer_hats.`crown_material_id`, `tails_material_id_r`=new_customer_hats.`tails_material_id_r`, `wing_id`=new_customer_hats.`wing_id`, `original_wing_name`=new_customer_hats.`original_wing_name`, `customer_id`=new_customer_hats.`customer_id`, `shorten_top_by`=new_customer_hats.`shorten_top_by`, `shorten_crown_by`=new_customer_hats.`shorten_crown_by`, `wall_allocation_id`=new_customer_hats.`wall_allocation_id`, `crown_allocation_id`=new_customer_hats.`crown_allocation_id`, `tails_allocation_id_r`=new_customer_hats.`tails_allocation_id_r`, `tails_overdraft_r`=new_customer_hats.`tails_overdraft_r`, `mayler_width`=new_customer_hats.`mayler_width`, `hr_width`=new_customer_hats.`hr_width`, `crown_visible`=new_customer_hats.`crown_visible`, `crown_length`=new_customer_hats.`crown_length`, `order_date`=new_customer_hats.`order_date`, `tails_material_id_l`=new_customer_hats.`tails_material_id_l`, `tails_allocation_id_l`=new_customer_hats.`tails_allocation_id_l`, `tails_overdraft_l`=new_customer_hats.`tails_overdraft_l`, `hl_width`=new_customer_hats.`hl_width`;", 'SELECT \'Table customer_hats does not exist\'');
+`hat_material_id`=new_customer_hats.`hat_material_id`, `crown_material_id`=new_customer_hats.`crown_material_id`, `tails_material_id_r`=new_customer_hats.`tails_material_id_r`, `wing_id`=new_customer_hats.`wing_id`, `original_wing_name`=new_customer_hats.`original_wing_name`, `customer_id`=new_customer_hats.`customer_id`, `shorten_top_by`=new_customer_hats.`shorten_top_by`, `shorten_crown_by`=new_customer_hats.`shorten_crown_by`, `wall_allocation_id`=new_customer_hats.`wall_allocation_id`, `crown_allocation_id`=new_customer_hats.`crown_allocation_id`, `tails_allocation_id_r`=new_customer_hats.`tails_allocation_id_r`, `mayler_width`=new_customer_hats.`mayler_width`, `hr_width`=new_customer_hats.`hr_width`, `crown_visible`=new_customer_hats.`crown_visible`, `crown_length`=new_customer_hats.`crown_length`, `order_date`=new_customer_hats.`order_date`, `tails_material_id_l`=new_customer_hats.`tails_material_id_l`, `tails_allocation_id_l`=new_customer_hats.`tails_allocation_id_l`, `hl_width`=new_customer_hats.`hl_width`;", 'SELECT \'Table customer_hats does not exist\'');
         -- Execute the prepared statement
         PREPARE stmt FROM @sql;
         EXECUTE stmt; #USING @value1, @value2;

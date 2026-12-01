@@ -326,7 +326,7 @@ async function track_babies_to_order(conn, { allocation_id, customer_hat_id, bab
 }
 
 /** The babies of a cancelled/deleted order go back to their allocation. Same arguments as track_babies_to_order. */
-async function track_babies_from_order(conn, { allocation_id, customer_hat_id, babies, user, wing_id, reverses_id = null }) {
+async function track_babies_from_order(conn, { allocation_id, customer_hat_id, babies, user, wing_id, reverses_id = null, order_id = null }) {
   const total = (babies ?? []).reduce((acc, b) => acc + num(b.count), 0);
   if (!allocation_id || allocation_id <= 0 || total <= 0) return;
   const ctx = await context_of(conn, { allocation_id });
@@ -334,7 +334,7 @@ async function track_babies_from_order(conn, { allocation_id, customer_hat_id, b
   await record_move(conn, {
     event: EVENT.babies_from_order, from: { type: 'hat_order', id: customer_hat_id }, to: { type: 'allocation', id: allocation_id },
     quantity: total, units: 'babies', ctx, user, customer_hat_id, reverses_id,
-    detail: { wing_id: wing_id ?? null, babies: babies.map(b => ({ length: b.length, count: num(b.count) })) }
+    detail: { wing_id: wing_id ?? null, ...(order_id ? { order_id } : {}), babies: babies.map(b => ({ length: b.length, count: num(b.count) })) }
   });
 }
 
@@ -350,13 +350,14 @@ async function track_tails_to_order(conn, { allocation_id, customer_hat_id, coun
 }
 
 /** `count` tails of a cancelled/deleted order go back to the allocation. */
-async function track_tails_from_order(conn, { allocation_id, customer_hat_id, count, user, side = null, reverses_id = null }) {
+async function track_tails_from_order(conn, { allocation_id, customer_hat_id, count, user, side = null, reverses_id = null, order_id = null }) {
   if (!allocation_id || allocation_id <= 0 || num(count) <= 0) return;
   const ctx = await context_of(conn, { allocation_id });
   if (!ctx) return;
   await record_move(conn, {
     event: EVENT.tails_from_order, from: { type: 'hat_order', id: customer_hat_id }, to: { type: 'allocation', id: allocation_id },
-    quantity: count, units: 'tails', ctx, user, customer_hat_id, reverses_id, detail: side ? { side } : null
+    quantity: count, units: 'tails', ctx, user, customer_hat_id, reverses_id,
+    detail: (side || order_id) ? { ...(side ? { side } : {}), ...(order_id ? { order_id } : {}) } : null
   });
 }
 

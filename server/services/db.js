@@ -23,7 +23,7 @@ async function trasnaction_start(){
 
 async function transaction_query(sql, params, connection) {
   if(!connection) {
-    //connection = trasnaction_start();
+    return await query(sql, params);
   }
   const formattedQuery = await mysql.format(sql, params);
   logger.debug(`Trasnsaction query: ${formattedQuery}`);

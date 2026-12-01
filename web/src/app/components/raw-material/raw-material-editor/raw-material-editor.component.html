@@ -13,6 +13,45 @@
 
 <app-raw-material-history-dialog #history_dialog />
 
+<!--************* The orders made from a purchase *************-->
+<app-modal-dialog
+    #purchase_orders_dialog
+    [btnSaveClass]="'d-none'"
+    [btnCancelClass]="'btn-primary m-auto'"
+    [modalSize]="'lg'">
+    <div *ngIf="purchase_orders_loading" class="text-center my-4">
+        <div class="mt-2">{{ 'raw_materials:editor.hats_loading' | t }}</div>
+    </div>
+    <div *ngIf="!purchase_orders_loading && purchase_orders.length == 0" class="text-center my-4">
+        {{ 'raw_materials:editor.hats_empty' | t }}
+    </div>
+    <table *ngIf="!purchase_orders_loading && purchase_orders.length > 0" class="table table-light">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'raw_materials:editor.hats_col_order' | t }}</th>
+                <th scope="col">{{ 'raw_materials:editor.hats_col_customer' | t }}</th>
+                <th scope="col" class="text-center">{{ 'raw_materials:editor.hats_col_hats' | t }}</th>
+                <th scope="col" class="text-center">{{ 'raw_materials:editor.hats_col_wings' | t }}</th>
+                <th scope="col">{{ 'raw_materials:editor.hats_col_from' | t }}</th>
+                <th scope="col">{{ 'raw_materials:editor.hats_col_status' | t }}</th>
+                <th scope="col">{{ 'raw_materials:editor.hats_col_date' | t }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let order of purchase_orders">
+                <td>{{ order.hat_id_with_customer }} <span class="text-muted">(#{{ order.order_id }})</span></td>
+                <td>{{ order.customer_name }}</td>
+                <td class="text-center">{{ order.num_of_hats }}</td>
+                <td class="text-center">{{ order.wing_quantity }}</td>
+                <td>{{ purchase_order_segments(order) }}</td>
+                <td>{{ order.order_status | tenum: 'customers:order_status.' }}</td>
+                <td>{{ order.status_date | dateStr }}</td>
+            </tr>
+        </tbody>
+    </table>
+</app-modal-dialog>
+<!--*************/The orders made from a purchase *************-->
+
 <!--************* Purchase editor *************-->
 <app-modal-dialog 
     #purchase_editor
@@ -312,9 +351,11 @@
             <table *ngIf="this.rawMaterialItem.purchases.length > 0" class="purchases-table table table-responsive table-striped table-hover">
                 <thead>
                     <tr>
+                        <th scope="col" class="text-center" style="width: 1%; white-space: nowrap;">{{ 'raw_materials:editor.col_purchase_id' | t }}</th>
                         <th scope="col">{{ 'raw_materials:editor.col_vendor' | t }}</th>
                         <th scope="col">{{ 'raw_materials:editor.col_purchase_quantity' | t }}</th>
                         <th scope="col">{{ 'raw_materials:editor.col_purchase_date' | t }}</th>
+                        <th scope="col" class="text-center">{{ 'raw_materials:editor.col_hats' | t }}</th>
                         <th scope="col" class="text-center">{{ 'raw_materials:editor.col_remove' | t }}</th>
                     </tr>
                     </thead>
@@ -322,6 +363,7 @@
                     <tr 
                         *ngFor="let purchase of this.rawMaterialItem.purchases" 
                         (click)="open_purchase_editor(purchase.id)">
+                        <td class="text-center" style="width: 1%; white-space: nowrap;">{{ purchase.id > 0 ? purchase.id : '' }}</td>
                         <td>
                             {{ (purchase.vendor_name)? purchase.vendor_name : '-' }}
                         </td>
@@ -331,6 +373,10 @@
                         </td>
                         <td>
                             {{ purchase.purchased_at | dateStr}}
+                        </td>
+                        <td class="text-center" (click)="$event.stopPropagation()">
+                            <a *ngIf="purchase.id > 0 && purchase.hats_count" class="link-primary" style="cursor:pointer;" (click)="openPurchaseOrders(purchase)" [attr.title]="'raw_materials:editor.hats_open' | t">{{ purchase.hats_count }}</a>
+                            <span *ngIf="purchase.id > 0 && !purchase.hats_count" class="text-muted">0</span>
                         </td>
                         <td class="text-center" (click)="$event.stopPropagation()">
                             <span *ngIf="purchase.id > 0" class="icon-history" style="cursor:pointer; margin-inline-end: 10px;" (click)="openPurchaseHistoryDialog(purchase)" [attr.title]="'customers:bank.history' | t"></span>

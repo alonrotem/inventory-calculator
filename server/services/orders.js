@@ -132,29 +132,17 @@ async function create(customerHat, currentUserId, active_connection=null){
         }
     }
 
-    let 
-        overdraft_r = 0, 
-        overdraft_l = 0,
-        total_tails_in_allocation_l = 0,
-        total_tails_in_allocation_r = 0;
-
-    if(!is_tentative){
-        overdraft_r = await customers.moveTailsToOrder(
-            customerHat.tails_allocation_id_r, 
-            total_num_of_wings/2, 
-            active_connection);
-        total_tails_in_allocation_r = total_num_of_wings - overdraft_r;
-
-        overdraft_l = await customers.moveTailsToOrder(
-            customerHat.tails_allocation_id_l, 
-            total_num_of_wings/2, 
-            active_connection);
-        total_tails_in_allocation_l = total_num_of_wings - overdraft_l;
-    }
-    else {
-        overdraft_r = total_num_of_wings/2;
-        overdraft_l = total_num_of_wings/2;
-    }
+    // The tails: half of the wings on each side. This is independent of the order being tentative (which is only about the wall/crown banks):
+    // whatever tails the allocation has move from tails_quantity to tails_in_orders, and what is missing is the overdraft (shared out between the orders below).
+    const tails_per_side = total_num_of_wings/2;
+    const overdraft_r = await customers.moveTailsToOrder(
+        customerHat.tails_allocation_id_r,
+        tails_per_side,
+        active_connection);
+    const overdraft_l = await customers.moveTailsToOrder(
+        customerHat.tails_allocation_id_l,
+        tails_per_side,
+        active_connection);
 
     // save the hat specs
     const hat_save = await db.transaction_query(
@@ -173,8 +161,6 @@ async function create(customerHat, currentUserId, active_connection=null){
             crown_allocation_id,
             tails_allocation_id_r,
             tails_allocation_id_l,
-            tails_overdraft_r,
-            tails_overdraft_l,
             mayler_width,
             hr_width,
             hl_width,
@@ -183,7 +169,7 @@ async function create(customerHat, currentUserId, active_connection=null){
             order_date
         )
         VALUES 
-        ((?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?)) as new_hats
+        ((?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?)) as new_hats
         ON DUPLICATE KEY UPDATE
             id=new_hats.id,
             hat_material_id=new_hats.hat_material_id,
@@ -199,8 +185,6 @@ async function create(customerHat, currentUserId, active_connection=null){
             crown_allocation_id=new_hats.crown_allocation_id,
             tails_allocation_id_r=new_hats.tails_allocation_id_r,
             tails_allocation_id_l=new_hats.tails_allocation_id_l,
-            tails_overdraft_r=new_hats.tails_overdraft_r,
-            tails_overdraft_l=new_hats.tails_overdraft_l,
             mayler_width=new_hats.mayler_width,
             hr_width=new_hats.hr_width,
             hl_width=new_hats.hl_width,
@@ -222,8 +206,6 @@ async function create(customerHat, currentUserId, active_connection=null){
             customerHat.crown_allocation_id,
             (customerHat.tails_allocation_id_r)?? 0,
             (customerHat.tails_allocation_id_l)?? 0,
-            overdraft_r,
-            overdraft_l,
             customerHat.mayler_width,
             customerHat.hr_width,
             customerHat.hl_width,
@@ -235,7 +217,7 @@ async function create(customerHat, currentUserId, active_connection=null){
     );
     hat_id = (customerHat.id == 0)? hat_save.insertId : customerHat.id;
 
-    // the material ledger: the babies and tails which moved from their allocations to this order
+    // the material ledger: the babies (not for tentative orders) and the tails which moved from their allocations to this order
     if(!is_tentative){
         await transaction_history.track_babies_to_order(active_connection, {
             allocation_id: customerHat.wall_allocation_id, customer_hat_id: hat_id,
@@ -245,15 +227,15 @@ async function create(customerHat, currentUserId, active_connection=null){
             allocation_id: customerHat.crown_allocation_id, customer_hat_id: hat_id,
             babies: babies_moved?.crown, user: currentUserId, wing_id
         });
-        await transaction_history.track_tails_to_order(active_connection, {
-            allocation_id: customerHat.tails_allocation_id_r, customer_hat_id: hat_id,
-            count: (total_num_of_wings/2) - overdraft_r, user: currentUserId, side: 'r'
-        });
-        await transaction_history.track_tails_to_order(active_connection, {
-            allocation_id: customerHat.tails_allocation_id_l, customer_hat_id: hat_id,
-            count: (total_num_of_wings/2) - overdraft_l, user: currentUserId, side: 'l'
-        });
     }
+    await transaction_history.track_tails_to_order(active_connection, {
+        allocation_id: customerHat.tails_allocation_id_r, customer_hat_id: hat_id,
+        count: tails_per_side - overdraft_r, user: currentUserId, side: 'r'
+    });
+    await transaction_history.track_tails_to_order(active_connection, {
+        allocation_id: customerHat.tails_allocation_id_l, customer_hat_id: hat_id,
+        count: tails_per_side - overdraft_l, user: currentUserId, side: 'l'
+    });
 
     let order_seq_id = 1;
     const order_seq_number_rec_query = await db.query(`
@@ -265,6 +247,11 @@ async function create(customerHat, currentUserId, active_connection=null){
     }
     const original_order_seq = order_seq_id;
 
+    // The tails that were moved from the allocations go to the first order, then to the second one, and so on.
+    // When there are no more tails, the rest of the order's tails are its overdraft.
+    let available_tails_r = tails_per_side - overdraft_r;
+    let available_tails_l = tails_per_side - overdraft_l;
+
     // save individual hat orders
     if(customerHat.single_hat_orders && customerHat.single_hat_orders.length > 0){
 
@@ -274,70 +261,13 @@ async function create(customerHat, currentUserId, active_connection=null){
             
             let id = 0;//(single_hat_order.id < 0)? 0: single_hat_order.id;
             let num_of_hats = (single_hat_order.num_of_hats <= 0)? 1 : single_hat_order.num_of_hats;
-            let rec_overdraft_r = 0, rec_overdraft_l = 0;
 
-            //total_num_of_wings
-            //overdraft
-            //total_tails_in_allocation
-            
-            //if we have enough tails in the allocation than the number of wings for this hat
-            if (total_tails_in_allocation_r >= single_hat_order.wing_quantity/2){
-                total_tails_in_allocation_r -= single_hat_order.wing_quantity/2;
-                rec_overdraft_r = 0;
-            }
-            else {
-                //we don't have enough tails in the allocation, but we have some
-                if(total_tails_in_allocation_r > 0){
-                    rec_overdraft_r = ((single_hat_order.wing_quantity/2) - total_tails_in_allocation_r);
-                    total_tails_in_allocation_r = 0;
-                }
-                else {
-                    rec_overdraft_r = single_hat_order.wing_quantity/2;
-                }
-            }
-        
-           //if we have enough tails in the allocation than the number of wings for this hat
-            if (total_tails_in_allocation_l >= single_hat_order.wing_quantity/2){
-                total_tails_in_allocation_l -= single_hat_order.wing_quantity/2;
-                rec_overdraft_l = 0;
-            }
-            else {
-                //we don't have enough tails in the allocation, but we have some
-                if(total_tails_in_allocation_l > 0){
-                    rec_overdraft_l = ((single_hat_order.wing_quantity/2) - total_tails_in_allocation_l);
-                    total_tails_in_allocation_l = 0;
-                }
-                else {
-                    rec_overdraft_l = single_hat_order.wing_quantity/2;
-                }
-            }
-            /* 
-            total wings	484
-            in allocation	 50
-            overdraft	434
-
-            hat-wings: 44
-            if hat-wings > in allocation
-                in allocation -= hat-wings
-                order.overdraft = 0
-
-            in allocation 4
-            hat-wings: 44
-            overdraft: 434
-            if in allocation > 0
-            if hat-wings <= in allocation
-                in allocation = 0
-                order.overdraft = (hat-wings - in allocation) //4
-                
-
-            in allocation 0
-            hat-wings: 44
-            overdraft: 394
-            if in allocation == 0
-                order.overdraft = hat-wings
-
-            overdraft -= order.overdraft        
-            */
+            // half of the wings of the order on each side
+            const order_tails_per_side = (single_hat_order.wing_quantity * num_of_hats) / 2;
+            const rec_overdraft_r = Math.max(order_tails_per_side - available_tails_r, 0);
+            available_tails_r = Math.max(available_tails_r - order_tails_per_side, 0);
+            const rec_overdraft_l = Math.max(order_tails_per_side - available_tails_l, 0);
+            available_tails_l = Math.max(available_tails_l - order_tails_per_side, 0);
 
             const order_save = await db.transaction_query(
                 `INSERT INTO orders (
@@ -382,8 +312,8 @@ async function create(customerHat, currentUserId, active_connection=null){
                         single_hat_order.kippa_size,
                         single_hat_order.diameter_inches,
                         single_hat_order.ordering_customer_name,
-                        rec_overdraft_r,
                         rec_overdraft_l,
+                        rec_overdraft_r,
                         customerHat.isurgent,
                         customerHat.white_hair,
                         customerHat.white_hair_notes,
@@ -393,7 +323,6 @@ async function create(customerHat, currentUserId, active_connection=null){
             );
 
             order_seq_id++;
-            //overdraft -= rec_overdraft;
 
             let order_save_id = order_save.insertId;
 
@@ -711,8 +640,8 @@ async function get_order_details(order_id, currentUserId){
 
         ch.shorten_top_by shorten_top_by,
         ch.shorten_crown_by shorten_crown_by,
-        ch.tails_overdraft_l tails_overdraft_l,
-        ch.tails_overdraft_r tails_overdraft_r,
+        o.tails_overdraft_l tails_overdraft_l,
+        o.tails_overdraft_r tails_overdraft_r,
         ch.mayler_width mayler_width,
         ch.hl_width  hl_width,
         ch.hr_width  hr_width,
@@ -772,6 +701,244 @@ async function get_order_status_history(order_id, currentUserId){
         where os.order_id=(?)
         order by os.date desc, os.id desc`,
         [order_id]));
+}
+
+// Does the user have one of the permissions on the 'orders' area? (the 'orders_resources_by_customer_id' area does not count)
+async function user_has_orders_area_permission(user_id, letters){
+    const permissions = helper.emptyOrRows(await db.query(
+        `select rp.permissions
+        from
+            role_permissions rp
+            inner join user_roles ur on rp.role_id=ur.role_id
+        where
+            ur.user_id=(?) and rp.area='orders'`,
+        [user_id]));
+    return permissions.some(p => letters.some(letter => (p["permissions"] || '').indexOf(letter) >= 0));
+}
+
+// The four segments of a hat, and the columns of customer_hats which say where the material of each one comes from
+const MATERIAL_SEGMENTS = [
+    { segment: 'wall',  allocation: 'wall_allocation_id',    material: 'hat_material_id' },
+    { segment: 'crown', allocation: 'crown_allocation_id',   material: 'crown_material_id' },
+    { segment: 'hl',    allocation: 'tails_allocation_id_l', material: 'tails_material_id_l' },
+    { segment: 'hr',    allocation: 'tails_allocation_id_r', material: 'tails_material_id_r' }
+];
+
+// Where the material of each segment of the hat of an order (wall, crown, hl, hr) comes from:
+// the allocation, its bank, the purchase (vendor, date) and the material (name, color).
+// An allocation which was deleted since is found by the material ledger (allocation_deleted: true).
+async function get_order_material_sources(order_id, currentUserId){
+    const hat = helper.emptyOrSingle(await db.query(
+        `select ch.* from orders o inner join customer_hats ch on o.customer_hat_id=ch.id where o.id=(?);`,
+        [order_id]));
+    if(helper.isEmptyObj(hat)){
+        throw i18n.translatable_error(404, 'server:orders.invalid_order');
+    }
+    if(!await user_has_orders_area_permission(currentUserId, ['R'])){
+        throw i18n.translatable_error(403, 'server:orders.not_allowed_access');
+    }
+
+    const result = [];
+    for(const seg of MATERIAL_SEGMENTS){
+        const allocation_id = Number(hat[seg.allocation]) || 0;
+        let material_id = Number(hat[seg.material]) || 0;
+        const entry = {
+            segment: seg.segment,
+            allocation_id,
+            allocation_deleted: false,
+            bank_id: null,
+            purchase_id: null,
+            vendor_name: null,
+            purchased_at: null,
+            material_id: null,
+            material_name: null,
+            material_color: null
+        };
+        if(allocation_id > 0){
+            const live = helper.emptyOrSingle(await db.query(
+                `select cb.id bank_id, rmp.id purchase_id, rmp.vendor_name, rmp.purchased_at, rmp.raw_material_id
+                from customer_banks_allocations a
+                    inner join customer_banks cb on cb.id = a.customer_bank_id
+                    inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
+                where a.id=(?)`,
+                [allocation_id]));
+            if(!helper.isEmptyObj(live)){
+                entry.bank_id = live.bank_id;
+                entry.purchase_id = live.purchase_id;
+                entry.vendor_name = live.vendor_name;
+                entry.purchased_at = live.purchased_at;
+                material_id = live.raw_material_id || material_id;
+            }
+            else {
+                // the allocation does not exist anymore: the ledger remembers where it was
+                entry.allocation_deleted = true;
+                const old = helper.emptyOrSingle(await db.query(
+                    `select customer_bank_id, purchase_id, raw_material_id
+                    from transaction_history
+                    where allocation_id=(?) and purchase_id is not null
+                    order by id desc limit 1`,
+                    [allocation_id]));
+                if(!helper.isEmptyObj(old)){
+                    entry.bank_id = old.customer_bank_id;
+                    entry.purchase_id = old.purchase_id;
+                    material_id = old.raw_material_id || material_id;
+                    const purchase = helper.emptyOrSingle(await db.query(
+                        `select vendor_name, purchased_at from raw_material_purchases where id=(?)`,
+                        [old.purchase_id]));
+                    if(!helper.isEmptyObj(purchase)){
+                        entry.vendor_name = purchase.vendor_name;
+                        entry.purchased_at = purchase.purchased_at;
+                    }
+                }
+            }
+        }
+        if(material_id > 0){
+            const material = helper.emptyOrSingle(await db.query(
+                `select id, name, color from raw_materials where id=(?)`, [material_id]));
+            if(!helper.isEmptyObj(material)){
+                entry.material_id = material.id;
+                entry.material_name = material.name;
+                entry.material_color = material.color;
+            }
+        }
+        result.push(entry);
+    }
+    return result;
+}
+
+// An order is cancelled: its babies (wall, crown) and tails (hl, hr) go back to the allocations they were taken from.
+// An allocation which does not exist anymore is added again to the customer's bank of the material (with no quantity of its own,
+// the quantity of the allocation is set in the customer's banks). The movements are recorded in the material ledger.
+// Call inside the transaction which changes the status.
+async function return_order_material(order_id, currentUserId, conn){
+    const summary = { babies: { wall: 0, crown: 0 }, tails: { l: 0, r: 0 }, created_allocations: [], warnings: [] };
+    const order = helper.emptyOrSingle(await db.transaction_query(
+        `select o.id, o.customer_hat_id, o.wing_quantity, o.num_of_hats, o.tails_overdraft_l, o.tails_overdraft_r,
+            ch.customer_id, ch.wing_id, ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_l, ch.tails_material_id_r,
+            ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r
+        from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
+        where o.id=(?)`,
+        [order_id], conn));
+    if(helper.isEmptyObj(order)){
+        return summary;
+    }
+
+    // a tentative order did not take any babies from the allocations
+    const first_status = helper.emptyOrSingle(await db.transaction_query(
+        `select order_status from orders_status where order_id=(?) order by date asc, id asc limit 1`,
+        [order_id], conn));
+    const was_tentative = !helper.isEmptyObj(first_status) && first_status["order_status"] === 'tentative';
+
+    const num_of_hats = Number(order.num_of_hats) > 0 ? Number(order.num_of_hats) : 1;
+    const wings = Number(order.wing_quantity) * num_of_hats;
+
+    // the allocation to give the material back to: the same one, or (when it does not exist anymore) a new one in the bank of the material
+    const replaced = {};
+    const allocation_to_return_to = async (allocation_id, material_id, type, segment) => {
+        allocation_id = Number(allocation_id) || 0;
+        if(allocation_id <= 0){
+            return 0;      // there was no allocation: nothing was taken
+        }
+        if(replaced[allocation_id]){
+            return replaced[allocation_id];
+        }
+        const existing = helper.emptyOrSingle(await db.transaction_query(
+            `select id from customer_banks_allocations where id=(?) for update`, [allocation_id], conn));
+        if(!helper.isEmptyObj(existing)){
+            return allocation_id;
+        }
+        const bank = helper.emptyOrSingle(await db.transaction_query(
+            `select cb.id
+            from customer_banks cb inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
+            where cb.customer_id=(?) and rmp.raw_material_id=(?)
+            order by (cb.quantity - coalesce((select sum(a.quantity) from customer_banks_allocations a where a.customer_bank_id = cb.id), 0)) desc, cb.id
+            limit 1`,
+            [order.customer_id, material_id], conn));
+        if(helper.isEmptyObj(bank)){
+            summary.warnings.push({ segment, reason: 'no_bank_for_material' });
+            logger.warn(`Order ${order_id}: the allocation ${allocation_id} (${segment}) does not exist, and the customer has no bank of the material ${material_id}`);
+            return 0;
+        }
+        const insert = await db.transaction_query(
+            `insert into customer_banks_allocations (customer_bank_id, quantity, remaining_quantity, allocation_type, tails_quantity, tails_in_orders)
+            values ((?), 0, 0, (?), 0, 0)`,
+            [bank.id, type], conn);
+        const new_id = insert.insertId;
+        // the hat points to the new allocation instead of the deleted one
+        await db.transaction_query(
+            `update customer_hats set
+                wall_allocation_id = if(wall_allocation_id=(?), (?), wall_allocation_id),
+                crown_allocation_id = if(crown_allocation_id=(?), (?), crown_allocation_id),
+                tails_allocation_id_l = if(tails_allocation_id_l=(?), (?), tails_allocation_id_l),
+                tails_allocation_id_r = if(tails_allocation_id_r=(?), (?), tails_allocation_id_r)
+            where id=(?)`,
+            [allocation_id, new_id, allocation_id, new_id, allocation_id, new_id, allocation_id, new_id, order.customer_hat_id], conn);
+        replaced[allocation_id] = new_id;
+        summary.created_allocations.push({ allocation_id: new_id, bank_id: bank.id, segment });
+        return new_id;
+    };
+
+    // babies: what the wing needs of each length, for all the wings of the order
+    const give_babies_back = async (segment, allocation_id, material_id, is_crown) => {
+        const target = await allocation_to_return_to(allocation_id, material_id, 'babies', segment);
+        if(target <= 0){
+            return;
+        }
+        const babies = helper.emptyOrRows(await db.transaction_query(
+            `select length, count(length) * (?) count
+            from wings_babies where parent_wing_id=(?) and position ${is_crown ? '' : 'not '}like 'C%'
+            group by length`,
+            [wings, order.wing_id], conn)).map(b => ({ length: b.length, count: Number(b.count) }));
+        for(const b of babies){
+            const updated = await db.transaction_query(
+                `update allocation_babies set
+                    quantity = quantity + (?),
+                    quantity_in_pending_orders = greatest(quantity_in_pending_orders - (?), 0)
+                where allocation_id=(?) and length=(?)`,
+                [b.count, b.count, target, b.length], conn);
+            if(!updated.affectedRows){
+                await db.transaction_query(
+                    `insert into allocation_babies (allocation_id, length, quantity, quantity_in_pending_orders) values ((?),(?),(?),0)`,
+                    [target, b.length, b.count], conn);
+            }
+        }
+        summary.babies[segment] = babies.reduce((acc, b) => acc + b.count, 0);
+        await transaction_history.track_babies_from_order(conn, {
+            allocation_id: target, customer_hat_id: order.customer_hat_id, babies,
+            user: currentUserId, wing_id: order.wing_id, order_id
+        });
+    };
+    if(!was_tentative){
+        await give_babies_back('wall', order.wall_allocation_id, order.hat_material_id, false);
+        await give_babies_back('crown', order.crown_allocation_id, order.crown_material_id, true);
+    }
+
+    // tails: half of the wings on each side; the overdraft of the order is what was never taken from the allocation
+    const give_tails_back = async (side, allocation_id, material_id, overdraft) => {
+        const count = Math.max(wings / 2 - (Number(overdraft) || 0), 0);
+        if(count <= 0){
+            return;
+        }
+        const target = await allocation_to_return_to(allocation_id, material_id, 'tails', 'h' + side);
+        if(target <= 0){
+            return;
+        }
+        await db.transaction_query(
+            `update customer_banks_allocations set
+                tails_quantity = tails_quantity + (?),
+                tails_in_orders = greatest(tails_in_orders - (?), 0)
+            where id=(?)`,
+            [count, count, target], conn);
+        summary.tails[side] = count;
+        await transaction_history.track_tails_from_order(conn, {
+            allocation_id: target, customer_hat_id: order.customer_hat_id, count,
+            user: currentUserId, side, order_id
+        });
+    };
+    await give_tails_back('l', order.tails_allocation_id_l, order.tails_material_id_l, order.tails_overdraft_l);
+    await give_tails_back('r', order.tails_allocation_id_r, order.tails_material_id_r, order.tails_overdraft_r);
+
+    return summary;
 }
 
 async function update_order_property(propertyDetails, currentUserId, active_connection=null){
@@ -881,10 +1048,15 @@ async function change_order_status(order_id, new_status, notes, currentUserId, a
             `insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
             [order_id, date, new_status, (notes == '') ? null : notes, currentUserId],
             active_connection);
+        // a cancelled order gives its babies and tails back to the allocations
+        let returned = null;
+        if(new_status === 'cancelled'){
+            returned = await return_order_material(order_id, currentUserId, active_connection);
+        }
         if(self_executing) {
             await db.transaction_commit(active_connection);
         }
-        return { order_status: new_status, date };
+        return { order_status: new_status, date, returned };
     }
     catch(error){
         if(self_executing) {
@@ -903,6 +1075,7 @@ module.exports = {
     create,
     change_order_status,
     get_order_status_history,
+    get_order_material_sources,
     get_orders_list,
     get_order_details,
     update_order_property

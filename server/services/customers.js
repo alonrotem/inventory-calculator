@@ -7,9 +7,9 @@ const { raw } = require('mysql2');
 const { logger } = require('../logger');
 const { buildListQuery } = require('./list-query');
 
-async function getSingle(id, currentUserId){
+async function getSingle(id, currentUserId, active_connection = null){
 
-  if(!await canUserAccessThisCustomer(id, currentUserId, "R")){
+  if(!await canUserAccessThisCustomer(id, currentUserId, "R", active_connection)){
     throw i18n.translatable_error(403, 'server:customers.no_view');
   }
 
@@ -283,13 +283,14 @@ async function getNames(){
   return (data);
 }
 
-async function canUserAccessThisCustomer(customerId, userId, required_permission_level) {
+//active_connection is used in case the customer was just created and not committed yet
+async function canUserAccessThisCustomer(customerId, userId, required_permission_level, active_connection=null) {
   //no user? no access
   if(!userId || userId <= 0){
     return false;
   }
 
-  const user = helper.emptyOrSingle(await db.query(`select is_demo_customer from users where id=(?);`, [userId]));
+  const user = helper.emptyOrSingle(await db.transaction_query(`select is_demo_customer from users where id=(?);`, [userId], active_connection));
   if(!user || helper.isEmptyObj(user)){
     return false;
   }
@@ -297,9 +298,9 @@ async function canUserAccessThisCustomer(customerId, userId, required_permission
     //demo customers can access only their own customer (which is created for them when they log in the first time)
     if(user.is_demo_customer){
       if(customerId > 0) {
-        const linked_customer_rec = helper.emptyOrSingle(await db.query(
+        const linked_customer_rec = helper.emptyOrSingle(await db.transaction_query(
         `select c.is_demo_customer, c.is_disabled  from customers c inner join user_customers uc on c.id = uc.customer_id
-            where uc.user_id=(?) and uc.customer_id=(?);`, [userId, customerId]));
+            where uc.user_id=(?) and uc.customer_id=(?);`, [userId, customerId], active_connection));
         if(helper.isEmptyObj(linked_customer_rec) || !linked_customer_rec.is_demo_customer || linked_customer_rec.is_disabled){
           return false;
         }
@@ -334,7 +335,7 @@ async function canUserAccessThisCustomer(customerId, userId, required_permission
       }
 
       //check if the customer is disabled
-      const customer_disabled_rec = helper.emptyOrSingle(await db.query(`select is_disabled from customers where id=(?)`, [customerId]));
+      const customer_disabled_rec = helper.emptyOrSingle(await db.transaction_query(`select is_disabled from customers where id=(?)`, [customerId], active_connection));
       //if customer exists, check if it's disabled, and the user cannot access disabled customers
       if(!helper.isEmptyObj(customer_disabled_rec)){
         if(!await canUserAccessAdvancedCustomerFeatures(userId, 'R') && customer_disabled_rec.is_disabled==1){
@@ -348,9 +349,9 @@ async function canUserAccessThisCustomer(customerId, userId, required_permission
 
       //user has no permissions for all orders
       if(!permissions_for_all_customers || permissions_for_all_customers["permissions"].indexOf(required_permission_level) < 0) {
-          const assigned_user_customers = helper.emptyOrRows(await db.query(
+          const assigned_user_customers = helper.emptyOrRows(await db.transaction_query(
               `select customer_id from user_customers where user_id=(?);`, 
-              [userId]));
+              [userId], active_connection));
           
           const user_has_permissions_for_specific_customer = assigned_user_customers.find(assigned_customer => assigned_customer["customer_id"] == customerId);
 
@@ -459,7 +460,7 @@ async function save(customer, currentUserId, active_connection=null){
       await db.transaction_commit(active_connection);
     }
 
-    let saved_customer = await getSingle(customer.id, currentUserId);
+    let saved_customer = await getSingle(customer.id, currentUserId, active_connection);
     //if this is a part of a different transaction (e.g. assigning a new customer to a user),
     //the saved_customer will be empty. Just temporarily manually populate it.
     if(helper.isEmptyObj(saved_customer)){
@@ -1250,15 +1251,20 @@ async function moveTailsToOrder(
   //  overdraft = total num of tails
   //return overdraft
     if(tails_allocation_id && tails_allocation_id != null && tails_allocation_id > 0){
-      const current_tails_allocation = await db.query(`
-        select tails_quantity, tails_in_orders 
-        from customer_banks_allocations 
-        where id=${ tails_allocation_id };`
+      // read inside the transaction, and lock the allocation: when the left and the right tails use the same allocation,
+      // the second move must see what the first one moved (a read on another connection would not)
+      const current_tails_allocation = await db.transaction_query(`
+        select tails_quantity, tails_in_orders
+        from customer_banks_allocations
+        where id=(?) for update;`,
+        [Number(tails_allocation_id)],
+        active_connection
       );
       const allocation = helper.emptyOrSingle(current_tails_allocation);
       if(!helper.isEmptyObj(allocation)) {
-        const tails_quantity_in_allocation = parseInt(allocation["tails_quantity"]);
-        const tails_quantity_in_orders = parseInt(allocation["tails_in_orders"]);
+        // the tails are counted in halves (float columns)
+        const tails_quantity_in_allocation = Number(allocation["tails_quantity"]) || 0;
+        const tails_quantity_in_orders = Number(allocation["tails_in_orders"]) || 0;
         let adjusted_tails_quantity_in_allocation = tails_quantity_in_allocation;
         let adjusted_tails_in_orders_in_allocation = tails_quantity_in_orders;
 

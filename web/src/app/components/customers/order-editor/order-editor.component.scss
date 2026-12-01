@@ -173,6 +173,16 @@
         width: 190mm;
         height: 276mm;
     }
+
+    /* what to print (the choice next to the Print button): the work order page only, or the diagram only */
+    .printable-content.scope-sheet .diagram-sheet,
+    .printable-content.scope-diagram .sheet-page {
+        display: none;
+    }
+
+    .printable-content.scope-sheet .sheet-page {
+        break-after: auto;
+    }
 }
 
 .checks-table td {
@@ -227,4 +237,10 @@
     flex-direction: row; 
     justify-content: space-around;
     margin: 5px 0px;
+}
+
+.field-inline {
+    border: 2px solid;
+    padding: 3px 10px;
+    display: inline-block;    
 }
