@@ -1137,6 +1137,8 @@ async function delete_customer_orders(customer_id, currentUserId, conn){
         `delete from orders where customer_hat_id in (select id from customer_hats where customer_id=(?))`,
         [customer_id], conn);
     await db.transaction_query(`delete from customer_hats where customer_id=(?)`, [customer_id], conn);
+    // no orders are left, so the numbering starts again
+    await db.transaction_query(`update customers set order_seq_number=1 where id=(?)`, [customer_id], conn);
     return customer_orders.length;
 }
 
