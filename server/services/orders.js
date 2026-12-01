@@ -1091,6 +1091,10 @@ async function change_order_status(order_id, new_status, notes, currentUserId, a
         let returned = null;
         if(new_status === 'cancelled'){
             returned = await return_order_material(order_id, currentUserId, active_connection);
+            // every order placed raised the customer's order sequence number, so a cancelled one lowers it (never below 1)
+            await db.transaction_query(
+                `update customers set order_seq_number=greatest(order_seq_number-1, 1) where id=(?)`,
+                [order_rec["customer_id"]], active_connection);
         }
         if(self_executing) {
             await db.transaction_commit(active_connection);
