@@ -21,8 +21,30 @@
           </div>
       </div>    
 
-    <button type="button" class="btn btn-primary" (click)="get_backup()">
+    <div>
+        <div class="switch-group form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="chk_download_backup" name="chk_download_backup" [(ngModel)]="downloadBackup">
+            <label class="form-check-label" for="chk_download_backup">
+                {{ 'backup:download_backup' | t }}
+            </label>
+        </div>
+        <div class="switch-group form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="chk_save_on_server" name="chk_save_on_server" [(ngModel)]="saveOnServer">
+            <label class="form-check-label" for="chk_save_on_server">
+                {{ 'backup:save_on_server' | t }}
+                <small class="text-muted d-block">{{ 'backup:save_on_server_hint' | t }}</small>
+            </label>
+        </div>
+    </div>
+
+    <button type="button" class="btn btn-primary" [disabled]="!downloadBackup && !saveOnServer" (click)="get_backup()">
         <fa-icon [icon]="faCloudDownload" class="action-icon"></fa-icon>
-        {{ 'backup:download' | t }}
+        @if (downloadBackup && saveOnServer) {
+            {{ 'backup:download_and_save_button' | t }}
+        } @else if (saveOnServer) {
+            {{ 'backup:save_to_server_button' | t }}
+        } @else {
+            {{ 'backup:download_backup' | t }}
+        }
     </button>
 </div>

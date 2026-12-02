@@ -123,6 +123,7 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
   clean_up_allocations: boolean = false;
   clean_up_banks: boolean = false;
   clean_up_backup: boolean = true;
+  clean_up_save_on_server: boolean = false;
   cleaning_up: boolean = false;
   @ViewChild('unsaved_changes_dialog') unsaved_changes_dialog!: UnsavedChangesDialogComponent;
   @ViewChild('hats_calculator') hats_calculator!: HatsCalculatorDialogComponent;
@@ -362,7 +363,8 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
 
   saveCustomer(navigate_after_save: boolean = true)
   {
-    this.btn_save.nativeElement.classList.add("disabled");
+    console.log(this.btn_save);
+    this.btn_save?.nativeElement.classList.add("disabled");
     //console.log("saving customer:");
     //console.dir(this.customerItem);
     this.customersService.saveCustomer(this.customerItem).subscribe(
@@ -371,7 +373,7 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
         console.log("SAVED CUSTOMER !!!"); console.dir(data["customer"]);
         this.customer_form.form.markAsPristine();
         this.customer_banks_tables.forEach(b => { b.unsaved_changes = false });
-        this.btn_save.nativeElement.classList.remove("disabled"); 
+        this.btn_save?.nativeElement.classList.remove("disabled"); 
         if(!this.is_current_user_demo_customer && navigate_after_save){
           this.gotoCustomersList(data['message'], false);
         }
@@ -389,7 +391,7 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
       },//this.getRawMaterials(this.current_page); },
       error:(error) => { 
         //console.log("ERRRR:"); console.dir(error.error.message);
-        this.btn_save.nativeElement.classList.remove("disabled"); 
+        this.btn_save?.nativeElement.classList.remove("disabled"); 
         this.toastService.showError(this.translation.t('customers:editor.errors.save_failed'));
         //this.gotoCustomersList(error, true); 
       }
@@ -527,18 +529,20 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
     this.clean_up_dialog.open();
   }
 
-  /** Downloads a backup of the system (the same as the backup page). Resolves with false when it failed. */
-  private download_backup(): Promise<boolean> {
+  /** Creates a backup of the system (the same as the backup page): downloaded, saved on the server, or both. Resolves with false when it failed. */
+  private download_backup(download: boolean, save_on_server: boolean): Promise<boolean> {
     return new Promise<boolean>(resolve => {
-      this.backupService.getBackup(true, true).subscribe({
+      this.backupService.getBackup(true, true, download, save_on_server).subscribe({
         next: (response) => {
-          const filename = this.backupService.extractFilename(response.headers.get('Content-Disposition')) || 'backup_file';
-          const url = window.URL.createObjectURL(new Blob([response.body!], { type: response.body!.type }));
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          a.click();
-          window.URL.revokeObjectURL(url);
+          if(download) {
+            const filename = this.backupService.extractFilename(response.headers.get('Content-Disposition')) || 'backup_file';
+            const url = window.URL.createObjectURL(new Blob([response.body!], { type: response.body!.type }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+          }
           resolve(true);
         },
         error: () => resolve(false)
@@ -549,8 +553,8 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
   /** Confirmed: the backup is downloaded first (if the user chose it, and is permitted), and then the clean up takes place. */
   async clean_up_confirmed() {
     this.cleaning_up = true;
-    if(this.clean_up_backup && this.can_create_backup) {
-      if(!await this.download_backup()) {
+    if((this.clean_up_backup || this.clean_up_save_on_server) && this.can_create_backup) {
+      if(!await this.download_backup(this.clean_up_backup, this.clean_up_save_on_server)) {
         this.toastService.showError(this.translation.t('customers:editor.clean_up.backup_failed'));
         this.cleaning_up = false;
         return;

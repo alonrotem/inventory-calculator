@@ -1,6 +1,30 @@
-<app-confirmation-dialog 
+<app-confirmation-dialog
   #restore_confirm
   />
+
+<!-- the backups saved on the server: click one to restore from it -->
+<app-modal-dialog
+  #saved_dialog
+  [modalTitle]="'backup:saved_title' | t"
+  [btnSaveClass]="'d-none'"
+  [btnCancelClass]="'btn-primary m-auto'"
+  [modalSize]="'lg'">
+  <div *ngIf="saved_backups.length == 0" class="text-center my-4">{{ 'backup:saved_empty' | t }}</div>
+  <table *ngIf="saved_backups.length > 0" class="table table-light table-hover saved-backups">
+    <thead>
+      <tr>
+        <th scope="col">{{ 'backup:saved_col_date' | t }}</th>
+        <th scope="col">{{ 'backup:saved_col_file' | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let saved of saved_backups" role="button" (click)="choose_saved_backup(saved.filename)">
+        <td class="text-nowrap">{{ saved.date }}</td>
+        <td>{{ saved.filename }}</td>
+      </tr>
+    </tbody>
+  </table>
+</app-modal-dialog>
 
 
 <div class="backup-container file-drop-area"
@@ -13,6 +37,7 @@
     <div class="backupSection">
       <div><a href="javascript:void(0)"><label for="backupFile" class="form-label"><fa-icon [icon]="faFolderOpen" class="action-icon"></fa-icon>{{ 'backup:choose_file' | t }}</label></a></div>
       <div><fa-icon [icon]="faFileImport" class="action-icon"></fa-icon>{{ 'backup:drag' | t }}</div>
+      <div *ngIf="saved_backups_available"><a href="javascript:void(0)" (click)="open_saved_backups()"><fa-icon [icon]="faServer" class="action-icon"></fa-icon>{{ 'backup:choose_saved' | t: { count: saved_backups.length } }}</a></div>
     </div>
     
     <input #backupFile id="backupFile" name="backupFile" type="file" (change)="onFileSelected($event)" accept=".sql,.zip" />
@@ -28,10 +53,10 @@
       </div>
     </div>
   
-  <button type="button" [className]="(!isProcessing)? 'btn btn-primary' :'btn btn-warning'" (click)="onUpload()" [disabled]="!file || isProcessing">
+  <button type="button" [className]="(!isProcessing)? 'btn btn-primary' :'btn btn-warning'" (click)="onUpload()" [disabled]="(!file && !server_backup) || isProcessing">
     <fa-icon [icon]="faCloudUpload" class="action-icon" *ngIf="!isProcessing"></fa-icon>
     <fa-icon [icon]="faArrowsRotate" [animation]="'spin'" class="action-icon" *ngIf="isProcessing"></fa-icon>
-    <span *ngIf="!isProcessing">{{ 'backup:upload' | t }}</span>
+    <span *ngIf="!isProcessing">{{ (server_backup ? 'backup:restore_from_server' : 'backup:upload') | t }}</span>
     <span *ngIf="isProcessing">{{ 'backup:processing' | t }}</span>
   </button>
 </div>

@@ -124,7 +124,7 @@ router.post('/', async function(req, res, next) {
         http://localhost:3000/babies/12
   */
   router.put('/', 
-    auth_request([{requiredArea:'customers', requiredPermission:'U'}, {requiredArea:'customer_resources_by_customer_id', requiredPermission:'U'}]), 
+    auth_request([{requiredArea:'customers', requiredPermission:'U'}, {requiredArea:'customer_resources_by_customer_id', requiredPermission:'U'}, {requiredArea:'bank_baby_management', requiredPermission:'U'}]), 
     async function(req, res, next) {
     try {
       logger.info(`put /customers/`);

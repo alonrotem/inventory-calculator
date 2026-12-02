@@ -35,6 +35,7 @@ services:
       - db
     volumes:
       - ./server/uploads:/server/uploads
+      - ./server/backups:/server/backups
 
   db:
     build: 

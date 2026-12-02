@@ -54,6 +54,7 @@
       "banks": "Banks",
       "banks_hint": "All the banks (with their allocations) are deleted. Their units are returned to their origin purchases.",
       "backup": "Download a system backup first",
+      "backup_server": "Save a system backup to the server first",
       "button": "Clear all data",
       "confirm_title": "Clear the customer's data?",
       "confirm_text": "You are about to clean up the data of {{name}}",
@@ -62,6 +63,7 @@
       "confirm_banks": "All the banks will be deleted. Their units go back to the purchases.",
       "confirm_irreversible": "This cannot be undone.",
       "confirm_backup": "A system backup will be downloaded first.",
+      "confirm_backup_server": "A system backup will be saved on the server first.",
       "confirm_yes": "Yes, clear the data",
       "backup_failed": "The backup failed, so nothing was cleaned up.",
       "failed": "The clean up failed."

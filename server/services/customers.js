@@ -322,7 +322,7 @@ async function canUserAccessThisCustomer(customerId, userId, required_permission
         inner join user_roles ur on u.id=ur.user_id
         inner join role_permissions rp on rp.role_id=ur.role_id 
       where 
-        u.id=? and rp.area in ('customers', 'customer_resources_by_customer_id', 'customers_advanced_features')`,
+        u.id=? and rp.area in ('customers', 'customer_resources_by_customer_id', 'customers_advanced_features', 'bank_baby_management')`,
       [userId]));
 
     if(user_customer_permissions.length > 0){

@@ -15,5 +15,18 @@
   "confirm_warning": "הפעולה תדרוס את המערכת שלכם!",
   "confirm_title": "אישור שחזור",
   "uploaded": "הקובץ הועלה בהצלחה!",
-  "failed": "עיבוד הגיבוי נכשל"
+  "failed": "עיבוד הגיבוי נכשל",
+  "download_backup": "הורדת הגיבוי",
+  "save_on_server": "שמירה בשרת",
+  "save_on_server_hint": "שומר את 20 הגיבויים האחרונים בשרת",
+  "saved_on_server": "הגיבוי נשמר בשרת: {{filename}}",
+  "create_failed": "יצירת הגיבוי נכשלה",
+  "save_to_server_button": "שמירת הגיבוי בשרת",
+  "download_and_save_button": "הורדת הגיבוי ושמירה בשרת",
+  "choose_saved": "בחירת גיבוי שמור בשרת ({{count}} גיבויים שמורים)",
+  "saved_title": "גיבויים שמורים בשרת",
+  "saved_col_date": "תאריך ושעה",
+  "saved_col_file": "שם הקובץ",
+  "saved_empty": "אין גיבויים שמורים בשרת",
+  "restore_from_server": "שחזור גיבוי מהשרת"
 }

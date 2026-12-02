@@ -67,7 +67,10 @@
     "expecting_zip": "מצופה קובץ גיבוי מסוג zip",
     "restored": "הגיבוי שוחזר בהצלחה!",
     "restore_failed": "שגיאה בשחזור הגיבוי!",
-    "process_failed": "שגיאה בעיבוד הקובץ"
+    "process_failed": "שגיאה בעיבוד הקובץ",
+    "nothing_selected": "יש לבחור להוריד את הגיבוי, לשמור אותו בשרת, או את שניהם",
+    "saved_not_found": "הגיבוי לא נמצא בשרת",
+    "saved_on_server": "הגיבוי נשמר בשרת: {{filename}}"
   },
   "logs": {
     "not_found": "קובץ היומן \"{{filename}}\" לא נמצא",

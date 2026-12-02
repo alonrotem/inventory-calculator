@@ -11,10 +11,20 @@ export class BackupService {
 
   constructor(private apiService: ApiService) { }
 
-  getBackup = (zipped: boolean, keep_existing_records: boolean): Observable<HttpResponse<Blob>> => {
+  // download: the zip is sent back; save_on_server: the server also keeps it (the last 20). When it is not downloaded, the body is a small json with the saved file name.
+  getBackup = (zipped: boolean, keep_existing_records: boolean, download: boolean = true, save_on_server: boolean = false): Observable<HttpResponse<Blob>> => {
     const baclup_fetch_url = "/backup/" + (zipped? "zip/": "");
-    return this.apiService.get_file(`${environment.serverUrl}${baclup_fetch_url}?keep_existing_records=${keep_existing_records}`);
+    return this.apiService.get_file(`${environment.serverUrl}${baclup_fetch_url}?keep_existing_records=${keep_existing_records}&download=${download}&save_on_server=${save_on_server}`);
   };
+
+  // the backups saved on the server, the newest first
+  getSavedBackups = (): Observable<{ filename: string, date: string }[]> => {
+    return this.apiService.get<{ filename: string, date: string }[]>(`${environment.serverUrl}/backup/saved`, { });
+  }
+
+  restoreSavedBackup = (filename: string, conf_del_all: boolean): Observable<any> => {
+    return this.apiService.post(`${environment.serverUrl}/backup/restore_saved`, { filename, conf_del_all }, { });
+  }
 
   uploadBackup = (formData: FormData): Observable<any> => {
     return this.apiService.post(`${environment.serverUrl}/backup/`, formData, { });

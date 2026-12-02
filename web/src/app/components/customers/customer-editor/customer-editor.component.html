@@ -50,6 +50,7 @@
         </ul>
         <div class="fw-bold">{{ 'customers:editor.clean_up.confirm_irreversible' | t }}</div>
         <div *ngIf="clean_up_backup && can_create_backup" class="mt-2">{{ 'customers:editor.clean_up.confirm_backup' | t }}</div>
+        <div *ngIf="clean_up_save_on_server && can_create_backup" class="mt-2">{{ 'customers:editor.clean_up.confirm_backup_server' | t }}</div>
     </div>
 </app-modal-dialog>
 
@@ -248,6 +249,10 @@
                 <div class="form-check mt-3" *ngIf="can_create_backup">
                     <input class="form-check-input" type="checkbox" id="chkCleanUpBackup" [(ngModel)]="clean_up_backup" [ngModelOptions]="{ standalone: true }">
                     <label class="form-check-label" for="chkCleanUpBackup">{{ 'customers:editor.clean_up.backup' | t }}</label>
+                </div>
+                <div class="form-check" *ngIf="can_create_backup">
+                    <input class="form-check-input" type="checkbox" id="chkCleanUpBackupServer" [(ngModel)]="clean_up_save_on_server" [ngModelOptions]="{ standalone: true }">
+                    <label class="form-check-label" for="chkCleanUpBackupServer">{{ 'customers:editor.clean_up.backup_server' | t }}</label>
                 </div>
                 <div class="mt-2">
                     <button type="button" class="btn btn-danger" [disabled]="clean_up_nothing_selected || cleaning_up" (click)="open_clean_up_dialog()">

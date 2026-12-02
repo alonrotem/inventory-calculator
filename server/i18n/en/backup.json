@@ -15,5 +15,18 @@
   "confirm_warning": "This will override your system!",
   "confirm_title": "Confirm restore",
   "uploaded": "File uploaded successfully!",
-  "failed": "Failed to process backup"
+  "failed": "Failed to process backup",
+  "download_backup": "Download backup",
+  "save_on_server": "Save on server",
+  "save_on_server_hint": "Keeps the last 20 backups on the server",
+  "saved_on_server": "Backup saved on the server: {{filename}}",
+  "create_failed": "Failed to create the backup",
+  "save_to_server_button": "Save backup to server",
+  "download_and_save_button": "Download backup and save on server",
+  "choose_saved": "Choose a saved backup on the server ({{count}} backups saved)",
+  "saved_title": "Backups saved on the server",
+  "saved_col_date": "Date and time",
+  "saved_col_file": "File name",
+  "saved_empty": "There are no backups saved on the server",
+  "restore_from_server": "Restore backup from the server"
 }

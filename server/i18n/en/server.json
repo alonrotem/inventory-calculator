@@ -62,7 +62,10 @@
     "expecting_zip": "Expecting a backup zip file",
     "restored": "Backup restored successfully!",
     "restore_failed": "Error restoring backup!",
-    "process_failed": "Error processing file"
+    "process_failed": "Error processing file",
+    "nothing_selected": "Choose to download the backup, to save it on the server, or both",
+    "saved_not_found": "The backup was not found on the server",
+    "saved_on_server": "Backup saved on the server: {{filename}}"
   },
   "logs": {
     "not_found": "Log file \"{{filename}}\" not found",
