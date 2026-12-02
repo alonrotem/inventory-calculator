@@ -3,6 +3,22 @@
 
 /* You can add global styles to this file, and also import other style files */
 
+/* A group of fields that the user cannot change (<fieldset [disabled]="...">): the values stay clear and fully readable,
+   but the fields do not look editable (no frame, no background, no arrows, no pointer). */
+fieldset.view-only-fieldset:disabled .form-control,
+fieldset.view-only-fieldset:disabled .form-select {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    color: var(--bs-body-color);
+    opacity: 1;
+    box-shadow: none;
+    cursor: default;
+}
+fieldset.view-only-fieldset:disabled .form-floating > label {
+    opacity: 0.75;
+}
+
 /* The colors of the order statuses (the order column of the orders table, the status of the order, the list of statuses).
    The text is black, except on cancelled. Shipped has no color of its own. */
 .status-colored-new       { --status-bg: #FFF3B8; --status-fg: #000000; }

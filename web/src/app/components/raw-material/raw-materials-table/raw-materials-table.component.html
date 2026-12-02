@@ -8,7 +8,7 @@
   [stretch_height]="true" />
 
 <div [hidden]="loading">
-  <a id="btnNewRaw" class="btn btn-primary" routerLink="/inventory/raw/editor">{{ 'raw_materials:list.new' | t }}</a>
+  <a *ngIf="can_create" id="btnNewRaw" class="btn btn-primary" routerLink="/inventory/raw/editor">{{ 'raw_materials:list.new' | t }}</a>
 
   <div class="infotitle" [hidden]="loading || this.rawMaterials.length <= 0">{{ 'raw_materials:list.total' | t: { count: totalRecords } }}</div>
 

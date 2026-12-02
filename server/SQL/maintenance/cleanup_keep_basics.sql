@@ -59,7 +59,7 @@ SELECT 'after' AS stage,
   (SELECT COUNT(*) FROM customers)                    AS customers_kept;
 
 -- DRY RUN: change to COMMIT to really delete
-ROLLBACK;
+COMMIT;
 
 -- Optional, after a COMMIT (run separately; these end the transaction by themselves): the ids start again from 1
 -- ALTER TABLE orders_status AUTO_INCREMENT = 1;

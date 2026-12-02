@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ElementRef, forwardRef, OnInit, ViewChild, inject } from '@angular/core';
+import { UsersService } from '../../../services/users.service';
 import { DecimalPipe, Location, NgClass, NgFor, NgIf } from '@angular/common';
 import { Country, Currency, RawMaterial, RawMaterialCustomerBank, RawMaterialBasicDetails, TransactionType, RawMaterialPurchase, PurchaseOrder, Customers, Customer_Bank } from '../../../../types';
 import { Router, RouterModule } from '@angular/router';
@@ -59,6 +60,10 @@ import { TranslationKey } from '../../../i18n/translation-keys';
   styleUrl: './raw-material-editor.component.scss'
 })
 export class RawMaterialEditorComponent extends NavigatedMessageComponent implements OnInit, AfterViewInit, HasUnsavedChanges {
+  private usersService = inject(UsersService);
+  /** Without the update permission the page is read-only (the server would refuse the save); delete needs its own permission. */
+  get can_edit(): boolean { return this.usersService.can('U', 'raw_materials'); }
+  get can_delete(): boolean { return this.usersService.can('D', 'raw_materials'); }
   private translation = inject(TranslationService);
 
 
@@ -405,14 +410,14 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
         artificial_secs++;
       });
       */
-      this.btn_save.nativeElement.classList.add("disabled");
+      this.btn_save?.nativeElement.classList.add("disabled");
 
       this.rawMaterialsService.save(this.rawMaterialItem).subscribe(
         {
           next:(data) => { 
             this.raw_material_form.form.markAsPristine();
              this.customer_table.unsaved_changes = false;
-            this.btn_save.nativeElement.classList.remove("disabled");
+            this.btn_save?.nativeElement.classList.remove("disabled");
             if(navigate_after_save){
               this.gotoMaterialsList(data['message'], false); 
             }
@@ -428,7 +433,7 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
             }
           },
           error:(error) => { 
-            this.btn_save.nativeElement.classList.remove("disabled"); 
+            this.btn_save?.nativeElement.classList.remove("disabled"); 
             //this.gotoMaterialsList(error, true); 
             this.toastService.showError(error.error["message"]);
           }

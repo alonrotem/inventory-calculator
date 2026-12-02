@@ -49,11 +49,11 @@
                 </button>
             </div>
             <div class="col-2">
-                <button #btn_save class="btn btn-success upper-button" type="submit" (click)="save(false, true)" [attr.title]="'common:actions.save' | t">
+                <button *ngIf="can_edit" #btn_save class="btn btn-success upper-button" type="submit" (click)="save(false, true)" [attr.title]="'common:actions.save' | t">
                     <div class="btn-icon"><fa-icon [icon]="faSave"></fa-icon></div>
                 </button>
             </div>
-            <div class="col-2"  *ngIf="!this.is_new_wing">
+            <div class="col-2"  *ngIf="!this.is_new_wing && can_delete">
                 <button class="btn btn-danger upper-button" (click)="confirm_delete()" [attr.title]="'wings:editor.delete_title' | t">
                     <div class="btn-icon"><fa-icon [icon]="faTrashAlt"></fa-icon></div>
                 </button>
@@ -63,7 +63,7 @@
         <div class="row">
             <div class="col d-flex flex-row">
                 
-                <button class="btn btn-danger me-3" (click)="reset_wing()"><fa-icon [icon]="faEraser"></fa-icon> {{ 'customers:calc.reset' | t }}</button>
+                <button *ngIf="can_edit" class="btn btn-danger me-3" (click)="reset_wing()"><fa-icon [icon]="faEraser"></fa-icon> {{ 'customers:calc.reset' | t }}</button>
 
                 <button type="button" class="btn btn-success me-3" *ngIf="!show_titles_buttons" (click)="saveRequested.emit()"><fa-icon [icon]="faSave"></fa-icon> {{ 'common:actions.save' | t }}</button>
 
@@ -304,7 +304,7 @@
                 </button>
             </div>            
                 <div class="col-12 d-flex justify-content-center {{ this.is_new_wing? 'col-md-4':'col-md-3' }}">
-                    <button #btn_save class="btn btn-success" type="submit" (click)="save(false, true)">
+                    <button *ngIf="can_edit" #btn_save class="btn btn-success" type="submit" (click)="save(false, true)">
                         <div class="btn-icon"><fa-icon [icon]="faSave"></fa-icon></div>
                         <div>{{ 'wings:editor.save' | t }}</div>
                     </button>
@@ -317,7 +317,7 @@
                     </button>
                 </div>
                 -->
-                <div class="col-12 d-flex justify-content-center col-md-3" *ngIf="!this.is_new_wing">
+                <div class="col-12 d-flex justify-content-center col-md-3" *ngIf="!this.is_new_wing && can_delete">
                     <button class="btn btn-danger" (click)="confirm_delete()">
                         <div class="btn-icon"><fa-icon [icon]="faTrashAlt"></fa-icon></div>
                         <div>{{ 'wings:editor.delete' | t }}</div>

@@ -62,7 +62,7 @@
       <span *ngIf="customer.is_demo_customer" class="text-success">{{ 'customers:bank.demo_no_quota' | t }}</span>
     </div>
     <div>
-      <button class="btn btn-primary" style="padding-block: 0px 3px; padding-inline: 5px 11px; margin-top: 10px;" *ngIf="(banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length > 0" (click)="open_allocation_dialog(-999)">{{ 'customers:bank.new_allocation' | t }}</button>
+      <button class="btn btn-primary" style="padding-block: 0px 3px; padding-inline: 5px 11px; margin-top: 10px;" *ngIf="(banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length > 0 && !babies_only_mode" (click)="open_allocation_dialog(-999)">{{ 'customers:bank.new_allocation' | t }}</button>
     </div>
 
 <div style="margin-top: 15px;" *ngIf="!customer.is_demo_customer">
@@ -96,11 +96,11 @@
           <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="openAllocationHistoryDialog(bank_allocation.id)" [attr.title]="'customers:bank.history' | t">
             <span class="icon-history"></span>
           </button>
-          <button class="btn btn-warning" (click)="open_allocation_dialog(bank_allocation.id)">
+          <button *ngIf="!babies_only_mode" class="btn btn-warning" (click)="open_allocation_dialog(bank_allocation.id)">
             <fa-icon [icon]="faPencil"></fa-icon>
             {{ 'common:actions.edit' | t }}
           </button>
-          <span [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.merge_blocked' | t):('customers:bank.merge_tooltip' | t)">
+          <span *ngIf="!babies_only_mode" [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.merge_blocked' | t):('customers:bank.merge_tooltip' | t)">
             <button 
               [disabled]="(babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0"
               *ngIf="((this.banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length > 1) && ((babies | filter: 'allocation_id' : bank_allocation.id).length > 0)"  
@@ -110,7 +110,7 @@
               {{ 'customers:bank.merge' | t }}
             </button>
           </span>
-          <span [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.delete_blocked' | t):('customers:bank.delete_tooltip' | t)">
+          <span *ngIf="!babies_only_mode" [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.delete_blocked' | t):('customers:bank.delete_tooltip' | t)">
             <button 
               [disabled]="(babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0"
               class="btn btn-danger" (click)="delete_allocation(bank_allocation.id)">
@@ -229,11 +229,11 @@
           <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="openAllocationHistoryDialog(bank_allocation.id)" [attr.title]="'customers:bank.history' | t">
             <span class="icon-history"></span>
           </button>
-          <button class="btn btn-warning" style="padding-block: 0px 1px; padding-inline: 5px 11px; margin-inline-start: 10px;" (click)="open_allocation_dialog(bank_allocation.id)">
+          <button *ngIf="!babies_only_mode" class="btn btn-warning" style="padding-block: 0px 1px; padding-inline: 5px 11px; margin-inline-start: 10px;" (click)="open_allocation_dialog(bank_allocation.id)">
             <fa-icon [icon]="faPencil"></fa-icon>
             {{ 'common:actions.edit' | t }}
           </button>
-          <span [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.merge_blocked' | t):('customers:bank.merge_tooltip' | t)">
+          <span *ngIf="!babies_only_mode" [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.merge_blocked' | t):('customers:bank.merge_tooltip' | t)">
             <button 
               [disabled]="(babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0"
               *ngIf="((this.banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length > 1) && ((babies | filter: 'allocation_id' : bank_allocation.id).length > 0)"  
@@ -244,7 +244,7 @@
               {{ 'customers:bank.merge' | t }}
             </button>
           </span>
-          <span [attr.title]="(bank_allocation.tails_in_orders > 0)? ('customers:bank.delete_blocked_units' | t):('customers:bank.delete_tooltip' | t)">
+          <span *ngIf="!babies_only_mode" [attr.title]="(bank_allocation.tails_in_orders > 0)? ('customers:bank.delete_blocked_units' | t):('customers:bank.delete_tooltip' | t)">
             <button 
               [disabled]="bank_allocation.tails_in_orders > 0"
               class="btn btn-danger" style="padding-block: 0px 1px; padding-inline: 5px 11px; margin-inline-start: 10px;" (click)="delete_allocation(bank_allocation.id)">
@@ -276,7 +276,7 @@
                 inputmode="decimal"
                 class="form-control tails_quantity" 
                 [id]="'tails_quantity' + bank_allocation.id"  
-                [(ngModel)]="bank_allocation.tails_quantity" 
+                [(ngModel)]="bank_allocation.tails_quantity" [disabled]="!can_manage_tails" [attr.title]="can_manage_tails ? null : ('customers:bank.tails_staff_only' | t)"
                 (change)="tails_quantity_changed(bank_allocation.id)" 
                 (focus)="$any($event.target).select()"
                 
@@ -338,6 +338,6 @@
 <div style="height: 160px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center; line-height: 40px;" *ngIf="(banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length == 0">
   <div><fa-icon [icon]="faTriangleExclamation" size="2x"></fa-icon></div>
   <div>{{ 'customers:bank.none_allocated' | t }}</div>
-  <div>{{ 'customers:bank.add_some' | t }} <button class="btn btn-primary" style="padding-block: 0px 3px; padding-inline: 5px 11px;" (click)="open_allocation_dialog(-999)">{{ 'customers:bank.new_allocation' | t }}</button></div>
+  <div>{{ 'customers:bank.add_some' | t }} <button *ngIf="!babies_only_mode" class="btn btn-primary" style="padding-block: 0px 3px; padding-inline: 5px 11px;" (click)="open_allocation_dialog(-999)">{{ 'customers:bank.new_allocation' | t }}</button></div>
 </div>
 </div>

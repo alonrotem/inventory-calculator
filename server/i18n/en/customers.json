@@ -31,6 +31,8 @@
     "name_required": "Please enter a name for the customer",
     "back_title": "Cancel and go back",
     "save_title": "Save changes",
+    "save_babies_title": "Save the babies",
+    "babies_only_notice": "You can change the babies only (add, top up and remove). The customer's details, banks and allocations are read-only.",
     "delete_title": "Delete customer",
     "business_name": "Business name",
     "tax_id": "Tax ID",
@@ -92,6 +94,7 @@
     "buttons": {
       "cancel_changes": "Cancel changes",
       "save": "Save customer",
+      "save_babies": "Save babies",
       "delete": "Delete customer"
     },
     "errors": {
@@ -150,6 +153,7 @@
     "quantity_units": "{{quantity, number(maximumFractionDigits: 0)}} {{units}}",
     "tails_instructions": "Set the number of cut tails for this H material allocation:",
     "tails_label": "H Material tails",
+    "tails_staff_only": "The tails are set only by users who manage babies",
     "tails_in_orders": "In orders: {{count, number(maximumFractionDigits: 0)}}",
     "none_allocated": "No material allocated for work in this bank.",
     "add_some": "Add some by clicking this button:",

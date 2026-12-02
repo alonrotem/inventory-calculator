@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { UsersService } from '../../../services/users.service';
 import { RawMaterialsService } from '../../../services/raw-materials.service';
 import { ListParams, RawMaterial, RawMaterialListItem, RawMaterials } from '../../../../types';
 import { DecimalPipe, NgFor, NgIf } from '@angular/common';
@@ -35,7 +36,10 @@ import { loadListSort, saveListSort } from '../../../utils/list-sort-storage';
 })
 
 export class RawMaterialsTableComponent extends NavigatedMessageComponent implements OnInit {
-  
+  private usersService = inject(UsersService);
+  /** The "new raw material" button is for users who may create them. */
+  get can_create(): boolean { return this.usersService.can('C', 'raw_materials'); }
+
   constructor(
     private rawMaterialsService: RawMaterialsService, 
     private settingsService: SettingsService, 

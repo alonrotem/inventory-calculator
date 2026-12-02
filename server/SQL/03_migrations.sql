@@ -343,7 +343,7 @@ from (values
 	ROW('employee', 'customers', 'R'),		# Readonly
 	ROW('employee', 'customers_advanced_features', ''),
 	ROW('employee', 'orders', 'RUD'),		# Accessible
-	ROW('employee', 'knives', 'CRU'),
+	ROW('employee', 'knives', 'R'),
 	ROW('employee', 'wings', 'R'),			# Readonly
 	ROW('employee', 'wings_through_orders', ''),
 	ROW('employee', 'system_settings', ''),	# No access
@@ -373,6 +373,12 @@ join (select `name`, min(`id`) as `role_id` from `roles` group by `name`) r on r
 where not exists (
 	select 1 from `role_permissions` rp where rp.`role_id` = r.`role_id` and rp.`area` = p.`area`
 );
+
+-- base role updates
+update role_permissions rp
+	join roles r on r.id = rp.role_id
+	set rp.permissions = 'R'
+	where r.name = 'employee' and rp.area = 'knives' and rp.permissions = 'CRU';
 
 # The wing's knife drawing (knives table); `knife` keeps its width
 CALL add_column_if_not_exists('wings', 'knife_id', 'INT NULL');

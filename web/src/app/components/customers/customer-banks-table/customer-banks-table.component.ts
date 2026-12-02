@@ -83,6 +83,17 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     })
   );
 
+  /** The user can only change the babies: the allocations themselves (create, edit, merge, delete, tails quantity) are closed to them. */
+  get babies_only_mode(): boolean {
+    return !this.customer.is_demo_customer && this.usersService.is_babies_only_user(this.userInfo ?? this.usersService.currentUserValue);
+  }
+
+  /** The tails (H material) that were cut from a tails allocation are set by users who manage babies (and in demo customers); others only create and resize the allocations. */
+  get can_manage_tails(): boolean {
+    return this.customer.is_demo_customer || !!this.userInfo?.is_demo_customer ||
+      this.usersService.does_user_have_access_to_area(this.userInfo ?? this.usersService.currentUserValue, [{ area: 'bank_baby_management', permission: 'U' }]);
+  }
+
   //Saving the original data in order to be able to reset changes
   unchanged_bank: Customer_Bank = {
     raw_material_name: '', raw_material_quantity_units: '', id: 0, pre_save_id: 0,

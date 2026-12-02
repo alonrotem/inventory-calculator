@@ -75,6 +75,9 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
   //@ViewChild('delete_confirmation') delete_confirmation!: ConfirmationDialogComponent;
   @ViewChild('confirm_action') confirm_action!: ConfirmationDialogComponent;
   @ViewChild("btn_save", { read: ElementRef }) btn_save!: ElementRef;
+  /** Saving and deleting a wing need their permissions (the server refuses them otherwise): the buttons are for users who have them. */
+  get can_edit(): boolean { return this.usersService.can('U', 'wings', 'wings_through_orders'); }
+  get can_delete(): boolean { return this.usersService.can('D', 'wings', 'wings_through_orders'); }
   @ViewChild("top_picker") top_picker!: BabiesLengthPickerComponent;
   @ViewChild('unsaved_changes_dialog') unsaved_changes_dialog!: UnsavedChangesDialogComponent;
   //@ViewChild("length_editor") length_editor! :ModalDialogComponent;
@@ -435,14 +438,14 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
 
   saveWing(wing:Wing, goToHatEditor: boolean, goToWingsList: boolean)
   {
-    this.btn_save.nativeElement.classList.add("disabled");
+    this.btn_save?.nativeElement.classList.add("disabled");
     if(!this.chk_connect_wing_to_customers.nativeElement.checked){
       wing.customers = [];
     }
     let save_result = this.wingsService.saveWing(wing);
     save_result.subscribe({
         next:(data) => { 
-          this.btn_save.nativeElement.classList.remove("disabled");
+          this.btn_save?.nativeElement.classList.remove("disabled");
           if(goToHatEditor){
             this.gotoHatEditor(data['message'], wing.name ,false)
           }
@@ -466,7 +469,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
           }
         },
         error:(error) => { 
-          this.btn_save.nativeElement.classList.remove("disabled");  
+          this.btn_save?.nativeElement.classList.remove("disabled");  
           //console.dir(error); 
           this.toastService.showError(error.error["message"]); }
       }
@@ -476,12 +479,12 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
 /*
   updateWing(id: number, wing:Wing, goToHatEditor: boolean)
   {
-    this.btn_save.nativeElement.classList.add("disabled");
+    this.btn_save?.nativeElement.classList.add("disabled");
 
     this.wingsService.updateWing(wing).subscribe(
     {
       next:(data) => { 
-        this.btn_save.nativeElement.classList.remove("disabled"); 
+        this.btn_save?.nativeElement.classList.remove("disabled"); 
         if(goToHatEditor){
           this.gotoHatEditor(data['message'], wing.name ,false)
         }
@@ -489,7 +492,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
           this.gotoWingsList(data['message'], false); 
         }
       },
-      error:(error) => { this.btn_save.nativeElement.classList.remove("disabled"); this.gotoWingsList(error, true); }
+      error:(error) => { this.btn_save?.nativeElement.classList.remove("disabled"); this.gotoWingsList(error, true); }
     });
   }
 */

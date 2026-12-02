@@ -1,4 +1,6 @@
 import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { NgIf } from '@angular/common';
+import { UsersService } from '../../../services/users.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -40,7 +42,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-knife-editor',
   standalone: true,
-  imports: [FormsModule, ConfirmationDialogComponent, FaIconComponent, UnsavedChangesDialogComponent, SaveChangesButtonComponent, TranslatePipe],
+  imports: [NgIf, FormsModule, ConfirmationDialogComponent, FaIconComponent, UnsavedChangesDialogComponent, SaveChangesButtonComponent, TranslatePipe],
   templateUrl: './knife-editor.component.html',
   styleUrl: './knife-editor.component.scss'
 })
@@ -65,6 +67,10 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
 
   name = '';
   knifeId: number | null = null;   // database record being edited; null for a new knife
+  private usersService = inject(UsersService);
+  /** Saving needs create (a new knife) or update (an existing one), deleting needs delete: the buttons are for users who have them. */
+  get can_save(): boolean { return this.usersService.can(this.knifeId ? 'U' : 'C', 'knives'); }
+  get can_delete(): boolean { return this.usersService.can('D', 'knives'); }
   private openedWithKnifeId: number | null = null;   // opened from a knife's details page (?id=)
 
   // database

@@ -1,7 +1,8 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import { UsersService } from '../../../services/users.service';
 import { KnivesService } from '../../../services/knives.service';
 import { KnifeListItem, KnivesList, ListParams } from '../../../../types';
-import { NgFor } from '@angular/common';
+import { NgFor, NgIf } from '@angular/common';
 import { TranslationService } from '../../../i18n/translation.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { PaginatorComponent } from "../../common/paginator/paginator.component";
@@ -19,9 +20,12 @@ import { loadListSort, saveListSort } from '../../../utils/list-sort-storage';
   standalone: true,
   templateUrl: './knives-table.component.html',
   styleUrl: './knives-table.component.scss',
-  imports: [NgFor, PaginatorComponent, RouterModule, TranslatePipe, PageLoadingComponent]
+  imports: [NgFor, NgIf, PaginatorComponent, RouterModule, TranslatePipe, PageLoadingComponent]
 })
 export class KnivesTableComponent extends NavigatedMessageComponent implements OnInit {
+  private usersService = inject(UsersService);
+  /** The "new knife" button is for users who may create knives. */
+  get can_create(): boolean { return this.usersService.can('C', 'knives'); }
 
   constructor(
     private knivesService: KnivesService,

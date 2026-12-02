@@ -3,13 +3,14 @@ import { ApiService } from './api.service';
 import { Observable } from 'rxjs';
 import { Customers, Customer, ListParams  } from '../../types';
 import { environment } from '../../environments/environment';
+import { UsersService } from './users.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CustomersService {
 
-  constructor(private apiService: ApiService) { }
+  constructor(private apiService: ApiService, private usersService: UsersService) { }
 
   getCustomer = (id: number): Observable<Customer> => {
     return this.apiService.get(`${environment.serverUrl}/customers/single/${id}`, {
@@ -43,6 +44,10 @@ export class CustomersService {
   */
 
   saveCustomer = (customer: Customer): Observable<any> => {
+    // a user who manages babies but not customers saves only the babies (the server accepts nothing else from them)
+    if (customer.id > 0 && this.usersService.is_babies_only_user()) {
+      return this.apiService.put(`${environment.serverUrl}/customers/${customer.id}/babies`, customer, { });
+    }
     return this.apiService.put(`${environment.serverUrl}/customers/`, customer, { });
   };
 

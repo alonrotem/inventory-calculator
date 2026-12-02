@@ -464,4 +464,18 @@ constructor(private apiService: ApiService, private runtimeService: RuntimeServi
     }
     return allowed;
   }
+
+  /** Does the current user have the permission (R, C, U or D) in any of the areas? e.g. can('U', 'wings', 'wings_through_orders') */
+  can(permission: string, ...areas: string[]): boolean {
+    return this.does_user_have_access_to_area(this.currentUserValue, areas.map(area => ({ area, permission })));
+  }
+
+  /**
+   * A user who may change the babies of the customers' allocations (bank_baby_management) but not the customers themselves:
+   * they see the customer page with the details read-only, and save through a narrower endpoint (only the babies).
+   */
+  is_babies_only_user(user: BasicUserInfoStatus | null = this.currentUserValue): boolean {
+    return this.does_user_have_access_to_area(user, [{ area: 'bank_baby_management', permission: 'U' }])
+      && !this.does_user_have_access_to_area(user, [{ area: 'customers', permission: 'U' }, { area: 'customer_resources_by_customer_id', permission: 'U' }]);
+  }
 }

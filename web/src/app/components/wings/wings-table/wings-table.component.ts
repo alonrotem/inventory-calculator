@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild, inject } from '@angular/core';
+import { UsersService } from '../../../services/users.service';
 import { ListParams, WingsList, WingsListItem } from '../../../../types';
 import { PaginatorComponent } from '../../common/paginator/paginator.component';
 import { faArrowsRotate, faPen, faSave, IconDefinition } from '@fortawesome/free-solid-svg-icons';
@@ -29,6 +30,9 @@ import { TranslationService } from '../../../i18n/translation.service';
   styleUrl: './wings-table.component.scss'
 })
 export class WingsTableComponent extends NavigatedMessageComponent implements OnInit, AfterViewInit, OnChanges {
+  private usersService = inject(UsersService);
+  /** The "new wing" button and the rename pencil are for users who may change wings (also through the orders of customers). */
+  get can_create(): boolean { return this.usersService.can('U', 'wings', 'wings_through_orders'); }
 
   current_page = 1;
   rowsPerPage:number = 5;

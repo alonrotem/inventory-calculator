@@ -59,6 +59,7 @@
     [btnCancelText]="'raw_materials:editor.cancel_bank_changes' | t"
     [btnCancelClass]="'btn-warning'"
     [preventDismiss]="true"
+    [btnSaveClass]="can_edit ? 'btn-primary' : 'd-none'"
     [canClose]="can_save_purchase"
     (confirm)="save_purchase()"
     (cancel)="discard_unsaved_purchase()"
@@ -107,7 +108,7 @@
                 <span style="text-align: center;"><strong>{{ 'raw_materials:editor.remaining' | t }}<br/></strong>
 {{ editedPurchase.remaining_quantity | tquantity: editedPurchase.quantity_units }}</span>
                 <span>
-                    <button class="btn btn-primary" style="font-size:12px;" (click)="openQuantityDialog()">+<br/>{{ 'raw_materials:quantity_dialog.top_up' | t }}</button>
+                    <button *ngIf="can_edit" class="btn btn-primary" style="font-size:12px;" (click)="openQuantityDialog()">+<br/>{{ 'raw_materials:quantity_dialog.top_up' | t }}</button>
                 </span>
             </div>            
         </div>
@@ -171,7 +172,7 @@
 
 -->
         <!-- border from here -->
-        <div class="bank-editing-section">
+        <div class="bank-editing-section" *ngIf="can_edit">
         <h5>
             <fa-icon [icon]="faArrowRightArrowLeft"></fa-icon> {{ 'raw_materials:editor.transfer_title' | t }}
         </h5>
@@ -215,7 +216,7 @@
                 <span style="text-align: center;"><strong>{{ 'raw_materials:editor.remaining' | t }}<br/></strong>
 {{ edited_bank.remaining_quantity | tquantity: editedPurchase.quantity_units }}</span>
                 <span>
-                    <button class="btn btn-primary" style="font-size:12px;" (click)="openQuantityDialog()">+<br/>{{ 'raw_materials:quantity_dialog.top_up' | t }}</button>
+                    <button *ngIf="can_edit" class="btn btn-primary" style="font-size:12px;" (click)="openQuantityDialog()">+<br/>{{ 'raw_materials:quantity_dialog.top_up' | t }}</button>
                 </span>
             </div>
         </div>
@@ -280,10 +281,10 @@
             <button class="btn btn-warning upper-button" (click)="gotoMaterialsList()">
                 <div class="btn-icon"><fa-icon [icon]="faArrowLeft"></fa-icon></div>
             </button>
-            <button #btn_save class="btn btn-success upper-button" type="submit" (click)="save()">
+            <button *ngIf="can_edit" #btn_save class="btn btn-success upper-button" type="submit" (click)="save()">
                 <div class="btn-icon"><fa-icon [icon]="faSave"></fa-icon></div>
             </button>
-            <button class="btn btn-danger upper-button" (click)="confirm_delete()" *ngIf="!this.is_new_material">
+            <button class="btn btn-danger upper-button" (click)="confirm_delete()" *ngIf="!this.is_new_material && can_delete">
                 <div class="btn-icon"><fa-icon [icon]="faTrashAlt"></fa-icon></div>
             </button>
         </div>
@@ -291,6 +292,7 @@
     <form novalidate #raw_material_form="ngForm" [id]="'raw_material_form'">
         <div class="editorForm">
 
+        <fieldset [disabled]="!can_edit" class="view-only-fieldset">
         <!-- Autocomplete -->
         <div class="d-flex flex-row align-items-center">
             <div class="d-flex flex-row align-items-center justify-content-start flex-grow-1">
@@ -323,7 +325,7 @@
                 <div class="col-12 col-md-6">
                     <div class="floating-label-group always-float">
                     <label>{{ 'raw_materials:editor.color' | t }}</label>
-                        <ng-select [(ngModel)]="rawMaterialItem.color" name="color" [clearable]="false" #color="ngModel" [required]="true">
+                        <ng-select [(ngModel)]="rawMaterialItem.color" name="color" [clearable]="false" #color="ngModel" [required]="true" [disabled]="!can_edit">
                             @for (color of colors; track $index) {
                                 <ng-option [value]="color"><span [className]="'color color-' + color.toLowerCase().replace(' ', '-')"></span> {{ color | tenum: 'common:colors.' }}</ng-option>
                             }
@@ -340,11 +342,12 @@
             </div>
     </div>
     <!--/Autocomplete -->
+        </fieldset>
 
     <div class="row purchases-section">
         <div class="col">
             <div>
-                <button class="btn btn-primary" (click)="open_purchase_editor()">
+                <button *ngIf="can_edit" class="btn btn-primary" (click)="open_purchase_editor()">
                     <fa-icon [icon]="faCartShopping"></fa-icon> {{ 'raw_materials:editor.add_purchase' | t }}
                 </button>
             </div>
@@ -380,10 +383,10 @@
                         </td>
                         <td class="text-center" (click)="$event.stopPropagation()">
                             <span *ngIf="purchase.id > 0" class="icon-history" style="cursor:pointer; margin-inline-end: 10px;" (click)="openPurchaseHistoryDialog(purchase)" [attr.title]="'customers:bank.history' | t"></span>
-                            <span *ngIf="!is_purchase_in_use(purchase.id)" class="text-danger" style="cursor:pointer;" (click)="delete_purchase(purchase.id)">
+                            <span *ngIf="can_edit && !is_purchase_in_use(purchase.id)" class="text-danger" style="cursor:pointer;" (click)="delete_purchase(purchase.id)">
                                 <fa-icon [icon]="faTrashAlt"></fa-icon>
                             </span>
-                            <span *ngIf="is_purchase_in_use(purchase.id)"
+                            <span *ngIf="can_edit && is_purchase_in_use(purchase.id)"
                                 [appTooltip]="('raw_materials:editor.in_use_1' | t) + '<br/>' + ('raw_materials:editor.in_use_2' | t)">
                                 <fa-icon style="color:var(--bs-gray)" [icon]="faTrashAlt"></fa-icon>
                             </span>
@@ -476,7 +479,7 @@
     <div class="row">
         <div class="col col-12">
             <div class="form-check">
-                <input class="form-check-input" type="checkbox" [(ngModel)]="rawMaterialItem.allow_shortening_babies_in_pairs" id="chkAllowShorteningInPairs" name="chkAllowShorteningInPairs" />
+                <input class="form-check-input" type="checkbox" [(ngModel)]="rawMaterialItem.allow_shortening_babies_in_pairs" id="chkAllowShorteningInPairs" name="chkAllowShorteningInPairs" [disabled]="!can_edit" />
                 <label class="form-check-label" for="chkAllowShorteningInPairs">
                     {{ 'raw_materials:editor.shorten_pairs' | t }}
                 </label>
@@ -487,7 +490,7 @@
     <div class="row">
         <div class="col col-12">
             <div class="form-check">
-                <input class="form-check-input" type="checkbox" [(ngModel)]="rawMaterialItem.is_usable_for_h_material" id="chk" name="chkIs_usable_for_h_material" />
+                <input class="form-check-input" type="checkbox" [(ngModel)]="rawMaterialItem.is_usable_for_h_material" id="chk" name="chkIs_usable_for_h_material" [disabled]="!can_edit" />
                 <label class="form-check-label" for="chkIs_usable_for_h_material">
                     {{ 'raw_materials:editor.use_as_h' | t }}
                 </label>
@@ -525,12 +528,12 @@
                 </button>
             </div>
             <div class="col-12 d-flex justify-content-center {{ this.is_new_material? 'col-md-6':'col-md-4' }}">
-                <button #btn_save class="btn btn-success" type="submit" (click)="save()"><!--[disabled]="!raw_material_form.form.valid"-->
+                <button *ngIf="can_edit" #btn_save class="btn btn-success" type="submit" (click)="save()"><!--[disabled]="!raw_material_form.form.valid"-->
                     <div class="btn-icon"><fa-icon [icon]="faSave"></fa-icon></div>
                     <div>{{ 'raw_materials:editor.save' | t }}</div>
                 </button>
             </div>
-            <div class="col-12 d-flex justify-content-center col-md-4" *ngIf="!this.is_new_material">
+            <div class="col-12 d-flex justify-content-center col-md-4" *ngIf="!this.is_new_material && can_delete">
                 <button class="btn btn-danger" (click)="confirm_delete()">
                     <div class="btn-icon"><fa-icon [icon]="faTrashAlt"></fa-icon></div>
                     <div>{{ 'raw_materials:editor.delete' | t }}</div>

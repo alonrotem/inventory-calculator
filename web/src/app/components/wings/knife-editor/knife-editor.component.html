@@ -32,7 +32,7 @@
                             [attr.title]="('knives:editor.print_outline' | t) + ' - ' + ('knives:editor.a4_hint' | t)" [attr.aria-label]="'knives:editor.print_outline' | t">
                             <fa-icon [icon]="faPrint"></fa-icon>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-success" [disabled]="busy || nodes.length < 3" (click)="saveToDatabase()"
+                        <button *ngIf="can_save" type="button" class="btn btn-sm btn-outline-success" [disabled]="busy || nodes.length < 3" (click)="saveToDatabase()"
                             [attr.title]="'knives:editor.save_hint' | t" [attr.aria-label]="'knives:editor.save_hint' | t">
                             <fa-icon [icon]="faSave"></fa-icon>
                         </button>
@@ -266,10 +266,10 @@
                     <button class="btn btn-warning upper-button" (click)="goBack()" [attr.title]="'knives:editor.back' | t">
                         <div class="btn-icon"><fa-icon [icon]="faArrowLeft"></fa-icon></div>
                     </button>
-                    <button class="btn btn-success upper-button" [disabled]="busy || nodes.length < 3" (click)="saveToDatabase()" [attr.title]="'knives:editor.save_hint' | t">
+                    <button *ngIf="can_save" class="btn btn-success upper-button" [disabled]="busy || nodes.length < 3" (click)="saveToDatabase()" [attr.title]="'knives:editor.save_hint' | t">
                         <div class="btn-icon"><fa-icon [icon]="faSave"></fa-icon></div>
                     </button>
-                    <button class="btn btn-danger upper-button" [disabled]="busy || !knifeId" (click)="deleteFromDatabase()" [attr.title]="'knives:editor.delete_hint' | t">
+                    <button *ngIf="can_delete" class="btn btn-danger upper-button" [disabled]="busy || !knifeId" (click)="deleteFromDatabase()" [attr.title]="'knives:editor.delete_hint' | t">
                         <div class="btn-icon"><fa-icon [icon]="faTrashAlt"></fa-icon></div>
                     </button>
                 </div>

@@ -506,6 +506,11 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
     this.customerItem.is_disabled = false;
   }
 
+  /** The user can only change the babies (not the customer, its banks and allocations): the details are read-only, and the save is of the babies only. */
+  get babies_only_mode(): boolean {
+    return !this.is_new_customer && !this.customerItem.is_demo_customer && this.usersService.is_babies_only_user();
+  }
+
   /** Backups can be created by the user. */
   get can_create_backup(): boolean {
     return this.usersService.does_user_have_access_to_area(this.usersService.currentUserValue, [{ area: 'backup', permission: 'C' }]);

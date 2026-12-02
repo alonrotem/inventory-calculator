@@ -19,7 +19,7 @@
   />
 
 <div [hidden]="loading">
-  <a id="btnNewRaw" class="btn btn-primary" routerLink="/templates/wings/editor" [queryParams]="{ c_id: customerId }">{{ 'wings:list.new' | t }}</a>
+  <a *ngIf="can_create" id="btnNewRaw" class="btn btn-primary" routerLink="/templates/wings/editor" [queryParams]="{ c_id: customerId }">{{ 'wings:list.new' | t }}</a>
 
   <div class="infotitle" [hidden]="loading || this.wingsList.length <= 0">{{ 'wings:list.total' | t: { count: totalRecords } }}</div>
 
@@ -67,7 +67,7 @@
         routerLink="/templates/wings/editor" 
         [queryParams]="{ id: wing.id, c_id: customerId }" role="button">
         <td class="text-nowrap {{wing.is_customer_wing?'text-primary':''}}">{{ wing.name }}{{ wing.customer_name ? ' ('+ wing.customer_name +')' : '' }}
-          <button type="button" class="btn btn-sm btn-link p-0 ms-1 wing_rename" (click)="rename($event, wing)" [attr.title]="'wings:list.rename' | t" [attr.aria-label]="'wings:list.rename' | t"><fa-icon [icon]="faPen" size="xs"></fa-icon></button>
+          <button *ngIf="can_create" type="button" class="btn btn-sm btn-link p-0 ms-1 wing_rename" (click)="rename($event, wing)" [attr.title]="'wings:list.rename' | t" [attr.aria-label]="'wings:list.rename' | t"><fa-icon [icon]="faPen" size="xs"></fa-icon></button>
         </td>
         <td class="text-nowrap">{{ wing.customer_code }}</td>
         <td>

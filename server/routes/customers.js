@@ -124,7 +124,7 @@ router.post('/', async function(req, res, next) {
         http://localhost:3000/babies/12
   */
   router.put('/', 
-    auth_request([{requiredArea:'customers', requiredPermission:'U'}, {requiredArea:'customer_resources_by_customer_id', requiredPermission:'U'}, {requiredArea:'bank_baby_management', requiredPermission:'U'}]), 
+    auth_request([{requiredArea:'customers', requiredPermission:'U'}, {requiredArea:'customer_resources_by_customer_id', requiredPermission:'U'}]),
     async function(req, res, next) {
     try {
       logger.info(`put /customers/`);
@@ -135,6 +135,28 @@ router.post('/', async function(req, res, next) {
       res.json(response);     
     } catch (err) {
       logger.error(`Error updating customer ${ err.message }`);
+      if(err.status){
+        res.status(err.status).json(i18n.error_body(req, err));
+      }
+      else {
+        next(err);
+      }
+    }
+  });
+
+/* PUT: save only the babies of the allocations of a customer. For users who manage babies (bank_baby_management)
+   but not the customer itself, its banks and allocations: see save_babies */
+router.put('/:id/babies',
+  auth_request([{requiredArea:'bank_baby_management', requiredPermission:'U'}]),
+  async function(req, res, next) {
+    try {
+      logger.info(`put /customers/${req.params.id}/babies`);
+      // the customer of the address is the one that is saved
+      let response = await customers.save_babies({ ...req.body, id: req.params.id }, req["auth_token"].id);
+      logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+      res.json(response);
+    } catch (err) {
+      logger.error(`Error saving the babies of customer ${req.params.id}: ${err.message}`);
       if(err.status){
         res.status(err.status).json(i18n.error_body(req, err));
       }

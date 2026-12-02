@@ -32,6 +32,8 @@
     "name_required": "נא להזין שם ללקוח",
     "back_title": "ביטול וחזרה",
     "save_title": "שמירת שינויים",
+    "save_babies_title": "שמירת הבייביז",
+    "babies_only_notice": "ניתן לשנות את הבייביז בלבד (להוסיף, להשלים ולהסיר). פרטי הלקוח, הבנקים וההקצאות הם לקריאה בלבד.",
     "delete_title": "מחיקת לקוח",
     "business_name": "שם העסק",
     "tax_id": "מספר עוסק",
@@ -93,6 +95,7 @@
     "buttons": {
       "cancel_changes": "ביטול שינויים",
       "save": "שמירת לקוח",
+      "save_babies": "שמירת בייביז",
       "delete": "מחיקת לקוח"
     },
     "errors": {
@@ -151,6 +154,7 @@
     "quantity_units": "{{quantity, number(maximumFractionDigits: 0)}} {{units}}",
     "tails_instructions": "הגדירו את מספר הזנבות שנחתכו בהקצאת חומר H הזאת:",
     "tails_label": "זנבות מחומר H",
+    "tails_staff_only": "את הזנבות קובעים רק משתמשים שמנהלים בייביז",
     "tails_in_orders": "בהזמנות: {{count, number(maximumFractionDigits: 0)}}",
     "none_allocated": "לא הוקצה חומר לעבודה בבנק הזה.",
     "add_some": "אפשר להוסיף בלחיצה על הכפתור הזה:",

@@ -574,7 +574,27 @@ async function delete_all_customer_banks(where_rule, force=false, active_connect
   }
 }
 
-async function save_customer_bank (customer, bank_id, active_connection, user_id=null){
+// May the user set the tails (H material) that were cut from the tails allocations? Users who manage babies (bank_baby_management), and demo customers' users.
+// Other users (e.g. customers) can create and resize tails allocations, but the tails inside them are not theirs to set.
+async function canUserManageTails(userId){
+  if(!userId){
+    return false;
+  }
+  const user = helper.emptyOrSingle(await db.query(`select is_demo_customer from users where id=(?);`, [userId]));
+  if(user && !helper.isEmptyObj(user) && user["is_demo_customer"] == 1){
+    return true;
+  }
+  const rows = helper.emptyOrRows(await db.query(
+    `select rp.permissions
+      from users u
+      inner join user_roles ur on u.id=ur.user_id
+      inner join role_permissions rp on rp.role_id=ur.role_id
+      where u.id=(?) and rp.area='bank_baby_management'`,
+    [userId]));
+  return rows.some(r => (r["permissions"] ?? '').indexOf('U') >= 0);
+}
+
+async function save_customer_bank (customer, bank_id, active_connection, user_id=null, can_manage_tails=false){
   //check if there is an active connection called from another function, or this call is a standalone
 
   let pre_save_bank_id = {
@@ -719,6 +739,20 @@ async function save_customer_bank (customer, bank_id, active_connection, user_id
       };
       const allocation_before = await transaction_history.snapshot_allocation(active_connection, allocation.id);
 
+      // the tails of a tails allocation are set only by who manages babies: for others they stay as they are (none, in a new allocation)
+      if(!can_manage_tails && allocation.allocation_type == 'tails'){
+        const stored = (allocation.id > 0)
+          ? helper.emptyOrSingle(await db.transaction_query(
+              `select tails_quantity, tails_in_orders from customer_banks_allocations where id=(?)`, [allocation.id], active_connection))
+          : null;
+        allocation.tails_quantity = Number(stored?.tails_quantity ?? 0);
+        allocation.tails_in_orders = Number(stored?.tails_in_orders ?? 0);
+        allocation.remaining_quantity = Number(allocation.quantity) - allocation.tails_quantity - allocation.tails_in_orders;
+        if(allocation.remaining_quantity < 0){
+          throw i18n.translatable_error(400, 'server:customers.allocation_below_cut', { allocation: allocation.id });
+        }
+      }
+
       // create/update the allocation
       const allocation_result = await db.transaction_query(
         `insert into customer_banks_allocations (id, customer_bank_id, quantity, remaining_quantity, allocation_type, tails_quantity, tails_in_orders)
@@ -820,6 +854,7 @@ async function sync_customer_banks(customer, active_connection, user_id=null){
 
     let existing_banks = customer.banks.filter(bank => bank.id > 0);
     let new_banks = customer.banks.filter(bank => bank.id <= 0);
+    const can_manage_tails = await canUserManageTails(user_id);
 
     //Make sure to remove all banks which are not relevant anymore
     if(existing_banks.length > 0) {
@@ -861,7 +896,7 @@ async function sync_customer_banks(customer, active_connection, user_id=null){
           active_connection);
           bank.raw_material_purchase_id = purchase.insertId;
       }
-      let ids_info = await save_customer_bank(customer, bank.id, active_connection, user_id);
+      let ids_info = await save_customer_bank(customer, bank.id, active_connection, user_id, can_manage_tails);
       if(ids_info) {
         if(ids_info.bank_ids){
           bank_save_ids.bank_ids.push(ids_info.bank_ids);
@@ -1381,8 +1416,154 @@ async function moveTailsToOrder(
   }
 }
 
+// Can the user change the babies of the customer's allocations (the area bank_baby_management)? They must also be able to see the customer.
+async function canUserManageBabies(userId, customerId){
+  const rows = helper.emptyOrRows(await db.query(
+    `select rp.permissions
+      from users u
+      inner join user_roles ur on u.id=ur.user_id
+      inner join role_permissions rp on rp.role_id=ur.role_id
+      where u.id=(?) and rp.area='bank_baby_management'`,
+    [userId]));
+  if(!rows.some(r => (r["permissions"] ?? '').indexOf('U') >= 0)){
+    return false;
+  }
+  return await canUserAccessThisCustomer(customerId, userId, "R");
+}
+
+// Saves only the babies of the allocations of a customer (for users who may manage babies, but not the customer, its banks and allocations).
+// customer: { id, babies: [{ id, allocation_id, length, quantity }], banks_baby_allocations: [{ id, tails_quantity }] } (the other fields are ignored).
+// A baby with id <= 0 is new. The tails of tails allocations are the only thing taken from the allocations.
+// What this does NOT accept from the client: the allocations and banks themselves, the babies' quantity in orders (it is only changed by orders),
+// moving babies to another allocation, and deleting babies that are in orders.
+// The remaining quantity of each babies allocation is calculated here: its quantity - all its babies (in stock and in orders).
+async function save_babies(customer, currentUserId){
+  const customer_id = Number(customer?.id);
+  if(!(customer_id > 0) || !Array.isArray(customer?.babies)){
+    throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
+  }
+  if(!await canUserManageBabies(currentUserId, customer_id)){
+    throw i18n.translatable_error(403, 'server:customers.no_save_babies');
+  }
+
+  const active_connection = await db.trasnaction_start();
+  try {
+    // the babies allocations of this customer (locked, so two saves cannot both start from the same state)
+    const all_allocations = helper.emptyOrRows(await db.transaction_query(
+      `select a.id, a.quantity, a.allocation_type, a.tails_in_orders
+         from customer_banks_allocations a
+         inner join customer_banks cb on cb.id = a.customer_bank_id
+        where cb.customer_id=(?) for update`,
+      [customer_id], active_connection));
+    const allocations = all_allocations.filter(a => a.allocation_type == 'babies');
+    const tails_allocations = all_allocations.filter(a => a.allocation_type == 'tails');
+    const allocation_ids = allocations.map(a => a.id);
+
+    const existing = allocation_ids.length == 0 ? [] : helper.emptyOrRows(await db.transaction_query(
+      `select id, allocation_id, length, quantity, quantity_in_pending_orders
+         from allocation_babies where allocation_id in (?) for update`,
+      [allocation_ids], active_connection));
+    const existing_by_id = new Map(existing.map(b => [Number(b.id), b]));
+
+    // check what the client sent
+    const sent_ids = new Set();
+    for(const baby of customer.babies){
+      const length = Number(baby.length);
+      const quantity = Number(baby.quantity);
+      if(!(length > 0) || !(quantity >= 0) || !allocation_ids.includes(Number(baby.allocation_id))){
+        throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
+      }
+      if(baby.id > 0){
+        const current = existing_by_id.get(Number(baby.id));
+        // an existing baby stays in its allocation; the length of one that is in orders cannot change
+        if(!current || Number(current.allocation_id) != Number(baby.allocation_id) ||
+           (Number(current.quantity_in_pending_orders) > 0 && Number(current.length) != length)){
+          throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
+        }
+        sent_ids.add(Number(baby.id));
+      }
+    }
+
+    // babies that are not sent anymore are deleted, unless they are in orders
+    for(const current of existing){
+      if(!sent_ids.has(Number(current.id))){
+        if(Number(current.quantity_in_pending_orders) > 0){
+          throw i18n.translatable_error(409, 'server:customers.babies_in_orders');
+        }
+        await db.transaction_query(`delete from allocation_babies where id=(?)`, [current.id], active_connection);
+      }
+    }
+
+    // new and changed babies (the quantity in orders is always the one of the database)
+    for(const baby of customer.babies){
+      if(baby.id > 0){
+        await db.transaction_query(
+          `update allocation_babies set length=(?), quantity=(?) where id=(?)`,
+          [Number(baby.length), Number(baby.quantity), baby.id], active_connection);
+      }
+      else {
+        await db.transaction_query(
+          `insert into allocation_babies (allocation_id, length, quantity, quantity_in_pending_orders) values ((?),(?),(?),0)`,
+          [Number(baby.allocation_id), Number(baby.length), Number(baby.quantity)], active_connection);
+      }
+    }
+
+    // the remaining quantity of every babies allocation: what is left after all its babies, in stock and in orders
+    for(const allocation of allocations){
+      const cut_rec = helper.emptyOrSingle(await db.transaction_query(
+        `select coalesce(sum(quantity + quantity_in_pending_orders), 0) cut from allocation_babies where allocation_id=(?)`,
+        [allocation.id], active_connection));
+      const remaining = Number(allocation.quantity) - Number(cut_rec?.cut ?? 0);
+      if(remaining < 0){
+        throw i18n.translatable_error(400, 'server:customers.babies_exceed_allocation', { allocation: allocation.id });
+      }
+      await db.transaction_query(
+        `update customer_banks_allocations set remaining_quantity=(?) where id=(?)`,
+        [remaining, allocation.id], active_connection);
+    }
+
+    // the tails that were cut from the tails allocations (users who manage babies set them, see canUserManageTails).
+    // Only the number of tails is taken from the client: the tails in orders are the database's, and so is the allocation itself.
+    // As in the whole save, the remaining quantity of a tails allocation is its quantity - the tails in stock - the tails in orders.
+    for(const allocation of tails_allocations){
+      const sent = (Array.isArray(customer.banks_baby_allocations) ? customer.banks_baby_allocations : [])
+        .find(a => Number(a.id) == Number(allocation.id));
+      if(!sent || sent.tails_quantity === undefined || sent.tails_quantity === null){
+        continue;     // not sent: stays as it is
+      }
+      const tails_quantity = Number(sent.tails_quantity);
+      if(!Number.isFinite(tails_quantity) || tails_quantity < 0){
+        throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
+      }
+      await db.transaction_query(
+        `update customer_banks_allocations set tails_quantity=(?), remaining_quantity=(?) where id=(?)`,
+        [tails_quantity, Number(allocation.quantity) - tails_quantity - Number(allocation.tails_in_orders), allocation.id],
+        active_connection);
+    }
+
+    await db.transaction_commit(active_connection);
+  }
+  catch(error){
+    await db.transaction_rollback(active_connection);
+    throw(error);
+  }
+  finally {
+    await db.transaction_release(active_connection);
+  }
+
+  // the saved customer, in the same shape as the save of the whole customer returns it
+  const saved_customer = await getSingle(customer_id, currentUserId);
+  (saved_customer.banks ?? []).forEach(bank => { bank.pre_save_id = bank.id; });
+  (saved_customer.banks_baby_allocations ?? []).forEach(allocation => { allocation.pre_save_id = allocation.id; });
+  return {
+    message: i18n.tr('server:customers.babies_saved'),
+    customer: saved_customer
+  };
+}
+
 module.exports = {
     save,
+    save_babies,
     getSingle,
     getDemoCustomerForUserId,
     getMultiple,

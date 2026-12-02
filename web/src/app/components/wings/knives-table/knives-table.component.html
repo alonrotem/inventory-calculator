@@ -8,7 +8,7 @@
   [stretch_height]="true" />
 
 <div [hidden]="loading">
-  <a id="btnNewKnife" class="btn btn-primary" routerLink="/templates/knives/editor">{{ 'knives:list.new_knife' | t }}</a>
+  <a *ngIf="can_create" id="btnNewKnife" class="btn btn-primary" routerLink="/templates/knives/editor">{{ 'knives:list.new_knife' | t }}</a>
 
   <div class="infotitle" [hidden]="loading || this.knives.length <= 0">{{ 'knives:list.total' | t: { count: totalRecords } }}</div>
 
