@@ -118,6 +118,9 @@ async function restore_zip_buffer(buffer, confirm_delete_records) {
 
     if (file.dir) continue; // Skip directories
 
+    // hostname.txt only tells where the backup came from: it must not replace the one of this server
+    if (filename === 'hostname.txt') continue;
+
     if (filename.endsWith(".sql")) {
       textFileContent = await file.async("text");
       if(textFileContent) {

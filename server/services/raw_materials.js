@@ -24,9 +24,14 @@ async function getSingle(id){
       const purchases = await db.query(
         `
         select rmp.* from raw_material_purchases rmp
-        where rmp.raw_material_id=${id} and exists (
-          select 1 from customer_banks cb join customers c on cb.customer_id = c.id
-          where cb.raw_material_purchase_id=rmp.id and c.is_demo_customer = 0
+        where rmp.raw_material_id=${id} and (
+          -- a purchase without banks yet (banks are added after the purchase), or one with a bank of a real customer.
+          -- Only the purchases whose banks all belong to demo customers are hidden.
+          not exists (select 1 from customer_banks cb where cb.raw_material_purchase_id=rmp.id)
+          or exists (
+            select 1 from customer_banks cb join customers c on cb.customer_id = c.id
+            where cb.raw_material_purchase_id=rmp.id and c.is_demo_customer = 0
+          )
         )
         order by rmp.purchased_at desc;`);
       raw_material.purchases = helper.emptyOrRows(purchases);
