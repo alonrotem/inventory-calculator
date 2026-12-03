@@ -190,7 +190,8 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
       this.rawMaterialsService.getRawMaterialBasicDetails().subscribe({
         next: (names)=> {
           this.console.log(names);
-          this.raw_material_names = names;
+          // a material is listed once for each of its colors: the autocomplete offers each name once (ignoring case)
+          this.raw_material_names = [...new Map(names.map(m => [m.name.trim().toLowerCase(), m])).values()];
         }
       });
       this.rawMaterialsService.getRawMaterialQuantityUnits().subscribe({
