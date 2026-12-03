@@ -390,7 +390,7 @@ CASE
     WHEN r.name = 'employee' and rp.area = 'knives' and rp.permissions = 'R' THEN ''
     WHEN r.name = 'employee' and rp.area = 'wings' and rp.permissions = 'R' THEN ''
     ELSE rp.permissions
-END
+END;
 
 update  rp
 	join roles r on r.id = rp.role_id
