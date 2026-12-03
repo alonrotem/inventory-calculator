@@ -392,11 +392,6 @@ CASE
     ELSE rp.permissions
 END;
 
-update  rp
-	join roles r on r.id = rp.role_id
-	set rp.permissions = 'R'
-	where r.name = 'employee' and rp.area = 'knives' and rp.permissions = 'CRU';
-
 # The wing's knife drawing (knives table); `knife` keeps its width
 CALL add_column_if_not_exists('wings', 'knife_id', 'INT NULL');
 call add_fk('wings', 'fk_wings_knife', 'knife_id', 'knives', 'id', false);
