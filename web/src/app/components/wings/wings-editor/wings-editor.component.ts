@@ -187,6 +187,14 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
       });
     });    
 
+    // An editor embedded in another page (e.g. the hat calculator) edits the wing it was given: the "id" of the page's
+    // address belongs to that page (on the customer page it is the customer's id), not to a wing
+    if(!this.show_titles_buttons){
+      this.is_new_wing = !(this.wing && this.wing.id > 0);
+      this.wing_id = this.wing?.id ?? 0;     // the babies edited here belong to this wing
+      return;
+    }
+
     this.is_new_wing = (!this.activatedRoute.snapshot.queryParamMap.has('id') && (this.wing && this.wing.id == 0));
     if(!this.is_new_wing)
     {

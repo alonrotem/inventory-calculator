@@ -3,6 +3,7 @@ import { ApiService } from './api.service';
 import { lastValueFrom, Observable, of } from 'rxjs';
 import { ListParams, Wing, ShortWingsInfo, WingsList, WingsListItem, WingBaby,  } from '../../types';
 import { environment } from '../../environments/environment';
+import { UsersService } from './users.service';
 
 @Injectable({
   providedIn: 'root'
@@ -11,7 +12,19 @@ export class WingsService {
 
   allWingsAndBabiesCache: ShortWingsInfo[] = [];
 
-  constructor(private apiService: ApiService) { }
+  constructor(private apiService: ApiService, private usersService: UsersService) { }
+
+  /**
+   * A user without access to wings (by design, e.g. employees) is not asked for lists of wings: the server refuses,
+   * and a refusal takes the whole page to "forbidden". Some pages hold components that load them even while hidden.
+   */
+  private get has_no_wings_access(): boolean {
+    return !!this.usersService.currentUserValue && !this.usersService.can('R', 'wings', 'wings_through_orders');
+  }
+
+  private no_wings(): Observable<WingsList> {
+    return of({ data: [], meta: { page: 1, total_records: 0, total_pages: 1 } } as unknown as WingsList);
+  }
 
   getWing = (id: number): Observable<Wing> => {
     return this.apiService.get(`${environment.serverUrl}/wings/${id}`, {
@@ -26,6 +39,9 @@ export class WingsService {
   };
 
   getWings = (params: ListParams): Observable<WingsList> => {
+    if (this.has_no_wings_access) {
+      return this.no_wings();
+    }
     return this.apiService.get(`${environment.serverUrl}/wings/`, {
       params,
       responseType: 'json'
@@ -34,6 +50,9 @@ export class WingsService {
 
   /** The list of wings, only the ones assigned to some customer when `assignedOnly`. */
   getWingsFiltered = (params: ListParams, assignedOnly: boolean): Observable<WingsList> => {
+    if (this.has_no_wings_access) {
+      return this.no_wings();
+    }
     return this.apiService.get(`${environment.serverUrl}/wings/`, {
       params: { ...params, assigned_only: assignedOnly ? true : undefined },
       responseType: 'json'
@@ -42,6 +61,9 @@ export class WingsService {
 
   // sorting and filtering (see ListParams) can be asked for here too; the customer's wings are all returned, not paged
   getWings_for_customer = (customerID: number, customerWingsOnly: boolean=false, list: Partial<ListParams> = {}): Observable<WingsList> => {
+    if (this.has_no_wings_access) {
+      return this.no_wings();
+    }
     return this.apiService.get(`${environment.serverUrl}/wings/customer/${customerID}`, {
       params: { customerWingsOnly, sort_column: list.sort_column, sort_direction: list.sort_direction, filter_column: list.filter_column, filter_expression: list.filter_expression },
       responseType: 'json'
@@ -74,6 +96,9 @@ export class WingsService {
   };
 
    getAllNonCustomerWingsAndBabies = (wing_id_filter: number=0): Observable<ShortWingsInfo[]> => {
+    if (this.has_no_wings_access) {
+      return of([]);
+    }
     return this.apiService.get(`${environment.serverUrl}/wings/allwingsandbabies/${wing_id_filter}`, { responseType: 'json' }) as Observable<ShortWingsInfo[]>;
     /*
     let wing_data: ShortWingsInfo[] = [];

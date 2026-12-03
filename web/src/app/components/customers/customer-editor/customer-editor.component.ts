@@ -510,6 +510,8 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
   get can_see_details(): boolean { return this.usersService.can('R', 'customer_details'); }
   get can_edit_details(): boolean { return this.usersService.can('U', 'customer_details') || !!this.is_new_customer; }
   get can_see_code(): boolean { return this.usersService.can('R', 'customer_code'); }
+  /** The wings of the customer (their section) are only for users who may see wings. */
+  get can_see_wings(): boolean { return this.usersService.can('R', 'wings', 'wings_through_orders'); }
   get can_edit_code(): boolean { return this.usersService.can('U', 'customer_code'); }
 
   /** The user can only change the babies (not the customer, its banks and allocations): the details are read-only, and the save is of the babies only. */
