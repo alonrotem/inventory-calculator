@@ -81,6 +81,7 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() split_l1 = 1;
   @Input() top_tilt = 0;                  // degrees the top baby leans to the right (negative: left)
   @Input() top_opening = 0;               // degrees each side of the top baby opens outwards (a trapezoid)
+  @Input() crown_tilt = 0;                // degrees the right edge of the crown is taken up (negative: down), up to 20
   @Input() knife_id: number | null = null;
   @Input() auto_fit = true;               // fit the container's width; otherwise drawn by `scale`
   @Input() scale = 1;                     // 1 = 15px per cm, when not auto fitting
@@ -155,7 +156,7 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
     }
     // the hosts pass the babies through impure pipes, so new arrays arrive on every change detection
     const key = JSON.stringify([
-      this.lefts, this.rights, this.top_length, this.crown, this.split_l1, this.top_tilt, this.top_opening, this.auto_fit, this.scale, this.show_texts,
+      this.lefts, this.rights, this.top_length, this.crown, this.split_l1, this.top_tilt, this.top_opening, this.crown_tilt, this.auto_fit, this.scale, this.show_texts,
       this.editable, this.min_width, this.max_width, this.min_height, this.max_height
     ]);
     if (key != this.inputsKey) {
@@ -244,7 +245,8 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
       top: this.top_length?.[0] || null,
       crown: this.crown ?? [],
       topTilt: this.top_tilt || 0,
-      topOpening: this.top_opening || 0
+      topOpening: this.top_opening || 0,
+      crownTilt: this.crown_tilt || 0
     }) : [];
     this.layout();
   }

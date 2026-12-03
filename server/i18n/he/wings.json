@@ -59,6 +59,7 @@
     "maximum": "מקסימום: {{count, number}}",
     "not_enough": "אין מספיק יחידות זמינות. מקסימום של {{available, number}} + {{before, number}} = {{max, number}}",
     "hit_enter": "(לחצו Enter כדי לשלוח ולעבור לבא)",
+    "hit_ctrl_enter": "(לחצו Ctrl+Enter כדי לשמור ולסגור)",
     "none_available": "אין יחידות זמינות בהקצאה הזאת כדי להוסיף עוד בייביז"
   },
   "editor": {
@@ -79,6 +80,7 @@
     "top_tilt": "הטיית העליון",
     "top_opening": "פתיחת העליון",
     "top_reset": "איפוס ל-0",
+    "crown_tilt": "הטיית הכתר",
     "undo": "ביטול",
     "redo": "ביצוע מחדש",
     "left_babies": "בייביז שמאל",

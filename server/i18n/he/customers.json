@@ -7,6 +7,7 @@
     "total_other": "סה״כ: {{count, number}} לקוחות",
     "name": "שם",
     "business_name": "שם העסק",
+    "customer_code": "קוד לקוח",
     "raw_material_banks": "בנקים של חומרי גלם",
     "work_allocations": "הקצאות עבודה",
     "orders": "הזמנות",

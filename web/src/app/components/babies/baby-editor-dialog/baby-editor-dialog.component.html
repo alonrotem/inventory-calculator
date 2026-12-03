@@ -93,6 +93,9 @@
     <div *ngIf="available_now > 0" class="text-success d-flex justify-content-center">
         {{ 'wings:baby_editor.hit_enter' | t }}
     </div>
+    <div class="text-success d-flex justify-content-center">
+        {{ 'wings:baby_editor.hit_ctrl_enter' | t }}
+    </div>
     <div *ngIf="!is_demo_customer && available_now <= 0" class="bg-danger" style="padding: 10px;">
         {{ 'wings:baby_editor.none_available' | t }}
     </div>

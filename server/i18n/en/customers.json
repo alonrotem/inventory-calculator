@@ -6,6 +6,7 @@
     "total_other": "Total: {{count, number}} customers",
     "name": "Name",
     "business_name": "Business name",
+    "customer_code": "Customer code",
     "raw_material_banks": "Raw material banks",
     "work_allocations": "Work allocations",
     "orders": "Orders",

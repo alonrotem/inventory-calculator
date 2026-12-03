@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnInit, ViewChild } from '@angular/core';
 import { Baby, ModalDialog } from '../../../../types';
 import { FormBuilder, FormControl, FormGroup, FormsModule, NgForm, NgSelectOption, ReactiveFormsModule, RequiredValidator, Validators } from '@angular/forms';
 import { DecimalPipe, NgIf } from '@angular/common';
@@ -142,6 +142,21 @@ export class BabyEditorDialogComponent implements ModalContentDirective, ModalDi
 
   switch_mode(){
     this.highlightLength([this.highlighted_baby_length]);
+  }
+
+  /**
+   * Ctrl+Enter (Cmd+Enter on a Mac), wherever the focus is: what was typed for the highlighted length is taken too, and the dialog is
+   * confirmed and closed, the same as with its save button. (Enter alone sends the value and moves to the next length.)
+   * Not closed when the value is over what is available: the user is told, as when saving.
+   */
+  @HostListener('document:keyup.control.enter')
+  @HostListener('document:keyup.meta.enter')
+  confirm_and_close() {
+    if (!this.dialogWrapper?.isOpen) {
+      return;
+    }
+    this.enter_was_pressed_dont_close_the_dialog = false;
+    this.dialogWrapper.onConfirm();
   }
 
   /**

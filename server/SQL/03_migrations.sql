@@ -298,8 +298,8 @@ CALL add_column_if_not_exists('customers', 'is_disabled', 'BOOL not null default
 
 -- Role permissions: widen the area ENUM first (existing DBs), then add missing permissions
 -- Remove rows of an area that is not in the ENUM (it was added by mistake), or the ENUM cannot be converted
-delete from `role_permissions` where `area` not in ('dashboard', 'raw_materials', 'bank_baby_management', 'customers', 'customers_advanced_features', 'orders', 'knives', 'wings', 'wings_through_orders', 'system_settings', 'backup', 'system_logs', 'user_management', 'customer_resources_by_customer_id', 'orders_resources_by_customer_id');
-CALL convert_column_type('role_permissions', 'area', "ENUM('dashboard', 'raw_materials', 'bank_baby_management', 'customers', 'customers_advanced_features', 'orders', 'knives', 'wings', 'wings_through_orders', 'system_settings', 'backup', 'system_logs', 'user_management', 'customer_resources_by_customer_id', 'orders_resources_by_customer_id') NOT NULL");
+delete from `role_permissions` where `area` not in ('dashboard', 'raw_materials', 'bank_baby_management', 'customers', 'customers_advanced_features', 'orders', 'knives', 'wings', 'wings_through_orders', 'system_settings', 'backup', 'system_logs', 'user_management', 'customer_resources_by_customer_id', 'orders_resources_by_customer_id', 'customer_details', 'customer_code');
+CALL convert_column_type('role_permissions', 'area', "ENUM('dashboard', 'raw_materials', 'bank_baby_management', 'customers', 'customers_advanced_features', 'orders', 'knives', 'wings', 'wings_through_orders', 'system_settings', 'backup', 'system_logs', 'user_management', 'customer_resources_by_customer_id', 'orders_resources_by_customer_id', 'customer_details', 'customer_code') NOT NULL");
 -- Adds only the permissions a role does not have yet, so permissions changed by an admin are kept.
 -- Roles are matched by name to their first row (lowest id), as `roles` may hold repeated names.
 Insert into `role_permissions` (`role_id`, `area`, `permissions`)
@@ -320,6 +320,8 @@ from (values
 	ROW('administrator', 'user_management', 'CRUD'),
 	ROW('administrator', 'customer_resources_by_customer_id', ''),
 	ROW('administrator', 'orders_resources_by_customer_id', ''),
+	ROW('administrator', 'customer_details', 'CRUD'),
+	ROW('administrator', 'customer_code', 'CRUD'),
 
 	ROW('customer', 'dashboard', 'R'),		# Readonly
 	ROW('customer', 'raw_materials', ''), 	# No access
@@ -336,6 +338,8 @@ from (values
 	ROW('customer', 'user_management', ''),
 	ROW('customer', 'customer_resources_by_customer_id', 'RU'), # Limited by customer id
 	ROW('customer', 'orders_resources_by_customer_id', 'CRUD'), # Limited by customer id
+	ROW('customer', 'customer_details', 'R'),	# Can see their details, not change them
+	ROW('customer', 'customer_code', 'R'),		# Can see their code, not change it
 
 	ROW('employee', 'dashboard', 'R'),		# Readonly
 	ROW('employee', 'raw_materials', 'R'),	# Readonly
@@ -352,6 +356,8 @@ from (values
 	ROW('employee', 'system_logs', ''),		# No access
 	ROW('employee', 'customer_resources_by_customer_id', ''), # No access
 	ROW('employee', 'orders_resources_by_customer_id', ''), # Limited by customer id
+	ROW('employee', 'customer_details', ''),	# No access: they do not see the details of customers
+	ROW('employee', 'customer_code', 'R'),		# Can see the code, not change it
 
 	ROW('guest', 'dashboard', 'R'),			# Readonly
 	ROW('guest', 'raw_materials', ''),		# No access
@@ -367,7 +373,9 @@ from (values
 	ROW('guest', 'backup', ''),				# No access
 	ROW('guest', 'system_logs', ''),			# No access
 	ROW('guest', 'customer_resources_by_customer_id', ''),
-	ROW('guest', 'orders_resources_by_customer_id', '') # No access
+	ROW('guest', 'orders_resources_by_customer_id', ''), # No access
+	ROW('guest', 'customer_details', ''),		# No access
+	ROW('guest', 'customer_code', '')			# No access
 ) as p (`role_name`, `area`, `permissions`)
 join (select `name`, min(`id`) as `role_id` from `roles` group by `name`) r on r.`name` = p.`role_name`
 where not exists (
@@ -387,6 +395,8 @@ call add_fk('wings', 'fk_wings_knife', 'knife_id', 'knives', 'id', false);
 # The shape of the top baby: its tilt and how much it opens (degrees); 0 and 0 is a plain rectangle
 CALL add_column_if_not_exists('wings', 'top_tilt', 'float not null default 0');
 CALL add_column_if_not_exists('wings', 'top_opening', 'float not null default 0');
+# The tilt of the crown: how many degrees its right edge is taken up (negative: down), up to 20; 0 (the default, so existing wings stay as they were) is straight
+CALL add_column_if_not_exists('wings', 'crown_tilt', 'float not null default 0');
 
 CALL add_column_if_not_exists('customers', 'disabled_customer_message', 'VARCHAR(1000) NULL');
 

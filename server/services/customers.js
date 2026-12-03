@@ -77,7 +77,44 @@ async function getSingle(id, currentUserId, active_connection = null){
         inner join knives k on k.id=ck.knife 
       where c.id=(?);`, [id]))
       .map(k => { return { id: k.id, name: k.name } });
-  }      
+
+    await hide_customer_fields(customer, currentUserId);
+  }
+  return customer;
+}
+
+// Does the user have the permission (R, C, U or D) in the area, by any of their roles?
+async function userHasAreaPermission(userId, area, permission){
+  if(!userId){
+    return false;
+  }
+  const rows = helper.emptyOrRows(await db.query(
+    `select rp.permissions
+      from users u
+      inner join user_roles ur on u.id=ur.user_id
+      inner join role_permissions rp on rp.role_id=ur.role_id
+      where u.id=(?) and rp.area=(?)`,
+    [userId, area]));
+  return rows.some(r => (r["permissions"] ?? '').indexOf(permission) >= 0);
+}
+
+// The details of a customer (name, business name, tax id, email, phone, notes) and its code are seen only by users with R on
+// customer_details and customer_code. For the others they are empty. (Calls with no user are internal ones, and see everything.)
+async function hide_customer_fields(customer, userId){
+  if(!userId || helper.isEmptyObj(customer)){
+    return customer;
+  }
+  if(!await userHasAreaPermission(userId, 'customer_details', 'R')){
+    customer.name = '';
+    customer.business_name = null;
+    customer.email = null;
+    customer.phone = null;
+    customer.tax_id = null;
+    customer.notes = null;
+  }
+  if(!await userHasAreaPermission(userId, 'customer_code', 'R')){
+    customer.customer_code = null;
+  }
   return customer;
 }
 
@@ -150,6 +187,7 @@ async function getDemoCustomerForUserId(user_id, active_connection=null){
 const LIST_COLUMNS = {
   name: { sql: 'name', type: 'text' },
   business_name: { sql: 'business_name', type: 'text' },
+  customer_code: { sql: 'customer_code', type: 'text' },
   bank_count: { sql: 'bank_count', type: 'number' },
   allocation_count: { sql: 'allocation_count', type: 'number' }
 };
@@ -160,7 +198,7 @@ async function getMultiple(page = 1, perPage=0, currentUserId, list = {}){
   const user = await users.getSingle(currentUserId);
   if(user && !helper.isEmptyObj(user) && user.is_demo_customer){
     const demo_customer = helper.emptyOrSingle(await db.query(
-      `SELECT DISTINCT c.id, c.name, c.business_name, c.email, c.phone, c.tax_id, c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
+      `SELECT DISTINCT c.id, c.name, c.business_name, c.customer_code, c.email, c.phone, c.tax_id, c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
           COUNT(cb.customer_id) AS bank_count,
                   COALESCE(SUM(work_allocations.allocation_count), 0) AS allocation_count
           FROM customers c
@@ -194,8 +232,19 @@ async function getMultiple(page = 1, perPage=0, currentUserId, list = {}){
     const offset = helper.getOffset(page, perPage);
     subset = `LIMIT ${offset},${perPage}`
   }
+  // the columns that the user may see are the only ones they can filter and sort by
+  const can_see_details = await userHasAreaPermission(currentUserId, 'customer_details', 'R');
+  const can_see_code = await userHasAreaPermission(currentUserId, 'customer_code', 'R');
+  const list_columns = { ...LIST_COLUMNS };
+  if(!can_see_details){
+    delete list_columns.name;
+    delete list_columns.business_name;
+  }
+  if(!can_see_code){
+    delete list_columns.customer_code;
+  }
   // only the customers that the current user can see, by their role(s)
-  const { where: having, params: filter_params, orderBy } = buildListQuery(list, LIST_COLUMNS, 'c.id', 'HAVING');
+  const { where: having, params: filter_params, orderBy } = buildListQuery(list, list_columns, 'c.id', 'HAVING');
   const permissions = `WITH user_permissions AS (
     select 
       rp.area,
@@ -206,7 +255,7 @@ async function getMultiple(page = 1, perPage=0, currentUserId, list = {}){
     JOIN role_permissions rp ON rp.role_id = r.id
     WHERE u.id = (?)
   )`;
-  const visible_customers = `SELECT DISTINCT c.id, c.name, c.business_name, c.email, c.phone, c.tax_id, c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
+  const visible_customers = `SELECT DISTINCT c.id, c.name, c.business_name, c.customer_code, c.email, c.phone, c.tax_id, c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
   c.is_disabled,
   COUNT(cb.customer_id) AS bank_count,
           COALESCE(SUM(work_allocations.allocation_count), 0) AS allocation_count
@@ -267,6 +316,19 @@ async function getMultiple(page = 1, perPage=0, currentUserId, list = {}){
 
   const total_pages = Math.ceil(total_records / perPage);
   const data = helper.emptyOrRows(rows);
+  // what the user does not see is not sent
+  for(const row of data){
+    if(!can_see_details){
+      row.name = '';
+      row.business_name = null;
+      row.email = null;
+      row.phone = null;
+      row.tax_id = null;
+    }
+    if(!can_see_code){
+      row.customer_code = null;
+    }
+  }
   const meta = {page, total_records, total_pages};
 
   return {
@@ -275,7 +337,11 @@ async function getMultiple(page = 1, perPage=0, currentUserId, list = {}){
   }
 }
 
-async function getNames(){
+async function getNames(currentUserId){
+  // the names are details of the customers
+  if(!await userHasAreaPermission(currentUserId, 'customer_details', 'R')){
+    return [];
+  }
   const result = await db.query(`
     select distinct name from customers where is_disabled=0
     order by name;`);
@@ -407,7 +473,30 @@ async function save(customer, currentUserId, active_connection=null){
 
   try {
   const isNew = customer.id <= 0;
-   
+
+  // The details of an existing customer (name, business name, email, phone, tax id) and its code are changed only by users with U on
+  // customer_details and customer_code. For the others, what was sent is ignored and the stored values stay.
+  if(!isNew){
+    const can_edit_details = await userHasAreaPermission(currentUserId, 'customer_details', 'U');
+    const can_edit_code = await userHasAreaPermission(currentUserId, 'customer_code', 'U');
+    if(!can_edit_details || !can_edit_code){
+      const stored = helper.emptyOrSingle(await db.transaction_query(
+        `select name, business_name, email, phone, tax_id, customer_code from customers where id=(?)`, [customer.id], active_connection));
+      if(!helper.isEmptyObj(stored)){
+        if(!can_edit_details){
+          customer.name = stored.name;
+          customer.business_name = stored.business_name;
+          customer.email = stored.email;
+          customer.phone = stored.phone;
+          customer.tax_id = stored.tax_id;
+        }
+        if(!can_edit_code){
+          customer.customer_code = stored.customer_code;
+        }
+      }
+    }
+  }
+
    let columns = [
     "id", "name", "business_name", "email", "phone", "tax_id", 
     "customer_code", "created_at", "updated_at", "created_by", "updated_by", "is_demo_customer"

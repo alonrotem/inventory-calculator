@@ -506,6 +506,12 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
     this.customerItem.is_disabled = false;
   }
 
+  /** The details of the customer (name, business name, tax id, email, phone) and its code have areas of their own: seen (R) and changed (U) separately. */
+  get can_see_details(): boolean { return this.usersService.can('R', 'customer_details'); }
+  get can_edit_details(): boolean { return this.usersService.can('U', 'customer_details') || !!this.is_new_customer; }
+  get can_see_code(): boolean { return this.usersService.can('R', 'customer_code'); }
+  get can_edit_code(): boolean { return this.usersService.can('U', 'customer_code'); }
+
   /** The user can only change the babies (not the customer, its banks and allocations): the details are read-only, and the save is of the babies only. */
   get babies_only_mode(): boolean {
     return !this.is_new_customer && !this.customerItem.is_demo_customer && this.usersService.is_babies_only_user();

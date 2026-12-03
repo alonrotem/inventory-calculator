@@ -87,15 +87,17 @@
 
         <div class="row">
             <div class="col-6">
-                <fieldset [disabled]="babies_only_mode" class="view-only-fieldset">
+                <ng-container *ngIf="can_see_details">
+                <fieldset [disabled]="!can_edit_details || babies_only_mode" class="view-only-fieldset">
                 <div class="form-floating">
                     <input type="text" #customerName="ngModel" class="form-control" placeholder="" [(ngModel)]="customerItem.name" name="customer_name" required>
                     <label for="materialWeight">{{ 'customers:editor.name' | t }}</label>
                 </div>
                 </fieldset>
-                <div class="text-danger" *ngIf="customerName.invalid && (customerName.touched || customerName.dirty)" > 
+                <div class="text-danger" *ngIf="customerName.invalid && (customerName.touched || customerName.dirty)" >
                     <span *ngIf="customerName.errors?.['required']">{{ 'customers:editor.name_required' | t }}</span>
-                </div> 
+                </div>
+                </ng-container>
             </div>
             <div class="col-2">
                 <button class="btn btn-warning upper-button" (click)="gotoCustomersList()" [attr.title]="'customers:editor.back_title' | t">
@@ -118,7 +120,7 @@
             </div>
 
         </div>
-        <fieldset [disabled]="babies_only_mode" class="view-only-fieldset">
+        <fieldset *ngIf="can_see_details" [disabled]="!can_edit_details || babies_only_mode" class="view-only-fieldset">
         <div class="row">
             <div class="col-6">
                 <div class="form-floating">
@@ -154,13 +156,13 @@
 
         <div class="row">
             <div class="col d-flex align-items-center">
-                <div *ngIf="(user$ | async) | hasPermission: [{area: 'customers_advanced_features', permission: 'R'}]">
+                <div *ngIf="can_edit_code">
                     <div class="form-floating">
                         <input type="text" #customer_code="ngModel" class="form-control" placeholder="" [(ngModel)]="customerItem.customer_code" name="customer_code">
                     <label for="customer_code">{{ 'customers:editor.customer_code' | t }}</label>
-                </div>  
                 </div>
-                <div *ngIf="(user$ | async) | hasPermission: [{area: 'customers_advanced_features', permission: 'R'}] : true">
+                </div>
+                <div *ngIf="can_see_code && !can_edit_code">
                     {{ customerItem.customer_code ? ('customers:editor.customer_code_line' | t: { code: customerItem.customer_code }) : ('customers:editor.no_customer_code' | t) }}
                 </div>
                 <div style="margin-inline-start: 30px;">

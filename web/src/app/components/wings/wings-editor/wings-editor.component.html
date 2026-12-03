@@ -176,20 +176,32 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('top_opening')" [disabled]="!wing!.top_opening" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
                     </label>
                 </div>
+                <div class="d-flex flex-row align-items-stretch">
+                <div class="flex-grow-1" style="min-width: 0;">
                 <app-wing-diagram
-                    #diagram 
+                    #diagram
                         [lefts]="this.wing!.babies | sortbabies | prefix: 'L' : true"
                         [rights]="this.wing!.babies | sortbabies | prefix: 'R' : true"
                         [top_length]="this.wing!.babies | sortbabies | prefix: 'TOP' : true"
                         [split_l1]="this.wing!.split_l1"
                         [top_tilt]="this.wing!.top_tilt ?? 0"
                         [top_opening]="this.wing!.top_opening ?? 0"
+                        [crown_tilt]="this.wing!.crown_tilt ?? 0"
                         [crown]="this.wing!.babies | sortbabies | prefix: 'C' : true"
                         [knife_id]="wing!.knife_id ?? null"
                         [editable]="true"
                         (babyClicked)="this.diagram_babyClicked($event)"
                         (babyEdited)="this.diagram_babyEdited($event)"
                  />
+                </div>
+                <!-- the tilt of the crown: its right edge up or down, by up to 20 degrees -->
+                <div class="crown-tilt">
+                    <span class="crown-tilt-title">{{ 'wings:editor.crown_tilt' | t }}</span>
+                    <input type="range" class="crown-tilt-slider" min="-20" max="20" step="1" name="crown_tilt" [(ngModel)]="wing!.crown_tilt" [attr.aria-label]="'wings:editor.crown_tilt' | t" [attr.aria-orientation]="'vertical'" />
+                    <output>{{ wing!.crown_tilt ?? 0 }}°</output>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('crown_tilt')" [disabled]="!wing!.crown_tilt" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
+                </div>
+                </div>
                  <div #wing_preview class="wing_preview hidden_preview" (click)="scrollToFullDiagram()" [attr.title]="'wings:editor.preview_title' | t">
                     <div style="text-align: center; color:white;"><fa-icon [icon]="faArrowUp"></fa-icon></div>
                     <div>
@@ -202,6 +214,7 @@
                             [split_l1]="this.wing!.split_l1"
                         [top_tilt]="this.wing!.top_tilt ?? 0"
                         [top_opening]="this.wing!.top_opening ?? 0"
+                        [crown_tilt]="this.wing!.crown_tilt ?? 0"
                             [knife_id]="wing!.knife_id ?? null"
                             [max_width]="100"
                             [show_tooltips]="false"

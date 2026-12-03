@@ -298,8 +298,16 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
     })
   }
 
+  // The autocomplete's model is the selected item (an object) when the user picks from its list, and a string when they type:
+  // the name is always the text
+  onMaterialNameChange(value: string | { name: string } | null) {
+    this.rawMaterialItem.name = (value && typeof value === 'object') ? value.name : (value ?? '');
+  }
+
   save(navigate_after_save: boolean = true){
-    
+    // (in case the name still holds the selected item)
+    this.onMaterialNameChange(this.rawMaterialItem.name as any);
+
     this.raw_material_form.form.markAllAsTouched();
     if((this.raw_material_form.form.valid) && (!this.insufficient_quantity_for_banks))
     {

@@ -304,7 +304,7 @@
                                 [data]="raw_material_names"
                                 [placeholder]="'raw_materials:editor.name_placeholder' | t"
                                 [itemTemplate]="itemTemplate"
-                                [(ngModel)]="rawMaterialItem.name"
+                                [ngModel]="rawMaterialItem.name" (ngModelChange)="onMaterialNameChange($event)"
                                 [className]="'form-control'"
                                 name="materialName"
                                 #materialName="ngModel"

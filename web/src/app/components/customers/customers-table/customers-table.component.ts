@@ -67,7 +67,11 @@ export class CustomersTableComponent extends NavigatedMessageComponent implement
   // sorting and filtering (by the server, before paging)
   // the sort the list was left with is kept, so that it opens the same way next time
   private static readonly SORT_KEY = 'customers';
-  private static readonly SORT_COLUMNS = ['name', 'business_name', 'bank_count', 'allocation_count'];
+  private static readonly SORT_COLUMNS = ['name', 'business_name', 'customer_code', 'bank_count', 'allocation_count'];
+
+  /** The columns of the list that the user may see: the details (name, business name, allocations) and the customer code have areas of their own. */
+  get can_see_details(): boolean { return this.usersService.can('R', 'customer_details'); }
+  get can_see_code(): boolean { return this.usersService.can('R', 'customer_code'); }
   sortColumn?: string = loadListSort(CustomersTableComponent.SORT_KEY, CustomersTableComponent.SORT_COLUMNS)?.column;
   sortDirection: 'asc' | 'desc' = loadListSort(CustomersTableComponent.SORT_KEY, CustomersTableComponent.SORT_COLUMNS)?.direction ?? 'asc';
   filterColumn: string = '';        // '' : all columns

@@ -82,7 +82,7 @@ router.get('/single/:id',
     async function(req, res, next) {
     try {
       logger.info(`get /customers/names/`);
-      let response = await customers.getNames();
+      let response = await customers.getNames(req["auth_token"].id);
       logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
       res.json(response);
     } catch (err) {

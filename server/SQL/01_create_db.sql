@@ -559,6 +559,7 @@ CREATE TABLE  IF NOT EXISTS wings (
     `knife_id`	INT NULL,		# the knife drawing (knives table); `knife` keeps its width
     `top_tilt`	float not null default 0,		# degrees the top baby leans to the right (negative: to the left); 0: straight
     `top_opening`	float not null default 0,		# degrees each side of the top baby opens outwards, so it widens towards its end (a trapezoid); 0: a rectangle
+    `crown_tilt`	float not null default 0,		# degrees the right edge of the crown is taken up (negative: down), up to 20; 0: straight
     PRIMARY KEY (`id`),
     CONSTRAINT fk_wings_knife
       FOREIGN KEY (`knife_id`) REFERENCES knives(`id`)
@@ -879,7 +880,9 @@ CREATE TABLE IF NOT EXISTS `role_permissions` (
 					'system_logs',
 					'user_management',
 					'customer_resources_by_customer_id', # allowing access to customers assigned to the user
-					'orders_resources_by_customer_id'	# allowing access to orders of customers assigned to the user
+					'orders_resources_by_customer_id',	# allowing access to orders of customers assigned to the user
+						'customer_details',	# the name, business name, tax id, email and phone of a customer
+						'customer_code'	# the code of a customer
 				) NOT NULL,
 	`permissions` VARCHAR(255) null, # R, W, RW or nothing
 	PRIMARY KEY (`id`)

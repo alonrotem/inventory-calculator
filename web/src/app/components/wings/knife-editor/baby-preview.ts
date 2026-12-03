@@ -26,6 +26,7 @@ export interface WingBabiesSpec {
   crown: number[];       // C1 -> Cn
   topTilt?: number;      // degrees the Top leans to the right (negative: left); default 0
   topOpening?: number;   // degrees each side of the Top opens outwards, so it widens towards its end; default 0
+  crownTilt?: number;    // degrees the right edge of the Crown is taken up (negative: down), up to 20; default 0
   horizontalLeft?: Vec;  // which way is horizontal, to the left, in the coordinates of the nodes; default (-1, 0)
 }
 
@@ -211,7 +212,9 @@ export function buildWingBabies(nodes: KnifeNode[], regions: KnifeRegions, units
 
   // R1..Rn: one fan from the Crown to the Top
   const rightCount = spec.rights.length;
-  const crownDir = crownPts[1].normal;
+  // the Crown is turned as a whole: taking its right edge up (positive; the screen's y runs down, so that is a counter-clockwise turn) or down.
+  // R1 fans out from it, so it keeps meeting the Crown's edge
+  const crownDir = turn(crownPts[1].normal, -(spec.crownTilt ?? 0));
   if (rightCount) {
     const rightSlots = Math.max(rightCount, MIN_SIDE_SLOTS);
     const rightDirs = fan(crownDir, topDirNextToRights, rightSlots);
