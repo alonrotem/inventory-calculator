@@ -47,4 +47,15 @@
             {{ 'backup:download_backup' | t }}
         }
     </button>
+
+    <div class="mt-3">
+        <button type="button" class="btn btn-outline-secondary" (click)="saved_dialog.open()">
+            <fa-icon [icon]="faServer" class="action-icon"></fa-icon>
+            {{ 'backup:pick_saved' | t }}
+        </button>
+    </div>
 </div>
+
+<!-- the backups saved on the server: download or delete -->
+<app-saved-backups-dialog #saved_dialog />
+

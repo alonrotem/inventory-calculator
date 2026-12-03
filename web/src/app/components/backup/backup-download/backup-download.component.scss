@@ -13,6 +13,7 @@ p, .switch-group {
     margin: 25px 0px;
 }
 
-button {
+// the buttons of the page only (not the ones of the dialogs)
+.backup-container button {
     min-width: 220px;
   }

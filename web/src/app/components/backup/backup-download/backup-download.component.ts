@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
+import { SavedBackupsDialogComponent } from '../saved-backups-dialog/saved-backups-dialog.component';
 import { saveAs } from 'file-saver';
 import { BackupService } from '../../../services/backup.service';
-import { faCloudDownload, IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { faCloudDownload, faServer, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
@@ -11,7 +12,7 @@ import { ToastService } from '../../../services/toast.service';
 @Component({
   selector: 'app-backup-download',
   standalone: true,
-  imports: [TranslatePipe,  FaIconComponent, FormsModule ],
+  imports: [TranslatePipe,  FaIconComponent, FormsModule, SavedBackupsDialogComponent ],
   templateUrl: './backup-download.component.html',
   styleUrl: './backup-download.component.scss'
 })
@@ -22,6 +23,8 @@ export class BackupDownloadComponent {
   // what to do with the backup: download it, keep it on the server (the last 20), or both
   downloadBackup: boolean = true;
   saveOnServer: boolean = false;
+
+  faServer: IconDefinition = faServer;
 
   constructor(private backupService: BackupService, private toastService: ToastService, private translation: TranslationService){
 

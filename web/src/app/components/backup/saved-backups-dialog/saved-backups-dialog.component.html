@@ -1,0 +1,43 @@
+<app-modal-dialog
+  #dialog
+  [modalTitle]="'backup:saved_title' | t"
+  [btnSaveClass]="'d-none'"
+  [btnCancelClass]="'btn-primary m-auto'"
+  [modalSize]="'lg'">
+  @if (loading && backups.length == 0) {
+    <div class="text-center my-4"><fa-icon [icon]="faArrowsRotate" [animation]="'spin'" size="2x"></fa-icon></div>
+  } @else if (backups.length == 0) {
+    <div class="text-center my-4">{{ 'backup:saved_empty' | t }}</div>
+  } @else {
+    <table class="table table-striped table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'backup:saved_col_date' | t }}</th>
+          <th scope="col">{{ 'backup:saved_col_file' | t }}</th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (saved of backups; track saved.filename) {
+          <tr [attr.role]="selectable ? 'button' : null" (click)="choose(saved.filename)">
+            <td class="text-nowrap">{{ saved.date }}</td>
+            <td class="text-break">{{ saved.filename }}</td>
+            <!-- the icons do not choose the backup of the row -->
+            <td class="text-nowrap text-end" (click)="$event.stopPropagation()">
+              <button type="button" class="btn btn-link p-0 text-reset" [attr.title]="'backup:saved_download' | t" [attr.aria-label]="'backup:saved_download' | t" (click)="download(saved.filename)">
+                <fa-icon [icon]="faCloudDownload"></fa-icon>
+              </button>
+              @if (can_delete) {
+                <button type="button" class="btn btn-link p-0 text-reset ms-3" [attr.title]="'common:actions.delete' | t" [attr.aria-label]="'common:actions.delete' | t" (click)="delete(saved.filename)">
+                  <fa-icon [icon]="faTrashAlt"></fa-icon>
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</app-modal-dialog>
+
+<app-confirmation-dialog #delete_confirmation />

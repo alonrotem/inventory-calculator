@@ -52,6 +52,7 @@ input[type=file] {
   margin: 0px 3px;
 }
 
-button {
+// the buttons of the page only (not the ones of the dialogs)
+.backup-container button {
   min-width: 220px;
 }

@@ -5,15 +5,15 @@ import { AnimationProp, FaIconComponent } from '@fortawesome/angular-fontawesome
 import { ToastService } from '../../../services/toast.service';
 import { ConfirmationDialogComponent } from '../../common/confirmation-dialog/confirmation-dialog.component';
 import { FormsModule, NgModel } from '@angular/forms';
-import { NgFor, NgIf } from '@angular/common';
+import { NgIf } from '@angular/common';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
-import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
+import { SavedBackupsDialogComponent } from '../saved-backups-dialog/saved-backups-dialog.component';
 
 @Component({
   selector: 'app-backup-upload',
   standalone: true,
-  imports: [TranslatePipe,  FaIconComponent, ConfirmationDialogComponent, FormsModule, NgIf, NgFor, ModalDialogComponent ],
+  imports: [TranslatePipe,  FaIconComponent, ConfirmationDialogComponent, FormsModule, NgIf, SavedBackupsDialogComponent ],
   templateUrl: './backup-upload.component.html',
   styleUrl: './backup-upload.component.scss'
 })
@@ -33,37 +33,26 @@ export class BackupUploadComponent implements AfterViewInit {
   isProcessing:boolean = false;
   @ViewChild("restore_confirm") restore_confirm!: ConfirmationDialogComponent;
   @ViewChild("backupFile") backupFile! :ElementRef;
-  @ViewChild("saved_dialog") saved_dialog!: ModalDialogComponent;
+  @ViewChild("saved_dialog") saved_dialog!: SavedBackupsDialogComponent;
 
-  /** The backups saved on the server (newest first), and the one chosen to restore from (instead of a file of the user). */
-  saved_backups: { filename: string, date: string }[] = [];
-  saved_backups_available: boolean = false;
+  /** How many backups are saved on the server (null: they cannot be listed), and the one chosen to restore from (instead of a file of the user). */
+  saved_backups_count: number | null = null;
   server_backup: string = '';
 
   constructor(private backupService: BackupService, private toast: ToastService) {
   }
 
   ngAfterViewInit(): void {
-    this.load_saved_backups();
+    // for the number of saved backups in the link to them
+    this.saved_dialog.load();
   }
 
-  load_saved_backups() {
-    this.backupService.getSavedBackups().subscribe({
-      next: (backups) => {
-        this.saved_backups = backups;
-        this.saved_backups_available = true;
-      },
-      error: () => {
-        // e.g. the user may not restore backups: the option is not shown
-        this.saved_backups = [];
-        this.saved_backups_available = false;
-      }
-    });
-  }
-
-  open_saved_backups() {
-    this.load_saved_backups();
-    this.saved_dialog.open();
+  /** A saved backup was deleted: if it was the chosen one, it cannot be restored anymore. */
+  saved_backup_deleted(filename: string) {
+    if (this.server_backup == filename) {
+      this.server_backup = '';
+      this.filename = this.no_file_selected_message;
+    }
   }
 
   /** A backup of the server was chosen: it replaces the file of the user. */
@@ -74,7 +63,6 @@ export class BackupUploadComponent implements AfterViewInit {
     if (this.backupFile) {
       this.backupFile.nativeElement.value = "";
     }
-    this.saved_dialog.onCancel();
   }
 
   // Handle drag over

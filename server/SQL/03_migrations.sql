@@ -383,7 +383,16 @@ where not exists (
 );
 
 -- base role updates
-update role_permissions rp
+UPDATE role_permissions rp join roles r on r.id=rp.role_id SET rp.permissions = 
+CASE 
+    WHEN r.name = 'employee' and rp.area = 'knives' and rp.permissions = 'CRU' THEN 'R'
+    WHEN r.name = 'employee' and rp.area = 'raw_materials' and rp.permissions = 'R' THEN '' 
+    WHEN r.name = 'employee' and rp.area = 'knives' and rp.permissions = 'R' THEN ''
+    WHEN r.name = 'employee' and rp.area = 'wings' and rp.permissions = 'R' THEN ''
+    ELSE rp.permissions
+END
+
+update  rp
 	join roles r on r.id = rp.role_id
 	set rp.permissions = 'R'
 	where r.name = 'employee' and rp.area = 'knives' and rp.permissions = 'CRU';

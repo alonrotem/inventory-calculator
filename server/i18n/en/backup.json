@@ -28,5 +28,10 @@
   "saved_col_date": "Date and time",
   "saved_col_file": "File name",
   "saved_empty": "There are no backups saved on the server",
-  "restore_from_server": "Restore backup from the server"
+  "restore_from_server": "Restore backup from the server",
+  "pick_saved": "Backups saved on the server",
+  "saved_download": "Download",
+  "saved_delete_title": "Delete backup",
+  "saved_delete_text": "Delete the backup \"{{filename}}\" from the server? This cannot be undone.",
+  "saved_failed": "The saved backup action failed"
 }

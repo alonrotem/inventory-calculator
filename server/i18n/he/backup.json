@@ -28,5 +28,10 @@
   "saved_col_date": "תאריך ושעה",
   "saved_col_file": "שם הקובץ",
   "saved_empty": "אין גיבויים שמורים בשרת",
-  "restore_from_server": "שחזור גיבוי מהשרת"
+  "restore_from_server": "שחזור גיבוי מהשרת",
+  "pick_saved": "גיבויים שמורים בשרת",
+  "saved_download": "הורדה",
+  "saved_delete_title": "מחיקת גיבוי",
+  "saved_delete_text": "למחוק את הגיבוי \"{{filename}}\" מהשרת? לא ניתן לבטל את הפעולה.",
+  "saved_failed": "הפעולה על הגיבוי השמור נכשלה"
 }

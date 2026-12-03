@@ -148,7 +148,7 @@ async function restore_zip_buffer(buffer, confirm_delete_records) {
 
 // The backups saved on the server, the newest first: [{ filename, date }]
 // date: from the start of the file name (year-month-day hours_minutes_seconds), else the time the file was saved (both as 2026-12-01 12:13:01)
-router.get('/saved', auth_request([{requiredArea:'backup', requiredPermission:'C'}]), async function(req, res, next) {
+router.get('/saved', auth_request([{requiredArea:'backup', requiredPermission:'R'}]), async function(req, res, next) {
   try {
     logger.info(`get /backup/saved`);
     if(!fs.existsSync(backupsDir)) {
@@ -168,6 +168,50 @@ router.get('/saved', auth_request([{requiredArea:'backup', requiredPermission:'C
   }
   catch (err) {
     logger.error(`Error listing the backups saved on the server: ${err.message}`);
+    next(err);
+  }
+});
+
+// The full path of a backup saved on the server, or null: only a file name of the backups folder is accepted (no paths)
+function saved_backup_path(filename) {
+  if(!filename || filename !== path.basename(filename) || !filename.endsWith('.zip')) {
+    return null;
+  }
+  const file_path = path.join(backupsDir, filename);
+  return fs.existsSync(file_path) ? file_path : null;
+}
+
+// Downloads a backup that is saved on the server (the same permission as creating one for download)
+router.get('/saved/:filename', auth_request([{requiredArea:'backup', requiredPermission:'R'}]), function(req, res, next) {
+  logger.info(`get /backup/saved/${req.params.filename}`);
+  const file_path = saved_backup_path(req.params.filename);
+  if(!file_path) {
+    return res.status(404).json({ message: req.t('server:backup.saved_not_found') });
+  }
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+  res.download(file_path, req.params.filename, (err) => {
+    if(err) {
+      logger.error(`Error sending the saved backup ${req.params.filename}: ${err.message}`);
+      if(!res.headersSent) {
+        next(err);
+      }
+    }
+  });
+});
+
+// Deletes a backup that is saved on the server
+router.delete('/saved/:filename', auth_request([{requiredArea:'backup', requiredPermission:'D'}]), function(req, res, next) {
+  logger.info(`delete /backup/saved/${req.params.filename}`);
+  try {
+    const file_path = saved_backup_path(req.params.filename);
+    if(!file_path) {
+      return res.status(404).json({ message: req.t('server:backup.saved_not_found') });
+    }
+    fs.unlinkSync(file_path);
+    res.json({ message: req.t('server:backup.saved_deleted', { filename: req.params.filename }) });
+  }
+  catch (err) {
+    logger.error(`Error deleting the saved backup ${req.params.filename}: ${err.message}`);
     next(err);
   }
 });

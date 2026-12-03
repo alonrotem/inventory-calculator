@@ -3,28 +3,12 @@
   />
 
 <!-- the backups saved on the server: click one to restore from it -->
-<app-modal-dialog
+<app-saved-backups-dialog
   #saved_dialog
-  [modalTitle]="'backup:saved_title' | t"
-  [btnSaveClass]="'d-none'"
-  [btnCancelClass]="'btn-primary m-auto'"
-  [modalSize]="'lg'">
-  <div *ngIf="saved_backups.length == 0" class="text-center my-4">{{ 'backup:saved_empty' | t }}</div>
-  <table *ngIf="saved_backups.length > 0" class="table table-light table-hover saved-backups">
-    <thead>
-      <tr>
-        <th scope="col">{{ 'backup:saved_col_date' | t }}</th>
-        <th scope="col">{{ 'backup:saved_col_file' | t }}</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let saved of saved_backups" role="button" (click)="choose_saved_backup(saved.filename)">
-        <td class="text-nowrap">{{ saved.date }}</td>
-        <td>{{ saved.filename }}</td>
-      </tr>
-    </tbody>
-  </table>
-</app-modal-dialog>
+  [selectable]="true"
+  (backupChosen)="choose_saved_backup($event)"
+  (backupDeleted)="saved_backup_deleted($event)"
+  (countChanged)="saved_backups_count = $event" />
 
 
 <div class="backup-container file-drop-area"
@@ -37,7 +21,7 @@
     <div class="backupSection">
       <div><a href="javascript:void(0)"><label for="backupFile" class="form-label"><fa-icon [icon]="faFolderOpen" class="action-icon"></fa-icon>{{ 'backup:choose_file' | t }}</label></a></div>
       <div><fa-icon [icon]="faFileImport" class="action-icon"></fa-icon>{{ 'backup:drag' | t }}</div>
-      <div *ngIf="saved_backups_available"><a href="javascript:void(0)" (click)="open_saved_backups()"><fa-icon [icon]="faServer" class="action-icon"></fa-icon>{{ 'backup:choose_saved' | t: { count: saved_backups.length } }}</a></div>
+      <div *ngIf="saved_backups_count !== null"><a href="javascript:void(0)" (click)="saved_dialog.open()"><fa-icon [icon]="faServer" class="action-icon"></fa-icon>{{ 'backup:choose_saved' | t: { count: saved_backups_count } }}</a></div>
     </div>
     
     <input #backupFile id="backupFile" name="backupFile" type="file" (change)="onFileSelected($event)" accept=".sql,.zip" />

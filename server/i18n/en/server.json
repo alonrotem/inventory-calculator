@@ -71,6 +71,7 @@
     "process_failed": "Error processing file",
     "nothing_selected": "Choose to download the backup, to save it on the server, or both",
     "saved_not_found": "The backup was not found on the server",
+    "saved_deleted": "Backup deleted: {{filename}}",
     "saved_on_server": "Backup saved on the server: {{filename}}"
   },
   "logs": {

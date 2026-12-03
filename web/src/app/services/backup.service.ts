@@ -22,6 +22,14 @@ export class BackupService {
     return this.apiService.get<{ filename: string, date: string }[]>(`${environment.serverUrl}/backup/saved`, { });
   }
 
+  downloadSavedBackup = (filename: string): Observable<HttpResponse<Blob>> => {
+    return this.apiService.get_file(`${environment.serverUrl}/backup/saved/${encodeURIComponent(filename)}`);
+  }
+
+  deleteSavedBackup = (filename: string): Observable<any> => {
+    return this.apiService.delete(`${environment.serverUrl}/backup/saved/${encodeURIComponent(filename)}`, { });
+  }
+
   restoreSavedBackup = (filename: string, conf_del_all: boolean): Observable<any> => {
     return this.apiService.post(`${environment.serverUrl}/backup/restore_saved`, { filename, conf_del_all }, { });
   }
