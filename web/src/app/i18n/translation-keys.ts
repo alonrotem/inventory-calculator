@@ -1489,6 +1489,7 @@ export type TranslationKey =
   | 'wings:editor.pick_knife'
   | 'wings:editor.preview'
   | 'wings:editor.preview_title'
+  | 'wings:editor.print_caption'
   | 'wings:editor.redo'
   | 'wings:editor.right_babies'
   | 'wings:editor.save'

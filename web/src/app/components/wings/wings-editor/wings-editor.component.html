@@ -75,6 +75,13 @@
                         <li *ngFor="let wing of wings"><a class="dropdown-item" (click)="copyFromWing(wing.id)">{{ wing.name }}</a></li>
                     </ul>
                 </div>
+
+                <!-- printing and PDF of the diagram in real size -->
+                <div class="d-flex flex-wrap align-items-center ms-auto gap-2" *ngIf="show_titles_buttons">
+                    <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" [checked]="thickOutline" (change)="thickOutline = $any($event.target).checked">{{ 'customers:order_editor.thick_outline' | t }}</label>
+                    <button type="button" class="btn btn-secondary" (click)="print_wing()"><span class="icon-printer"></span> {{ 'customers:order_editor.print' | t }}</button>
+                    <button type="button" class="btn btn-secondary" (click)="export_pdf()"><span class="icon-file-pdf"></span> PDF</button>
+                </div>
             </div>
         </div>
 

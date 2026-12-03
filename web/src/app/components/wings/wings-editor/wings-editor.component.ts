@@ -35,6 +35,8 @@ import { CustomersService } from '../../../services/customers.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 import { TranslationKey } from '../../../i18n/translation-keys';
+import { DIAGRAM_PAGE, composeDiagramPages } from '../../customers/order-editor/order-diagram-page';
+import { printWingPages, wingPdf } from './wing-print';
 
 @Component({
   selector: 'app-wings-editor',
@@ -811,6 +813,46 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
     }
     else {
       this.undo();
+    }
+  }
+
+  /** Whether the printout and the PDF have the thick outline around the diagram. */
+  thickOutline: boolean = true;
+
+  /**
+   * The pages of the wing's diagram in real size, as it is on the screen now (saved or not), with the wing's name and its
+   * knife's name and width at the top of each page. Empty (and the user is told) when the diagram cannot be drawn.
+   */
+  private async diagram_pages(): Promise<HTMLCanvasElement[]> {
+    if (this.diagram && await this.diagram.whenReady()) {
+      const printed = this.diagram.renderForPrint({ widthMm: DIAGRAM_PAGE.widthMm, heightMm: DIAGRAM_PAGE.heightMm - DIAGRAM_PAGE.captionMm }, this.thickOutline);
+      if (printed) {
+        const knife = this.allKnives.find(k => k.id == this.wing?.knife_id);
+        const title = this.translation.t('wings:editor.print_caption', {
+          name: this.wing?.name || '',
+          knife: knife?.name ?? '',
+          width: knife?.width_cm ?? this.wing?.knife ?? ''
+        });
+        return composeDiagramPages(printed, { title, rtl: this.translation.dir === 'rtl' });
+      }
+    }
+    this.toastService.showError(this.translation.t('customers:order_editor.diagram_failed'));
+    return [];
+  }
+
+  async print_wing() {
+    const pages = await this.diagram_pages();
+    if (pages.length) {
+      printWingPages(pages);
+    }
+  }
+
+  async export_pdf() {
+    const pages = await this.diagram_pages();
+    if (pages.length) {
+      // characters that cannot be in a file name are replaced
+      const name = (this.wing?.name || 'wing').replace(/[\\/:*?"<>|]+/g, '_');
+      wingPdf(pages).save(`wing_${name}.pdf`);
     }
   }
 
