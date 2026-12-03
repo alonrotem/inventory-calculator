@@ -28,7 +28,7 @@
       <!--<a id="btnNewRaw" class="btn btn-primary" routerLink="/inventory/customer/editor">+ New customer</a>-->
     
       <div style="display: flex; flex-direction: row; align-items: center; justify-content: flex-start;">
-        <a [hidden]="this.customer_id <= 0" style="margin-inline-end: 15px;" class="btn btn-warning" 
+        <a [hidden]="this.customer_id <= 0 || (back_button_link.includes('hat-calculator') && !can_calculate_order)"style="margin-inline-end: 15px;" class="btn btn-warning" 
           [routerLink]="back_button_link" 
           [queryParams]="{ id: this.customer_id}">
           <fa-icon [icon]="faArrowLeft"></fa-icon> {{ back_button_text }}
@@ -159,7 +159,7 @@
         </div>
         <div *ngIf="this.customer_id > 0">
             {{ 'customers:orders.empty_mine' | t }}<br/>
-            <span><a href="" [routerLink]="'/inventory/customer/hat-calculator'" [queryParams]="{ id: this.customer_id}">{{ 'customers:orders.go_calculator' | t }}</a></span>    
+            <span *ngIf="can_calculate_order"><a href="" [routerLink]="'/inventory/customer/hat-calculator'" [queryParams]="{ id: this.customer_id}">{{ 'customers:orders.go_calculator' | t }}</a></span>    
         </div>
       </div>
     </div>

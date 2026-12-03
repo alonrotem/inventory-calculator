@@ -471,6 +471,9 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
       this.advisor_dialog.open();
     }
 
+    /** The "order now" buttons lead to the hat calculator: only for users who may use it. */
+    get can_calculate_order(): boolean { return this.usersService.can_calculate_order; }
+
     goToCalculator(wing_id: number, wall_allocation_id:number, crown_allocation_id: number, shorten_top: number, shorten_crown: number){
       this.advisor_dialog.onCancel();
       let queryParams = { 

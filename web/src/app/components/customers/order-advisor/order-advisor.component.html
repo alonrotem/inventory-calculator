@@ -20,8 +20,8 @@
                     {{alternative.descriptive_string}}
                 </td>
                 <td>
-                    <button 
-                        class="btn btn-success" 
+                    <button *ngIf="can_calculate_order"
+                        class="btn btn-success"
                         (click)="goToCalculator(
                             suggestion.wing_id, 
                             suggestions.wall_allocation_id, 

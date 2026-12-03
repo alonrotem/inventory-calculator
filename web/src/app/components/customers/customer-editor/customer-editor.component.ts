@@ -455,7 +455,12 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
     this.recalculateBanks();
   }
 
+  get can_calculate_order(): boolean { return this.usersService.can_calculate_order; }
+
   openHatsCalculator() {
+    if(!this.can_calculate_order) {
+      return;
+    }
     if(!this.activatedRoute.snapshot.queryParamMap.has('id') && this.customerItem && this.customerItem.id){
       this.router.navigate(['/inventory/customer/hat-calculator'], {
         queryParams: {

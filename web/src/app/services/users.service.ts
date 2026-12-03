@@ -465,6 +465,11 @@ constructor(private apiService: ApiService, private runtimeService: RuntimeServi
     return allowed;
   }
 
+  /** May the current user use the hat calculator (calculate and order hats)? C or R on customer_calculate_order. */
+  get can_calculate_order(): boolean {
+    return this.can('C', 'customer_calculate_order') || this.can('R', 'customer_calculate_order');
+  }
+
   /** Does the current user have the permission (R, C, U or D) in any of the areas? e.g. can('U', 'wings', 'wings_through_orders') */
   can(permission: string, ...areas: string[]): boolean {
     return this.does_user_have_access_to_area(this.currentUserValue, areas.map(area => ({ area, permission })));

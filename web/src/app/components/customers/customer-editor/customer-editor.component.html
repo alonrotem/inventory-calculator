@@ -56,7 +56,7 @@
 
 <app-unsaved-changes-dialog #unsaved_changes_dialog></app-unsaved-changes-dialog>
 
-<app-hats-calculator-dialog #hats_calculator />
+<app-hats-calculator-dialog *ngIf="can_calculate_order" #hats_calculator />
 
 <app-save-changes-button 
     #save_changes_button 
@@ -280,7 +280,7 @@
     
 </form>
 
-<div class="row" style="margin: 20px 0px;">
+<div class="row" style="margin: 20px 0px;" *ngIf="can_calculate_order">
     <div class="col" style="display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center;">
         <button class="btn btn-success btn-hats-calculator" (click)="openHatsCalculator()" [disabled]="customerItem.banks.length == 0">
             <span class='icon-calculator1'></span>

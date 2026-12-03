@@ -21,6 +21,7 @@ import { WingsPerHatShorthandPipe } from "../../../utils/pipes/wings-per-hat-sho
 import { PageLoadingComponent } from "../../common/page-loading/page-loading.component";
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import { UsersService } from '../../../services/users.service';
 import { loadListSort, saveListSort } from '../../../utils/list-sort-storage';
 
 @Component({
@@ -32,6 +33,9 @@ import { loadListSort, saveListSort } from '../../../utils/list-sort-storage';
 })
 export class OrdersTableComponent extends NavigatedMessageComponent implements OnInit {
   private translation = inject(TranslationService);
+  private usersService = inject(UsersService);
+  /** The links to the hat calculator are only for users who may use it. */
+  get can_calculate_order(): boolean { return this.usersService.can_calculate_order; }
 
   current_page = 1;
   rowsPerPage:number = 5;

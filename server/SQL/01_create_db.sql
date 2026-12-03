@@ -882,7 +882,8 @@ CREATE TABLE IF NOT EXISTS `role_permissions` (
 					'customer_resources_by_customer_id', # allowing access to customers assigned to the user
 					'orders_resources_by_customer_id',	# allowing access to orders of customers assigned to the user
 						'customer_details',	# the name, business name, tax id, email and phone of a customer
-						'customer_code'	# the code of a customer
+						'customer_code',	# the code of a customer
+						'customer_calculate_order'	# the hat calculator of a customer: calculating and ordering hats
 				) NOT NULL,
 	`permissions` VARCHAR(255) null, # R, W, RW or nothing
 	PRIMARY KEY (`id`)

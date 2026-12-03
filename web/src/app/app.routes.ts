@@ -104,7 +104,7 @@ export const routes: Routes = [
     {
         path: 'inventory/customer/hat-calculator',
         canActivate: [ authGuard ],
-        data: { permissions: [{ area: 'customers', permission: 'R' }, { area: 'customer_resources_by_customer_id', permission: 'R' }] },
+        data: { permissions: [{ area: 'customer_calculate_order', permission: 'C' }, { area: 'customer_calculate_order', permission: 'R' }] },
         component: SingleHatCalculatorComponent
     },
     {
