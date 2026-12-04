@@ -1,42 +1,42 @@
 {
   "region_names": {
     "l1": "L1",
-    "lefts": "לינקע זײַט",
-    "top": "אויבן",
-    "rights": "רעכטע זײַט",
-    "crown": "קרוין"
+    "lefts": "$t(common:shared.lefts)",
+    "top": "$t(common:shared.top)",
+    "rights": "$t(common:shared.rights)",
+    "crown": "$t(common:shared.crown)"
   },
-  "width_label": "ברייט (L1 ← קרוין)",
+  "width_label": "$t(common:shared.width_l1_crown)",
   "picker": {
     "add": "+ צולייגן אַ מעסער",
-    "placeholder": "קלײַבט אויס אַ מעסער"
+    "placeholder": "$t(common:shared.pick_a_knife)"
   },
   "list": {
     "loading": "לאָדט מעסערס",
     "new_knife": "+ נײַער מעסער",
     "total_one": "סך־הכּל: {{count, number}} מעסער",
     "total_other": "סך־הכּל: {{count, number}} מעסערס",
-    "name": "נאָמען",
+    "name": "$t(common:shared.name)",
     "width": "ברייט",
     "empty": "קיין מעסערס זענען נישט צוגעלייגט געוואָרן.",
     "empty_hint": "ביטע לייגט צו מיט דריקן דעם + קנעפּל אויבן.",
     "load_failed": "מען האָט נישט געקענט לאָדן די מעסערס",
-    "filter_placeholder": "פֿילטער…",
-    "filter_all": "אַלע שפּאַלטן",
-    "filter_clear": "אויסמעקן דעם פֿילטער",
+    "filter_placeholder": "$t(common:shared.filter)",
+    "filter_all": "$t(common:shared.all_columns)",
+    "filter_clear": "$t(common:shared.clear_the_filter)",
     "no_matches": "קײן מעסערס פּאַסן נישט צום פֿילטער."
   },
   "details": {
     "title": "רעדאַקטירן מעסער",
     "loading": "לאָדט מעסער",
     "back_to_list": "צוריק צו די מעסערס",
-    "name": "נאָמען",
+    "name": "$t(common:shared.name)",
     "advanced_edit": "אַוואַנסירטע רעדאַקטירונג",
     "allow_for_demo_customers": "דערלויבן פֿאַר דעמא קונדן",
     "preview_babies": "פֿאָרויסשטעלונג מיט בייביז",
     "save_knife": "אָפּהיטן דעם מעסער",
     "delete_knife": "אויסמעקן דעם מעסער",
-    "delete_title": "באַשטעטיקן אויסמעקן",
+    "delete_title": "$t(common:shared.delete_confirmation_2)",
     "delete_text": "ווילט איר טאַקע אויסמעקן דעם מעסער {{name}}?",
     "no_knife_selected": "קיין מעסער איז נישט אויסגעקליבן געוואָרן",
     "not_found": "מען האָט נישט געפֿונען קיין מעסער מיט ID {{id}}",
@@ -47,7 +47,7 @@
   },
   "editor": {
     "title": "מעסער־רעדאַקטאָר",
-    "name": "נאָמען",
+    "name": "$t(common:shared.name)",
     "saved_as": "אָפּגעהיטער מעסער נומער {{id}}",
     "not_saved": "נאָך נישט אָפּגעהיט אין דער דאַטנבאַזע",
     "open_from_db": "עפֿענען פֿון דער דאַטנבאַזע…",
@@ -89,7 +89,7 @@
     "outline": {
       "title": "3. קאָנטור",
       "undo": "צוריקנעמען",
-      "redo": "װידער טאן",
+      "redo": "$t(common:shared.redo)",
       "show_points": "ווײַזן פּונקטן",
       "selected_smooth": "אויסגעקליבענער פּונקט: גלאַט",
       "selected_corner": "אויסגעקליבענער פּונקט: עק",
@@ -97,7 +97,7 @@
       "corner": "עק",
       "straight_edges": "גלײַכע ראַנדן",
       "curved_edges": "קרומע ראַנדן",
-      "delete": "אויסמעקן",
+      "delete": "$t(common:actions.delete)",
       "tip_drag": "שלעפּט פּונקטן און האַנדלען צו רעגולירן",
       "tip_add": "טוט אַ טאָפּלטן קליק אויף דער קאָנטור צו צולייגן אַ פּונקט",
       "tip_delete": "Del מעקט אויס דעם אויסגעקליבענעם פּונקט",
@@ -113,22 +113,22 @@
     },
     "size": {
       "title": "5. גרייס",
-      "width": "ברייט (L1 ← קרוין)",
+      "width": "$t(common:shared.width_l1_crown)",
       "by_scan": "לויט דער רעזאָלוציע פֿון דער סקאַן: {{value}} סמ",
       "use": "ניצן",
       "measure_hint": "צייכנט L1 און קרוין כּדי צו מעסטן די ברייט."
     },
     "preview": {
       "title": "6. פֿאָרויסשטעלונג פֿון בייביז",
-      "lefts": "לינקע זײַט",
-      "rights": "רעכטע זײַט",
+      "lefts": "$t(common:shared.lefts)",
+      "rights": "$t(common:shared.rights)",
       "including_l1": "מיט L1",
       "crown_split": "צעטיילונג פֿון קרוין",
       "show": "ווײַזן בייביז",
       "hide": "באַהאַלטן בייביז",
       "sample_note": "בלויז בײַשפּיל־לענגעס: L 6→9.5, R 5.5→9, אויבן און קרוין 10 סמ."
     },
-    "back": "צוריק",
+    "back": "$t(common:actions.back)",
     "save_hint": "אָפּהיטן אין דער דאַטנבאַזע",
     "delete_hint": "אויסמעקן פֿון דער דאַטנבאַזע",
     "zoom_in": "פֿאַרגרעסערן",
@@ -147,9 +147,9 @@
       "discard_title": "אָפּווארפֿן ענדערונגען?",
       "discard_text": "דער איצטיקער מעסער האָט ענדערונגען וואָס זענען נישט אָפּגעהיט. עפֿענען אַן אַנדערן וועט זיי אָפּווארפֿן.",
       "discard_yes": "אָפּווארפֿן ענדערונגען",
-      "delete_title": "באַשטעטיקן אויסמעקן",
+      "delete_title": "$t(common:shared.delete_confirmation_2)",
       "delete_text": "ווילט איר טאַקע אויסמעקן דעם מעסער {{name}}?",
-      "delete_yes": "אויסמעקן"
+      "delete_yes": "$t(common:actions.delete)"
     },
     "status": {
       "start": "עפֿנט, שלעפּט אָדער קלעפּט אַרײַן אַ סקאַן פֿון דעם מעסער כּדי אָנצוהייבן.",

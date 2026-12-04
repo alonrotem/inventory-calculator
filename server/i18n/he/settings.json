@@ -34,7 +34,7 @@
   },
   "tabs": {
     "requests": "בקשות לחשבון",
-    "invites": "הזמנות משתמשים"
+    "invites": "$t(common:shared.user_invites)"
   },
   "logs": {
     "title": "קובצי יומן המערכת",

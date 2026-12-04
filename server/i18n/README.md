@@ -32,6 +32,18 @@ On the server: `req.t('common:errors.not_found')` (language of the request), or
   The forms a language needs are those of its CLDR plural rules (`new Intl.PluralRules('he').resolvedOptions().pluralCategories`).
 * A text never goes into `[innerHTML]` (values are not escaped by i18next).
 
+## One text, several keys
+
+A text that is the same under several keys (in all languages) is written once, and the other keys point at it with i18next nesting:
+
+```json
+"filter_clear": "$t(common:shared.clear_the_filter)"
+```
+
+* Shared texts are in `common.json` (`shared.*`, or the key that already was in `common`). Add a new string there when it will be used in several places.
+* A language that needs a different word in one of the places simply writes its own text under that key instead of the reference.
+* `npm run i18n:check` reports a reference to a key that does not exist. The Excel export leaves the references out (only the shared text is translated).
+
 ## Workflow
 
 In the `server` folder:

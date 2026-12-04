@@ -19,9 +19,9 @@
     "babies_exceed_allocation": "הבייביז עולים על הכמות של הקצאה #{{allocation}}",
     "babies_saved": "הבייביז נשמרו",
     "allocation_below_cut": "הקצאה #{{allocation}} לא יכולה להיות קטנה ממה שכבר נחתך ממנה",
-    "user_not_found": "המשתמש עם המזהה {{id}} לא נמצא",
+    "user_not_found": "$t(common:shared.user_with_id_not_found)",
     "not_demo": "המשתמש עם המזהה {{id}} אינו לקוח הדגמה",
-    "saved": "נשמר בהצלחה",
+    "saved": "$t(common:shared.saved_successfully)",
     "deleted": "הלקוח נמחק בהצלחה"
   },
   "orders": {
@@ -77,7 +77,7 @@
     "nothing_selected": "יש לבחור להוריד את הגיבוי, לשמור אותו בשרת, או את שניהם",
     "saved_not_found": "הגיבוי לא נמצא בשרת",
     "saved_deleted": "הגיבוי נמחק: {{filename}}",
-    "saved_on_server": "הגיבוי נשמר בשרת: {{filename}}"
+    "saved_on_server": "$t(common:shared.backup_saved_on_the_server)"
   },
   "logs": {
     "not_found": "קובץ היומן \"{{filename}}\" לא נמצא",
@@ -90,7 +90,7 @@
     "equivalent_exists": "כבר קיים משתמש עם כתובת שקולה ל־{{email}}.",
     "request_equivalent_exists": "כבר קיימת בקשת חשבון עם כתובת שקולה ל־{{email}}.",
     "invite_equivalent_exists": "כבר קיימת הזמנה לחשבון עם כתובת שקולה ל־{{email}}.",
-    "password_required": "סיסמה היא שדה חובה",
+    "password_required": "$t(common:shared.password_is_required)",
     "username_email_required": "שם משתמש ודוא״ל הם שדות חובה",
     "role_required": "נדרש שם תפקיד או מזהה תפקיד",
     "role_id_invalid": "מזהה התפקיד '{{id}}' אינו תקין",
@@ -99,7 +99,7 @@
     "already_verified": "המשתמש כבר אומת",
     "code_expired": "תוקף הקוד פג",
     "code_expiration_invalid": "נתוני תפוגת הקוד אינם תקינים",
-    "invalid_code": "קוד לא תקין",
+    "invalid_code": "$t(common:shared.invalid_code)",
     "mail_change_cancelled": "שינוי הדוא״ל בוטל בהצלחה",
     "email_verified": "הדוא״ל אומת בהצלחה",
     "password_and_code_required": "נדרשים סיסמה וקוד אבטחה תקין!",
@@ -111,7 +111,7 @@
     "not_verified_check_mail": "החשבון לא אומת. נא לבדוק את הדוא״ל!",
     "not_found": "המשתמש לא נמצא",
     "invalid_invitation_code": "קוד הזמנה לא תקין",
-    "username_required": "שם משתמש הוא שדה חובה",
+    "username_required": "$t(common:shared.username_is_required)",
     "email_taken": "כבר קיים משתמש עם הדוא״ל {{email}}",
     "wrong_password": "הסיסמה המקורית שגויה",
     "not_found_for_code": "לא נמצא משתמש עבור הקוד שנשלח",
@@ -128,7 +128,7 @@
     "no_permission_logout": "למשתמש אין הרשאה לנתק משתמשים אחרים",
     "no_refresh_token": "לא נמצא אסימון רענון",
     "account_not_verified": "החשבון הזה לא אומת",
-    "id_not_found": "המשתמש עם המזהה {{id}} לא נמצא",
+    "id_not_found": "$t(common:shared.user_with_id_not_found)",
     "last_admin_remove": "אי אפשר להסיר את מנהל המערכת האחרון",
     "last_admin_delete": "אי אפשר למחוק את מנהל המערכת האחרון",
     "no_refresh_token_denied": "אין אסימון רענון, ההרשאה נדחתה",

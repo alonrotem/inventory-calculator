@@ -19,9 +19,9 @@
     "babies_exceed_allocation": "די בייביז זענען מער ווי די קוואַנטיטעט פֿון צוטיילונג #{{allocation}}",
     "babies_saved": "די בייביז זענען אָפּגעהיט געוואָרן",
     "allocation_below_cut": "צוטיילונג #{{allocation}} קען נישט זײַן קלענער ווי וואָס מען האָט שוין געשניטן פֿון איר",
-    "user_not_found": "דער באַניצער מיט נומער {{id}} איז נישט געפֿונען געוואָרן",
+    "user_not_found": "$t(common:shared.user_with_id_not_found)",
     "not_demo": "דער באַניצער מיט נומער {{id}} איז נישט קיין דעמאָ־קונה",
-    "saved": "אָפּגעהיטן געוואָרן",
+    "saved": "$t(common:shared.saved_successfully)",
     "deleted": "דער קונה איז אויסגעמעקט געוואָרן"
   },
   "orders": {
@@ -72,7 +72,7 @@
     "nothing_selected": "קלײַבט אויס אַראָפּצולאָדן דעם באַקאַפּ, אים אָפּצוהיטן אויפֿן סערווער, אָדער ביידע",
     "saved_not_found": "דער באַקאַפּ איז נישט געפֿונען געוואָרן אויפֿן סערווער",
     "saved_deleted": "דער באַקאַפּ איז אויסגעמעקט געוואָרן: {{filename}}",
-    "saved_on_server": "דער באַקאַפּ איז אָפּגעהיטן געוואָרן אויפֿן סערווער: {{filename}}"
+    "saved_on_server": "$t(common:shared.backup_saved_on_the_server)"
   },
   "logs": {
     "not_found": "די לאָג־טעקע \"{{filename}}\" איז נישט געפֿונען געוואָרן",
@@ -85,7 +85,7 @@
     "equivalent_exists": "עס עקזיסטירט שוין אַ באַניצער מיט אַן אַדרעס וואָס איז גלײַך צו {{email}}.",
     "request_equivalent_exists": "עס עקזיסטירט שוין אַ בקשה פֿאַר אַ קאָנטאָ מיט אַן אַדרעס וואָס איז גלײַך צו {{email}}.",
     "invite_equivalent_exists": "עס עקזיסטירט שוין אַן אײַנלאַדונג פֿאַר אַ קאָנטאָ מיט אַן אַדרעס וואָס איז גלײַך צו {{email}}.",
-    "password_required": "פּאַראָל איז פּפֿליכט",
+    "password_required": "$t(common:shared.password_is_required)",
     "username_email_required": "באַניצער־נאָמען און אימייל זענען פּפֿליכט",
     "role_required": "אַן נאָמען פֿון ראָלע אָדער ראָלע־נומער איז פּפֿליכט",
     "role_id_invalid": "די ראָלע־נומער '{{id}}' איז נישט גילטיק",
@@ -94,7 +94,7 @@
     "already_verified": "דער באַניצער איז שוין באַשטעטיקט",
     "code_expired": "דער קאָד איז אָפּגעלאָפֿן",
     "code_expiration_invalid": "אומגילטיקע דאַטן פֿון קאָד־אָפּלױף",
-    "invalid_code": "אומגילטיקער קאָד",
+    "invalid_code": "$t(common:shared.invalid_code)",
     "mail_change_cancelled": "די ענדערונג פֿון אימייל איז באַטולט געוואָרן",
     "email_verified": "דער אימייל איז באַשטעטיקט געוואָרן",
     "password_and_code_required": "אַ פּאַראָל און אַ גילטיקער זיכערהייט־קאָד זענען פּפֿליכט!",
@@ -106,7 +106,7 @@
     "not_verified_check_mail": "דאָס קאָנטאָ איז נישט באַשטעטיקט. ביטע קוקט אין אײַער אימייל!",
     "not_found": "דער באַניצער איז נישט געפֿונען געוואָרן",
     "invalid_invitation_code": "אומגילטיקער אײַנלאַדונג־קאָד",
-    "username_required": "באַניצער־נאָמען איז פּפֿליכט",
+    "username_required": "$t(common:shared.username_is_required)",
     "email_taken": "עס עקזיסטירט שוין אַ באַניצער מיטן אימייל {{email}}",
     "wrong_password": "דער אָריגינעלער פּאַראָל איז פֿאַלש",
     "not_found_for_code": "קיין באַניצער איז נישט געפֿונען געוואָרן פֿאַרן געשיקטן קאָד",
@@ -123,7 +123,7 @@
     "no_permission_logout": "דער באַניצער האָט נישט קיין דערלויבעניש אַרויסצולאָגירן אַנדערע באַניצער",
     "no_refresh_token": "קיין רענטשער־טאָקען איז נישט געפֿונען געוואָרן",
     "account_not_verified": "דאָס קאָנטאָ איז נישט באַשטעטיקט",
-    "id_not_found": "דער באַניצער מיט נומער {{id}} איז נישט געפֿונען געוואָרן",
+    "id_not_found": "$t(common:shared.user_with_id_not_found)",
     "last_admin_remove": "מען קען נישט אַראָפּנעמען דעם לעצטן אַדמינסטראַטאָר אין סיסטעם",
     "last_admin_delete": "מען קען נישט אויסמעקן דעם לעצטן אַדמינסטראַטאָר אין סיסטעם",
     "no_refresh_token_denied": "קיין רענטשער־טאָקען נישטאָ, דער צוטריט איז אָפּגעלייגט",

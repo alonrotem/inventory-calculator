@@ -1,7 +1,7 @@
 {
   "chart": {
     "title": "Raw materials quantity:",
-    "date": "Date"
+    "date": "$t(common:shared.date)"
   },
   "card": {
     "loading": "Loading info...",

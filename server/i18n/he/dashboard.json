@@ -1,7 +1,7 @@
 {
   "chart": {
     "title": "כמות חומרי הגלם:",
-    "date": "תאריך"
+    "date": "$t(common:shared.date)"
   },
   "card": {
     "loading": "טוען מידע...",

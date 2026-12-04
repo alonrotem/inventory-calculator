@@ -1,15 +1,15 @@
 {
   "region_names": {
     "l1": "L1",
-    "lefts": "צד שמאל",
-    "top": "עליון",
-    "rights": "צד ימין",
-    "crown": "כתר"
+    "lefts": "$t(common:shared.lefts)",
+    "top": "$t(common:shared.top)",
+    "rights": "$t(common:shared.rights)",
+    "crown": "$t(common:shared.crown)"
   },
-  "width_label": "רוחב (L1 ← כתר)",
+  "width_label": "$t(common:shared.width_l1_crown)",
   "picker": {
     "add": "+ הוספת סכין",
-    "placeholder": "בחירת סכין"
+    "placeholder": "$t(common:shared.pick_a_knife)"
   },
   "list": {
     "loading": "טוען סכינים",
@@ -17,27 +17,27 @@
     "total_one": "סה״כ: {{count, number}} סכין",
     "total_two": "סה״כ: {{count, number}} סכינים",
     "total_other": "סה״כ: {{count, number}} סכינים",
-    "name": "שם",
+    "name": "$t(common:shared.name)",
     "width": "רוחב",
     "empty": "לא נוספו סכינים.",
     "empty_hint": "אפשר להוסיף בלחיצה על כפתור ה־+ שלמעלה.",
     "load_failed": "לא ניתן לטעון את הסכינים",
-    "filter_placeholder": "סינון…",
-    "filter_all": "כל העמודות",
-    "filter_clear": "ניקוי הסינון",
+    "filter_placeholder": "$t(common:shared.filter)",
+    "filter_all": "$t(common:shared.all_columns)",
+    "filter_clear": "$t(common:shared.clear_the_filter)",
     "no_matches": "אין סכינים שמתאימים לסינון."
   },
   "details": {
     "title": "עריכת סכין",
     "loading": "טוען סכין",
     "back_to_list": "חזרה לסכינים",
-    "name": "שם",
+    "name": "$t(common:shared.name)",
     "advanced_edit": "עריכה מתקדמת",
     "allow_for_demo_customers": "אפשר ללקוחות דמו",
     "preview_babies": "תצוגה מקדימה עם בייביז",
     "save_knife": "שמירת הסכין",
     "delete_knife": "מחיקת הסכין",
-    "delete_title": "אישור מחיקה",
+    "delete_title": "$t(common:shared.delete_confirmation_2)",
     "delete_text": "האם למחוק את הסכין {{name}}?",
     "no_knife_selected": "לא נבחר סכין",
     "not_found": "לא נמצא סכין עם המזהה {{id}}",
@@ -48,7 +48,7 @@
   },
   "editor": {
     "title": "עורך סכינים",
-    "name": "שם",
+    "name": "$t(common:shared.name)",
     "saved_as": "סכין שמור מס׳ {{id}}",
     "not_saved": "עוד לא נשמר במסד הנתונים",
     "open_from_db": "פתיחה ממסד הנתונים…",
@@ -90,7 +90,7 @@
     "outline": {
       "title": "3. קו מתאר",
       "undo": "ביטול פעולה",
-      "redo": "ביצוע מחדש",
+      "redo": "$t(common:shared.redo)",
       "show_points": "הצגת נקודות",
       "selected_smooth": "הנקודה הנבחרת: חלקה",
       "selected_corner": "הנקודה הנבחרת: פינה",
@@ -98,7 +98,7 @@
       "corner": "פינה",
       "straight_edges": "קצוות ישרים",
       "curved_edges": "קצוות מעוקלים",
-      "delete": "מחיקה",
+      "delete": "$t(common:actions.delete)",
       "tip_drag": "גוררים נקודות וידיות כדי לכוונן",
       "tip_add": "לחיצה כפולה על קו המתאר מוסיפה נקודה",
       "tip_delete": "Del מוחק את הנקודה הנבחרת",
@@ -114,22 +114,22 @@
     },
     "size": {
       "title": "5. גודל",
-      "width": "רוחב (L1 ← כתר)",
+      "width": "$t(common:shared.width_l1_crown)",
       "by_scan": "לפי רזולוציית הסריקה: {{value}} ס״מ",
       "use": "להשתמש",
       "measure_hint": "יש לסמן את L1 ואת הכתר כדי למדוד את הרוחב."
     },
     "preview": {
       "title": "6. תצוגה מקדימה של בייביז",
-      "lefts": "צד שמאל",
-      "rights": "צד ימין",
+      "lefts": "$t(common:shared.lefts)",
+      "rights": "$t(common:shared.rights)",
       "including_l1": "כולל L1",
       "crown_split": "חלוקת הכתר",
       "show": "הצגת בייביז",
       "hide": "הסתרת בייביז",
       "sample_note": "אורכים לדוגמה בלבד: L 6→9.5, R 5.5→9, עליון וכתר 10 ס״מ."
     },
-    "back": "חזרה",
+    "back": "$t(common:actions.back)",
     "save_hint": "שמירה במסד הנתונים",
     "delete_hint": "מחיקה ממסד הנתונים",
     "zoom_in": "הגדלה",
@@ -148,9 +148,9 @@
       "discard_title": "לוותר על השינויים?",
       "discard_text": "בסכין הנוכחי יש שינויים שלא נשמרו. פתיחת סכין אחר תבטל אותם.",
       "discard_yes": "ויתור על השינויים",
-      "delete_title": "אישור מחיקה",
+      "delete_title": "$t(common:shared.delete_confirmation_2)",
       "delete_text": "האם למחוק את הסכין {{name}}?",
-      "delete_yes": "מחיקה"
+      "delete_yes": "$t(common:actions.delete)"
     },
     "status": {
       "start": "פותחים, גוררים או מדביקים סריקה של הסכין כדי להתחיל.",

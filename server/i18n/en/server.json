@@ -19,9 +19,9 @@
     "babies_exceed_allocation": "The babies are more than the quantity of allocation #{{allocation}}",
     "babies_saved": "The babies were saved",
     "allocation_below_cut": "Allocation #{{allocation}} cannot be smaller than what was already cut from it",
-    "user_not_found": "User with ID {{id}} not found",
+    "user_not_found": "$t(common:shared.user_with_id_not_found)",
     "not_demo": "User with ID {{id}} is not a demo customer",
-    "saved": "Saved successfully",
+    "saved": "$t(common:shared.saved_successfully)",
     "deleted": "Customer deleted successfully"
   },
   "orders": {
@@ -72,7 +72,7 @@
     "nothing_selected": "Choose to download the backup, to save it on the server, or both",
     "saved_not_found": "The backup was not found on the server",
     "saved_deleted": "Backup deleted: {{filename}}",
-    "saved_on_server": "Backup saved on the server: {{filename}}"
+    "saved_on_server": "$t(common:shared.backup_saved_on_the_server)"
   },
   "logs": {
     "not_found": "Log file \"{{filename}}\" not found",
@@ -85,7 +85,7 @@
     "equivalent_exists": "A user with an address equivalent to {{email}} already exists.",
     "request_equivalent_exists": "An account request with an address equivalent to {{email}} already exists.",
     "invite_equivalent_exists": "An account invite with an address equivalent to {{email}} already exists.",
-    "password_required": "Password is required",
+    "password_required": "$t(common:shared.password_is_required)",
     "username_email_required": "Username and email are required",
     "role_required": "A role name or role ID is required",
     "role_id_invalid": "Role ID '{{id}}' is invalid",
@@ -94,7 +94,7 @@
     "already_verified": "User already verified",
     "code_expired": "Code has expired",
     "code_expiration_invalid": "Invalid code expiration data",
-    "invalid_code": "Invalid code",
+    "invalid_code": "$t(common:shared.invalid_code)",
     "mail_change_cancelled": "Mail change cancelled successfully",
     "email_verified": "Email verified successfully",
     "password_and_code_required": "A password and a valid security code are required!",
@@ -106,7 +106,7 @@
     "not_verified_check_mail": "Account not verified. Please check your email!",
     "not_found": "User not found",
     "invalid_invitation_code": "Invalid invitation code",
-    "username_required": "Username is required",
+    "username_required": "$t(common:shared.username_is_required)",
     "email_taken": "A user with email {{email}} already exists",
     "wrong_password": "Original password is wrong",
     "not_found_for_code": "User not found for the sent code",
@@ -123,7 +123,7 @@
     "no_permission_logout": "User has no permissions to logout other users",
     "no_refresh_token": "No refresh token found",
     "account_not_verified": "This account is not verified",
-    "id_not_found": "User with ID {{id}} not found",
+    "id_not_found": "$t(common:shared.user_with_id_not_found)",
     "last_admin_remove": "Cannot remove the last admin in the system",
     "last_admin_delete": "Cannot delete the last admin in the system",
     "no_refresh_token_denied": "No refresh token, authorization denied",

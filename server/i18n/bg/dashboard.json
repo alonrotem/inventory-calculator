@@ -1,0 +1,22 @@
+{
+  "chart": {
+    "title": "Количество суровини:",
+    "date": "$t(common:shared.date)"
+  },
+  "card": {
+    "loading": "Зареждане на информацията...",
+    "inventory": "Инвентар",
+    "raw_material": "Суровина:",
+    "records": "Записи за суровини: {{count, number}}",
+    "total_kg": "Общо {{total, number(maximumFractionDigits: 0)}} кг (остават {{remaining, number(maximumFractionDigits: 0)}})",
+    "total_units": "Общо {{total, number(maximumFractionDigits: 0)}} бр. (остават {{remaining, number(maximumFractionDigits: 0)}})",
+    "templates": "Шаблони",
+    "wings": "Крила: {{count, number}}",
+    "sales": "Текущи продажби",
+    "new_orders": "Нови поръчки: {{count, number}}",
+    "ordered_hats": "Поръчани шапки: {{count, number}}",
+    "go_raw": "Към управление на суровините",
+    "go_wings": "Към управление на крилата",
+    "go_orders": "Към поръчките"
+  }
+}

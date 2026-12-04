@@ -9,6 +9,7 @@ export const STORAGE_DIRECTION = 'language-dir';   // the direction of the langu
 export const ANGULAR_LOCALES: Record<string, () => Promise<{ default: any }>> = {
   he: () => import('@angular/common/locales/he'),
   yi: () => import('@angular/common/locales/yi'),
+  bg: () => import('@angular/common/locales/bg'),
 };
 
 export const BOOTSTRAP_CSS = {

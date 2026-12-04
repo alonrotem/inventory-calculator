@@ -98,4 +98,5 @@ def rows_for_language(i18n_dir, lng):
                     rows.append((f"{ns}:{p}", source, target.get(ns, {}).get(p, ""), f"{ns}.json"))
             else:
                 rows.append((f"{ns}:{path}", text, target.get(ns, {}).get(path, ""), f"{ns}.json"))
-    return rows
+    # a text that only points at another one ($t(common:...)) is not translated: the one it points at is
+    return [row for row in rows if not re.fullmatch(r"\$t\([^)]*\)", row[1] or "")]

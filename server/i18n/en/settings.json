@@ -34,7 +34,7 @@
   },
   "tabs": {
     "requests": "Account requests",
-    "invites": "User invites"
+    "invites": "$t(common:shared.user_invites)"
   },
   "logs": {
     "title": "System log files",

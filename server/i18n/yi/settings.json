@@ -34,7 +34,7 @@
   },
   "tabs": {
     "requests": "בקשות פֿאַר אַ קאָנטאָ",
-    "invites": "אײַנלאַדונגען פֿאַר באַניצער"
+    "invites": "$t(common:shared.user_invites)"
   },
   "logs": {
     "title": "סיסטעם־לאָג־טעקעס",

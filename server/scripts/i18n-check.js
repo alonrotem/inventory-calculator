@@ -59,6 +59,24 @@ function flatten_language(lng) {
   return out;
 }
 
+// A text can point at another one with i18next nesting, e.g. "$t(common:actions.delete)": a string used in several places is kept once
+const REFERENCE = /\$t\(\s*([^,)\s]+)\s*\)/g;
+const referenced = new Set();
+
+/** The texts of a language with their references resolved (as i18next shows them). A reference to a key that is not there is an error. */
+function resolve_references(texts, master_texts, lng) {
+  const expand = (key, text, seen) => text.replace(REFERENCE, (match, target) => {
+    referenced.add(target);
+    const found = texts[target] ?? master_texts[target];   // a missing text falls back to the default language
+    if (found === undefined || seen.has(target)) {
+      errors.push(`${lng}: '${key}' points at '${target}', which ${found === undefined ? 'does not exist' : 'points back at it'}`);
+      return match;
+    }
+    return expand(key, found, new Set([...seen, target]));
+  });
+  return Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, expand(key, text, new Set([key]))]));
+}
+
 const base_of = key => key.replace(PLURAL, '');
 const placeholders = text => [...new Set([...text.matchAll(/\{\{\s*([^,}\s]+)/g)].map(m => m[1]))].sort().join(',');
 
@@ -106,12 +124,13 @@ if (!codes.includes(default_lng)) {
   errors.push(`languages.json: the default language '${default_lng}' is not in the list`);
 }
 
-const master = flatten_language(default_lng);
+const raw_master = flatten_language(default_lng);
+const master = resolve_references(raw_master, raw_master, default_lng);
 const master_keys = Object.keys(master);
 const master_bases = [...new Set(master_keys.map(base_of))].sort();
 
 for (const lng of codes.filter(c => c !== default_lng)) {
-  const texts = flatten_language(lng);
+  const texts = resolve_references(flatten_language(lng), raw_master, lng);
   const required = plural_forms(lng);
   for (const key of master_keys) {
     const base = base_of(key);
@@ -164,7 +183,7 @@ if (namespaces.length) {
     }
   }
   for (const base of master_bases) {
-    if (!used.has(base) && !prefixes.some(p => base.startsWith(p))) warnings.push(`'${base}' is not used in the code`);
+    if (!used.has(base) && !referenced.has(base) && !prefixes.some(p => base.startsWith(p))) warnings.push(`'${base}' is not used in the code`);
   }
 }
 

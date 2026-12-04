@@ -1,0 +1,198 @@
+{
+  "language": {
+    "label": "Език",
+    "switch_to": "Смяна на езика на {{language}}"
+  },
+  "nav": {
+    "raw_materials": "Суровини",
+    "customers": "Клиенти",
+    "orders": "Поръчки",
+    "demo_customer": "Демо клиент",
+    "design": "Дизайн",
+    "wings": "Крила",
+    "knives": "Ножове",
+    "knife_editor": "Редактор на ножове",
+    "system": "Система",
+    "settings": "Настройки",
+    "users": "Потребители"
+  },
+  "actions": {
+    "save": "Запази",
+    "cancel": "Отказ",
+    "delete": "Изтрий",
+    "edit": "Редактирай",
+    "add": "Добави",
+    "back": "Назад",
+    "close": "Затвори",
+    "search": "Търсене",
+    "yes": "Да",
+    "no": "Не"
+  },
+  "dialogs": {
+    "confirm_title": "Потвърди",
+    "confirm_text": "Абсолютно ли сте сигурни?",
+    "save_changes": "Запазване на промените",
+    "unsaved_title": "Тръгвате толкова бързо?",
+    "unsaved_text": "Незапазените промени ще бъдат изгубени, ако не ги запазите сега.",
+    "save_and_continue": "Запази и продължи",
+    "discard_changes": "Отхвърли промените"
+  },
+  "save_bar": {
+    "message": "Бързо запазване на промените?"
+  },
+  "paginator": {
+    "label": "Навигация по страници",
+    "previous": "Предишна",
+    "next": "Следваща"
+  },
+  "picker": {
+    "add": "+ Добави",
+    "placeholder": "Изберете елемент",
+    "already_picked": "{{name}} вече е избран"
+  },
+  "unsaved": {
+    "saved": "Запазено успешно.",
+    "save_error": "Грешка при запазване",
+    "discarded": "Промените са отхвърлени",
+    "leave_confirm": "Имате незапазени промени. Сигурни ли сте, че искате да напуснете?"
+  },
+  "status": {
+    "loading": "Зареждане...",
+    "saved": "Запазено успешно",
+    "no_results": "Няма намерени резултати",
+    "loading_text": "Зареждане"
+  },
+  "units": {
+    "cm": "{{value, number(minimumFractionDigits: 0; maximumFractionDigits: 2)}} см",
+    "cm_fixed": "{{value, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}} см",
+    "cm_symbol": "см",
+    "cm_1": "{{value, number(minimumFractionDigits: 1; maximumFractionDigits: 1)}} см"
+  },
+  "list": {
+    "total_one": "Общо: {{count, number}} елемент",
+    "total_other": "Общо: {{count, number}} елемента"
+  },
+  "errors": {
+    "unexpected": "Нещо се обърка, моля опитайте отново",
+    "not_found": "Търсеният елемент не е намерен"
+  },
+  "quantity": {
+    "kg": "{{value, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}} кг",
+    "units": "{{value, number(maximumFractionDigits: 0)}} бр."
+  },
+  "quantity_units": {
+    "kg": "кг",
+    "units": "бр."
+  },
+  "colors": {
+    "dark_brown": "Тъмнокафяв",
+    "brown": "Кафяв",
+    "light_brown": "Светлокафяв",
+    "black": "Черен",
+    "natural": "Натурален"
+  },
+  "hamburger": {
+    "toggle": "Превключване на навигацията"
+  },
+  "image": {
+    "title": "Настройване на изображението",
+    "drag": "Плъзнете снимка или натиснете по-долу",
+    "no_picture": "Няма снимка",
+    "drag_file": "Плъзнете файл тук",
+    "click_choose": "или натиснете, за да изберете файл",
+    "browse": "Преглед",
+    "clear": "Изчисти",
+    "load_failed": "Неуспешно зареждане на изображението",
+    "drop_image": "Моля, пуснете файл с изображение"
+  },
+  "pages": {
+    "not_found_title": "Лисицата се крие!",
+    "not_found_text": "Тази страница не е намерена",
+    "not_found_hint": "(Може би още не е добавена)",
+    "forbidden": "Нямате право на достъп до тази страница.",
+    "go_home": "Обратно към началото!",
+    "home_reconstruction": "Началното табло е в реконструкция"
+  },
+  "footer": {
+    "copyright": "Авторски права"
+  },
+  "capacity": {
+    "allocated": "Разпределено",
+    "unallocated": "Неразпределено",
+    "available": "Налично"
+  },
+  "shared": {
+    "backup_saved_on_the_server": "Архивът е запазен на сървъра: {{filename}}",
+    "backups_saved_on_the_server": "Архиви, запазени на сървъра",
+    "name": "Име",
+    "business_name": "Име на фирмата",
+    "customer_code": "Клиентски код",
+    "disabled": "Деактивиран",
+    "filter": "Филтър…",
+    "all_columns": "Всички колони",
+    "clear_the_filter": "Изчистване на филтъра",
+    "save_changes": "Запазване на промените",
+    "delete_customer": "Изтриване на клиента",
+    "email_address": "Имейл адрес",
+    "phone_number": "Телефонен номер",
+    "delete_confirmation": "Потвърждение за изтриване",
+    "merge": "Обедини",
+    "length": "Дължина",
+    "quantity": "Количество",
+    "remove": "Премахни",
+    "h_material_tails": "Опашки от H материал",
+    "babies": "Бейбиз",
+    "transaction_history": "История на движенията",
+    "loading_history_records": "Зареждане на историята...",
+    "date": "Дата",
+    "action": "Действие",
+    "download_raw_data_to_excel": "Изтегляне на суровите данни в Excel",
+    "id": "ID",
+    "order": "Поръчка",
+    "status": "Статус",
+    "urgent": "Спешно",
+    "wall": "Стена",
+    "wings": "Крила",
+    "crown": "Корона",
+    "crown_visible": "Видима корона",
+    "total_height": "Обща височина",
+    "knife": "Нож",
+    "white_hair": "Бял косъм",
+    "white_hair_notes": "Бележки за белия косъм",
+    "notes": "Бележки",
+    "order_notes": "Бележки към поръчката",
+    "tentative": "Предварителна",
+    "cancelled": "Отменена",
+    "last_update": "Последна промяна",
+    "material": "Материал",
+    "notes_2": "Бележки",
+    "vendor": "Доставчик",
+    "kippa_size": "Размер на кипата",
+    "hat_diameter": "Диаметър на шапката",
+    "reset": "Нулиране",
+    "customer": "Клиент",
+    "knife_width": "Ширина на ножа",
+    "lefts": "Леви",
+    "top": "Връх",
+    "rights": "Десни",
+    "width_l1_crown": "Ширина (L1 → Корона)",
+    "pick_a_knife": "Изберете нож",
+    "delete_confirmation_2": "Потвърждение за изтриване",
+    "redo": "Повтори",
+    "please_add_some_by_clicking": "Моля, добавете чрез бутона + по-горе.",
+    "cancel_changes": "Отказ от промените",
+    "hats": "Шапки",
+    "top_up": "Допълване",
+    "user_with_id_not_found": "Потребител с ID {{id}} не е намерен",
+    "saved_successfully": "Запазено успешно",
+    "password_is_required": "Паролата е задължителна",
+    "invalid_code": "Невалиден код",
+    "username_is_required": "Потребителското име е задължително",
+    "user_invites": "Покани за потребители",
+    "sent": "Изпратена",
+    "sending": "Изпращане...",
+    "last_updated_at": "Последна актуализация:",
+    "error": "Грешка",
+    "click_here_to_sign_in": "Натиснете тук за вход"
+  }
+}
