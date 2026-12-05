@@ -78,6 +78,8 @@
     "top_opening": "Разтваряне на върха",
     "top_reset": "Нулиране до 0",
     "crown_tilt": "Наклон на короната",
+    "left_tilt": "Наклон на лявата страна",
+    "right_tilt": "Наклон на дясната страна",
     "print_caption": "Крило: {{name}} | Нож: {{knife}} | Ширина на ножа: {{width}} см",
     "undo": "Отмени",
     "redo": "$t(common:shared.redo)",

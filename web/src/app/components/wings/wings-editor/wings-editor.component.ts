@@ -856,8 +856,8 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
     }
   }
 
-  /** Back to a plain rectangle: no tilt, or no opening (and the crown straight). */
-  resetTopShape(field: 'top_tilt' | 'top_opening' | 'crown_tilt') {
+  /** Back to a plain rectangle: no tilt, or no opening (and the crown and the sides straight). */
+  resetTopShape(field: 'top_tilt' | 'top_opening' | 'crown_tilt' | 'left_tilt' | 'right_tilt') {
     this.wing![field] = 0;
     this.wingForm.form.markAsDirty();
   }

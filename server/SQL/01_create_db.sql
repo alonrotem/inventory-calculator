@@ -560,6 +560,8 @@ CREATE TABLE  IF NOT EXISTS wings (
     `top_tilt`	float not null default 0,		# degrees the top baby leans to the right (negative: to the left); 0: straight
     `top_opening`	float not null default 0,		# degrees each side of the top baby opens outwards, so it widens towards its end (a trapezoid); 0: a rectangle
     `crown_tilt`	float not null default 0,		# degrees the right edge of the crown is taken up (negative: down), up to 20; 0: straight
+    `left_tilt`	float not null default 0,		# degrees the left babies lean to the right (negative: to the left), L1 kept put, up to 20; 0: straight
+    `right_tilt`	float not null default 0,		# the same for the right babies, the crown kept put; 0: straight
     PRIMARY KEY (`id`),
     CONSTRAINT fk_wings_knife
       FOREIGN KEY (`knife_id`) REFERENCES knives(`id`)

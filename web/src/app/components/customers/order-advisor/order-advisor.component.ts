@@ -191,6 +191,8 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
                 top_tilt: wing.t_tilt,
                 top_opening: wing.t_open,
                 crown_tilt: wing.c_tilt ?? 0,
+                left_tilt: wing.l_tilt ?? 0,
+                right_tilt: wing.r_tilt ?? 0,
                 knife: 0,
                 babies: babies,
                 allow_shortening_babies_in_pairs: false,

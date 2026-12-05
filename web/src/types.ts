@@ -208,6 +208,8 @@ export interface Wing {
     top_tilt?: number;          // degrees the top baby leans to the right (negative: left); 0 (or none): straight
     top_opening?: number;       // degrees each side of the top baby opens outwards (a trapezoid); 0 (or none): a rectangle
     crown_tilt?: number;        // degrees the right edge of the crown is taken up (negative: down), up to 20; 0 (or none): straight
+    left_tilt?: number;         // degrees the lefts lean to the right (negative: left), L1 kept put; 0 (or none): straight
+    right_tilt?: number;        // the same for the rights, the crown kept put
     angled_crown: boolean;
     babies: WingBaby[];
     customers: BasicCustomerInfo[];
@@ -664,6 +666,8 @@ export interface OrderDetails {
     top_tilt: number;
     top_opening: number;
     crown_tilt?: number;
+    left_tilt?: number;
+    right_tilt?: number;
 }
 
 // in the order of the orders list
@@ -765,6 +769,8 @@ export interface ShortWingsInfo {
     t_tilt: number;     //top tilt, degrees
     t_open: number;     //top opening, degrees
     c_tilt?: number;    //crown tilt, degrees (none: 0)
+    l_tilt?: number;    //tilt of the lefts, degrees (none: 0)
+    r_tilt?: number;    //tilt of the rights, degrees (none: 0)
 }
 
 export interface OrderAdvisorHatsSuggestion {

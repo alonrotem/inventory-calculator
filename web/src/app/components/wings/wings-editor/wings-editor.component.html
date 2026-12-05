@@ -183,6 +183,21 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('top_opening')" [disabled]="!wing!.top_opening" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
                     </label>
                 </div>
+                <!-- the tilt of each side, on its side of the diagram: left stays left in right-to-left languages too -->
+                <div class="top-shape side-tilts" dir="ltr">
+                    <label class="top-shape-slider">
+                        <span dir="auto">{{ 'wings:editor.left_tilt' | t }}</span>
+                        <input type="range" class="form-range" min="-20" max="20" step="1" name="left_tilt" [(ngModel)]="wing!.left_tilt" [attr.aria-label]="'wings:editor.left_tilt' | t" />
+                        <output>{{ wing!.left_tilt ?? 0 }}°</output>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('left_tilt')" [disabled]="!wing!.left_tilt" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
+                    </label>
+                    <label class="top-shape-slider">
+                        <span dir="auto">{{ 'wings:editor.right_tilt' | t }}</span>
+                        <input type="range" class="form-range" min="-20" max="20" step="1" name="right_tilt" [(ngModel)]="wing!.right_tilt" [attr.aria-label]="'wings:editor.right_tilt' | t" />
+                        <output>{{ wing!.right_tilt ?? 0 }}°</output>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('right_tilt')" [disabled]="!wing!.right_tilt" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
+                    </label>
+                </div>
                 <div class="d-flex flex-row align-items-stretch">
                 <div class="flex-grow-1" style="min-width: 0;">
                 <app-wing-diagram
@@ -194,6 +209,8 @@
                         [top_tilt]="this.wing!.top_tilt ?? 0"
                         [top_opening]="this.wing!.top_opening ?? 0"
                         [crown_tilt]="this.wing!.crown_tilt ?? 0"
+                        [left_tilt]="this.wing!.left_tilt ?? 0"
+                        [right_tilt]="this.wing!.right_tilt ?? 0"
                         [crown]="this.wing!.babies | sortbabies | prefix: 'C' : true"
                         [knife_id]="wing!.knife_id ?? null"
                         [editable]="true"
@@ -222,6 +239,8 @@
                         [top_tilt]="this.wing!.top_tilt ?? 0"
                         [top_opening]="this.wing!.top_opening ?? 0"
                         [crown_tilt]="this.wing!.crown_tilt ?? 0"
+                        [left_tilt]="this.wing!.left_tilt ?? 0"
+                        [right_tilt]="this.wing!.right_tilt ?? 0"
                             [knife_id]="wing!.knife_id ?? null"
                             [max_width]="100"
                             [show_tooltips]="false"

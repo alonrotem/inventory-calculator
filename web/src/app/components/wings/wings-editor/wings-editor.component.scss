@@ -103,6 +103,16 @@ h3 {
     text-align: end;
 }
 
+// the tilt of the lefts and of the rights, each at its side of the diagram
+.side-tilts {
+    justify-content: space-between;
+}
+
+.side-tilts .top-shape-slider {
+    flex: 0 1 45%;
+    min-width: 240px;
+}
+
 // the tilt of the crown: a vertical slider to the right of the diagram (the top of the slider is the crown's right edge going up)
 .crown-tilt {
     display: flex;

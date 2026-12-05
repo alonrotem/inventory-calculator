@@ -74,3 +74,44 @@ describe('L1 on a knife without a slit', () => {
     expect(l1.corners[0].x).toBeCloseTo(DEFAULT_KNIFE.nodes[1].p.x, 6);   // and L1 starts at the inner corner of the step
   });
 });
+
+describe('the tilt of the sides', () => {
+  const spec = { lefts: [6, 8, 10, 12], rights: [6, 8, 10, 12], top: 10, crown: [10, 10] };
+  const build = (extra: { leftTilt?: number; rightTilt?: number }) =>
+    buildWingBabies(DEFAULT_KNIFE.nodes, DEFAULT_KNIFE.regions, 1, { ...spec, ...extra });
+  const baby = (babies: ReturnType<typeof build>, p: string) => babies.find(b => b.position == p)!;
+  const side = (b: { corners: { x: number; y: number }[] }, from: number, to: number) =>
+    Math.atan2(b.corners[to].y - b.corners[from].y, b.corners[to].x - b.corners[from].x) * 180 / Math.PI;
+  const turned = (a: number, b: number) => ((a - b + 540) % 360) - 180;
+
+  it('changes nothing at 0', () => {
+    expect(JSON.stringify(build({ leftTilt: 0, rightTilt: 0 }))).toBe(JSON.stringify(build({})));
+  });
+
+  // how far a baby's side (0: the side from its first base point, 1: from its second) turned
+  const moved = (before: ReturnType<typeof build>, after: ReturnType<typeof build>, p: string, which: 0 | 1) => {
+    const [from, to] = which ? [3, 2] : [0, 1];
+    return turned(side(baby(after, p), from, to), side(baby(before, p), from, to));
+  };
+
+  it('bends the Lefts between L1 and the Top, so they still reach the Top', () => {
+    const before = build({}), after = build({ leftTilt: 15 });
+    for (const p of ['L1', 'TOP', 'C1', 'R1', 'R4']) {
+      expect(baby(after, p)).toEqual(baby(before, p));
+    }
+    expect(moved(before, after, 'L2', 0)).toBeCloseTo(0, 6);    // beside L1
+    expect(moved(before, after, 'L4', 1)).toBeCloseTo(0, 6);    // beside the Top
+    expect(moved(before, after, 'L2', 1)).toBeCloseTo(15 * Math.sin(Math.PI / 3), 6);
+    expect(moved(before, after, 'L3', 1)).toBeCloseTo(15 * Math.sin(Math.PI / 3), 6);
+  });
+
+  it('bends the Rights between the Crown and the Top', () => {
+    const before = build({}), after = build({ rightTilt: -20 });
+    for (const p of ['L1', 'L4', 'TOP', 'C1', 'C2']) {
+      expect(baby(after, p)).toEqual(baby(before, p));
+    }
+    expect(moved(before, after, 'R1', 0)).toBeCloseTo(0, 6);    // beside the Crown
+    expect(moved(before, after, 'R4', 1)).toBeCloseTo(0, 6);    // beside the Top
+    expect(moved(before, after, 'R2', 1)).toBeCloseTo(-20, 6);  // the middle of the fan turns the most
+  });
+});

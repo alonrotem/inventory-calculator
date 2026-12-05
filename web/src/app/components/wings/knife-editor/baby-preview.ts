@@ -27,6 +27,8 @@ export interface WingBabiesSpec {
   topTilt?: number;      // degrees the Top leans to the right (negative: left); default 0
   topOpening?: number;   // degrees each side of the Top opens outwards, so it widens towards its end; default 0
   crownTilt?: number;    // degrees the right edge of the Crown is taken up (negative: down), up to 20; default 0
+  leftTilt?: number;     // degrees the Lefts between L1 and the Top bend to the right (negative: left), both ends kept put; default 0
+  rightTilt?: number;    // the same for the Rights, between the Crown and the Top; default 0
   horizontalLeft?: Vec;  // which way is horizontal, to the left, in the coordinates of the nodes; default (-1, 0)
 }
 
@@ -67,6 +69,17 @@ function lerpAngle(a: number, b: number, t: number): number {
 function fan(from: Vec, to: Vec, count: number): Vec[] {
   const a0 = angleOf(from), a1 = angleOf(to);
   return Array.from({ length: count + 1 }, (_, i) => direction(lerpAngle(a0, a1, i / count)));
+}
+
+/**
+ * Bends a fan: the directions between `first` and `last` turn by up to `degrees` (most in the middle), while those two
+ * stay, so the babies keep reaching both ends. Limited so that neighbouring directions of a narrow fan never cross.
+ */
+function bend(dirs: Vec[], first: number, last: number, degrees: number): Vec[] {
+  const between = angleOf(dirs[last]) - angleOf(dirs[first]);
+  const limit = Math.abs(Math.atan2(Math.sin(between), Math.cos(between))) * 180 / Math.PI / Math.PI;
+  const most = Math.max(-limit, Math.min(limit, degrees));
+  return dirs.map((d, i) => most && i > first && i < last ? turn(d, most * Math.sin(Math.PI * (i - first) / (last - first))) : d);
 }
 
 function graded(range: number[], i: number, count: number): number {
@@ -202,7 +215,8 @@ export function buildWingBabies(nodes: KnifeNode[], regions: KnifeRegions, units
   const step = leftCount ? findStep(nodes, l1, leftsLine, spec.horizontalLeft ?? { x: -1, y: 0 }) : null;
   if (step) {
     // L1..Ln share one fan from the ledge to the Top
-    const leftDirs = fan(step.ledgeDir, topDirNextToLefts, leftSlots);
+    // the tilt bends the fan between L1's outer side and the Top
+    const leftDirs = bend(fan(step.ledgeDir, topDirNextToLefts, leftSlots), 1, leftSlots, spec.leftTilt ?? 0);
     addBaby('L1', 'L1', spec.lefts[0], step.corner, step.riserTop, leftDirs[0], leftDirs[1]);
     const leftPts = divideRegion(nodes, lefts, leftSlots - 1, step.riserTop);
     for (let i = 0; i < Math.min(leftCount - 1, leftPts.length - 1); i++) {
@@ -217,7 +231,8 @@ export function buildWingBabies(nodes: KnifeNode[], regions: KnifeRegions, units
   const crownDir = turn(crownPts[1].normal, -(spec.crownTilt ?? 0));
   if (rightCount) {
     const rightSlots = Math.max(rightCount, MIN_SIDE_SLOTS);
-    const rightDirs = fan(crownDir, topDirNextToRights, rightSlots);
+    // the same on this side, between the Crown and the Top
+    const rightDirs = bend(fan(crownDir, topDirNextToRights, rightSlots), 0, rightSlots, spec.rightTilt ?? 0);
     const rightPts = divideRegion(nodes, rights, rightSlots, crownPts[1].p);
     for (let i = 0; i < Math.min(rightCount, rightPts.length - 1); i++) {
       addBaby('R' + (i + 1), 'R' + (i + 1), spec.rights[i], rightPts[i].p, rightPts[i + 1].p, rightDirs[i], rightDirs[i + 1]);

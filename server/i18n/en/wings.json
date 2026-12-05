@@ -78,6 +78,8 @@
     "top_opening": "Top opening",
     "top_reset": "Reset to 0",
     "crown_tilt": "Crown tilt",
+    "left_tilt": "Left side tilt",
+    "right_tilt": "Right side tilt",
     "print_caption": "Wing: {{name}} | Knife: {{knife}} | Knife width: {{width}} cm",
     "undo": "Undo",
     "redo": "$t(common:shared.redo)",

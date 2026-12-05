@@ -405,6 +405,9 @@ CALL add_column_if_not_exists('wings', 'top_tilt', 'float not null default 0');
 CALL add_column_if_not_exists('wings', 'top_opening', 'float not null default 0');
 # The tilt of the crown: how many degrees its right edge is taken up (negative: down), up to 20; 0 (the default, so existing wings stay as they were) is straight
 CALL add_column_if_not_exists('wings', 'crown_tilt', 'float not null default 0');
+# The tilt of the babies on each side of the top (degrees, up to 20); 0 (the default) leaves existing wings as they were
+CALL add_column_if_not_exists('wings', 'left_tilt', 'float not null default 0');
+CALL add_column_if_not_exists('wings', 'right_tilt', 'float not null default 0');
 
 CALL add_column_if_not_exists('customers', 'disabled_customer_message', 'VARCHAR(1000) NULL');
 

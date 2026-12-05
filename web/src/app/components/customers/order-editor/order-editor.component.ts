@@ -55,6 +55,8 @@ export class OrderEditorComponent implements OnInit {
     /*-*/ top_tilt: 0,
     /*-*/ top_opening: 0,
     /*-*/ crown_tilt: 0,
+    /*-*/ left_tilt: 0,
+    /*-*/ right_tilt: 0,
     /*-*/ white_hair_notes: '',
     /*-*/ white_hair: false,
     /*✓*/ h_material_l: '',

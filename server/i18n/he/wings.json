@@ -81,6 +81,8 @@
     "top_opening": "פתיחת העליון",
     "top_reset": "איפוס ל-0",
     "crown_tilt": "הטיית הכתר",
+    "left_tilt": "הטיית צד שמאל",
+    "right_tilt": "הטיית צד ימין",
     "print_caption": "כנף: {{name}} | סכין: {{knife}} | רוחב הסכין: {{width}} ס\"מ",
     "undo": "ביטול",
     "redo": "$t(common:shared.redo)",
