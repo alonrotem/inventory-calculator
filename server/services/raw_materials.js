@@ -233,7 +233,7 @@ async function getColors() {
 }
 
 async function getQuantityUnitTypes() {
-  const result = await helper.getEnumValues('raw_materials', 'quantity_units');
+  const result = await helper.getEnumValues('raw_material_purchases', 'quantity_units');
   const data = helper.emptyOrRows(result).map(rec => rec.enum_values);
   return (data);
 }
