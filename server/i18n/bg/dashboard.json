@@ -9,7 +9,7 @@
     "raw_material": "Суровина:",
     "records": "Записи за суровини: {{count, number}}",
     "total_kg": "Общо {{total, number(maximumFractionDigits: 0)}} кг (остават {{remaining, number(maximumFractionDigits: 0)}})",
-    "total_units": "Общо {{total, number(maximumFractionDigits: 0)}} бр. (остават {{remaining, number(maximumFractionDigits: 0)}})",
+    "total_units": "Общо {{total, number(maximumFractionDigits: 0)}} опашки (остават {{remaining, number(maximumFractionDigits: 0)}})",
     "templates": "Шаблони",
     "wings": "Крила: {{count, number}}",
     "sales": "Текущи продажби",

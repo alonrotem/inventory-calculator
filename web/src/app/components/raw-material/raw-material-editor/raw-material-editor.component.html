@@ -411,17 +411,17 @@
         <div class="col col-12 col-md-4  mt-3 mt-md-0 mb-3 mb-md-0">
             <div class="form-floating" *ngIf="rawMaterialItem.quantity_units=='kg'">
                 <input type="text" appNumericInput inputmode="decimal" id="units_per_kg" class="form-control" placeholder="0" [(ngModel)]="rawMaterialItem.units_per_kg" name="units_per_kg">
-                <label for="units_per_kg">Units per kg</label>
+                <label for="units_per_kg">Tails per kg</label>
             </div>
             <div *ngIf="rawMaterialItem.quantity_units=='units'" style="padding: 6px; border: var(--bs-border-width) solid var(--bs-border-color); border-radius: var(--bs-border-radius);">
-                <div *ngIf="!lock_quantity_control">Material is measured in units.<br/>For setting units per kg, select kg.</div>
-                <div *ngIf="lock_quantity_control">Kg/units selection is locked.<br/>Material is used in customer banks.</div>
+                <div *ngIf="!lock_quantity_control">Material is measured in tails.<br/>For setting tails per kg, select kg.</div>
+                <div *ngIf="lock_quantity_control">Kg/tails selection is locked.<br/>Material is used in customer banks.</div>
             </div>
         </div>
     </div>
 
     <div *ngIf="rawMaterialItem.quantity_units=='kg' && rawMaterialItem.units_per_kg > 0" class="text-info" style="padding-inline-start: calc(var(--bs-gutter-x) * 0.5);">
-        Approx. {{ (rawMaterialItem.purchase_quantity * rawMaterialItem.units_per_kg) | number: '1.0-0' }} units in {{ rawMaterialItem.purchase_quantity  | number: '1.2-2' }} kg.
+        Approx. {{ (rawMaterialItem.purchase_quantity * rawMaterialItem.units_per_kg) | number: '1.0-0' }} tails in {{ rawMaterialItem.purchase_quantity  | number: '1.2-2' }} kg.
     </div>
 
 

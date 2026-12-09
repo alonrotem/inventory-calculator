@@ -16,7 +16,6 @@
     "no_save_babies": "You are not permitted to change the babies of this customer",
     "babies_invalid_request": "The babies cannot be saved: the request is not valid",
     "babies_in_orders": "Babies that are in orders cannot be deleted",
-    "babies_exceed_allocation": "The babies are more than the quantity of allocation #{{allocation}}",
     "babies_saved": "The babies were saved",
     "allocation_below_cut": "Allocation #{{allocation}} cannot be smaller than what was already cut from it",
     "user_not_found": "$t(common:shared.user_with_id_not_found)",

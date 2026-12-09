@@ -49,15 +49,11 @@
     "invalid": "Моля, изберете дължината"
   },
   "baby_editor": {
-    "available": "Налични бройки: {{count, number}}",
     "edit_quantities": "Редактиране на количествата",
     "top_up": "$t(common:shared.top_up)",
     "quantity": "$t(common:shared.quantity)",
-    "maximum": "Максимум: {{count, number}}",
-    "not_enough": "Няма достатъчно налични бройки. Максимум {{available, number}} + {{before, number}} = {{max, number}}",
     "hit_enter": "(Натиснете Enter, за да изпратите и преминете към следващото)",
-    "hit_ctrl_enter": "(Натиснете Ctrl+Enter, за да запазите и затворите)",
-    "none_available": "В това разпределение няма налични бройки за добавяне на още бейбиз"
+    "hit_ctrl_enter": "(Натиснете Ctrl+Enter, за да запазите и затворите)"
   },
   "editor": {
     "title_create": "Създаване на крило",

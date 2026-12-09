@@ -8,6 +8,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ConfirmationDialogComponent } from '../../common/confirmation-dialog/confirmation-dialog.component';
 import { BankAllocationDialogComponent } from '../bank-allocation-dialog/bank-allocation-dialog.component';
 import { BabyEditorDialogComponent } from '../../babies/baby-editor-dialog/baby-editor-dialog.component';
+import { RemainingTailsDialogComponent } from '../remaining-tails-dialog/remaining-tails-dialog.component';
 import { SortPipe } from '../../../utils/pipes/sort-pipe';
 import { RawMaterialHistoryDialogComponent } from '../../raw-material/raw-material-history-dialog/raw-material-history-dialog.component';
 import { WingsService } from '../../../services/wings.service';
@@ -32,7 +33,7 @@ import { TranslationService } from '../../../i18n/translation.service';
   standalone: true,
   imports: [TranslatePipe, TranslateEnumPipe, RouterModule, NgFor, FilterPipe, NgIf, FaIconComponent, NgClass,
     DecimalPipe, ConfirmationDialogComponent, BankAllocationDialogComponent,
-    BabyEditorDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
+    BabyEditorDialogComponent, RemainingTailsDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
     SumPipe, OrderAdvisorComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
   templateUrl: './customer-banks-table.component.html',
   styleUrl: './customer-banks-table.component.scss'
@@ -127,6 +128,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   //@ViewChild('save_before_select') save_before_select!: ConfirmationDialogComponent;
   @ViewChild('allocation_dialog') allocation_dialog!: BankAllocationDialogComponent;
   @ViewChild('babies_picker') babies_picker!: BabyEditorDialogComponent;
+  @ViewChild('remaining_dialog') remaining_dialog!: RemainingTailsDialogComponent;
   @ViewChild('history_dialog') history_dialog! : RawMaterialHistoryDialogComponent;
   @ViewChild('allocation_picker') allocation_picker! : AllocationPickerComponent;
   @ViewChildren('order_advisor') order_advisors!: QueryList<OrderAdvisorComponent>;
@@ -211,11 +213,21 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
             });
           }
         });
-        const edited_allocation = this.banks_baby_allocations.find(a => a.id == this.pendingBabyAppendAllocation);
-        if(edited_allocation) {
-          this.recalculate_remaining_quantity_allocation(edited_allocation);
-        }
         this.babies_updated.emit(this.babies);
+        this.unsaved_changes = true;
+
+        // the babies do not change the remaining tails of the allocation: the user says how many are left (after this dialog is gone)
+        const edited_allocation = this.banks_baby_allocations.find(a => a.id == this.pendingBabyAppendAllocation);
+        if(edited_allocation && !this.customer.is_demo_customer) {
+          setTimeout(() => this.remaining_dialog.open(edited_allocation.id, edited_allocation.remaining_quantity, edited_allocation.quantity), 0);
+        }
+      }
+    });
+    // the only place where the remaining tails of a babies allocation are set
+    this.remaining_dialog.dialogWrapper.confirm.subscribe(() => {
+      const allocation = this.banks_baby_allocations.find(a => a.id == this.remaining_dialog.allocation_id);
+      if(allocation && this.remaining_dialog.remaining !== null) {
+        allocation.remaining_quantity = this.remaining_dialog.remaining;
         this.unsaved_changes = true;
       }
     });
@@ -243,9 +255,6 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
           target_baby => 
             target_baby.allocation_id == target_allocation_id && 
             target_baby.length == soure_baby.length);
-        if(target_allocation) {
-          target_allocation.quantity += soure_baby.quantity;
-        }
         if(destination_baby_with_same_length) {
           destination_baby_with_same_length.quantity += soure_baby.quantity;
           babies_to_delete.push(soure_baby.id);
@@ -286,20 +295,21 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   }
 
   /**
-   * What was cut from an allocation, a unit for each: all its babies (the ones in orders too), or its tails (in stock and in orders).
-   * It is the minimum that the allocation can be reduced to (the red part of the bar).
+   * What was used of an allocation, a tail for each: what is not left in it (babies allocation: the user says how many are left),
+   * or its tails (in stock and in orders). It is the minimum that the allocation can be reduced to (the red part of the bar).
    */
   allocation_cut(allocation: Customer_Bank_Baby_Allocation): number {
     if(allocation.allocation_type == Bank_Allocation_Type.tails) {
       return (Number(allocation.tails_quantity) || 0) + (Number(allocation.tails_in_orders) || 0);
     }
-    return this.babies
-      .filter(baby => baby.allocation_id == allocation.id)
-      .reduce((total, baby) => total + (Number(baby.quantity) || 0) + (Number(baby.quantity_in_pending_orders) || 0), 0);
+    return Math.max(0, (Number(allocation.quantity) || 0) - (Number(allocation.remaining_quantity) || 0));
   }
 
+  /** Only for the tails allocations: what is left is what was not cut. The remaining tails of a babies allocation are never calculated: the babies do not change them. */
   recalculate_remaining_quantity_allocation(allocation: Customer_Bank_Baby_Allocation){
-    allocation.remaining_quantity = allocation.quantity - this.allocation_cut(allocation);
+    if(allocation.allocation_type == Bank_Allocation_Type.tails) {
+      allocation.remaining_quantity = allocation.quantity - this.allocation_cut(allocation);
+    }
   }
 
   save_customer(){
@@ -420,7 +430,7 @@ recalculateBank(){
     this.pendingAllocationIdAction = allocation_id;
     // an existing allocation opens with its own type (and keeps it when something was cut from it), a new one with the list's type, if any
     this.allocation_dialog.allocation_type = allocation ? allocation.allocation_type : Bank_Allocation_Type.babies;
-    this.allocation_dialog.LockAllocationType = !!allocation && this.allocation_dialog.MinQuantity > 0;
+    this.allocation_dialog.LockAllocationType = !!allocation && (this.allocation_dialog.MinQuantity > 0 || this.babies.some(b => b.allocation_id == allocation.id));
     if(this.banks_baby_allocation_type_filter){
       this.allocation_dialog.allocation_type = this.banks_baby_allocation_type_filter; //Object.keys(Bank_Allocation_Type)[Object.values(Bank_Allocation_Type).indexOf(this.banks_baby_allocation_type_filter)]
 
@@ -435,9 +445,18 @@ recalculateBank(){
     // (the material history of the change is recorded by the server, when the customer is saved)
     let allocation = this.banks_baby_allocations.find(a => a.id == this.pendingAllocationIdAction);
     if(allocation){
+      const previous_quantity = allocation.quantity;
+      const type_changed = allocation.allocation_type != allocationType;
       allocation.quantity = currentQuantity;
       allocation.allocation_type = allocationType;
-      this.recalculate_remaining_quantity_allocation(allocation);
+      if(allocationType == Bank_Allocation_Type.tails) {
+        this.recalculate_remaining_quantity_allocation(allocation);
+      }
+      else {
+        // what is left follows the change of the quantity (never below 0, never above the quantity)
+        allocation.remaining_quantity = type_changed ? currentQuantity :
+          Math.min(currentQuantity, Math.max(0, allocation.remaining_quantity + (currentQuantity - previous_quantity)));
+      }
     }
     else {
       this.banks_baby_allocations.push({
@@ -529,9 +548,6 @@ recalculateBank(){
     //}
 
     //(bank_allocation.quantity - ((babies | filter: "allocation_id" : bank_allocation.id) | sum: 'quantity')) |
-    const babies_allocation = this.banks_baby_allocations.find(al => al.id == bank_allocation_id);
-    this.babies_picker.units_available = babies_allocation ? (babies_allocation.quantity - this.allocation_cut(babies_allocation)) : 0;
-
     this.babies_picker.babies_data = babiesToEdit;
     this.babies_picker.highlighted_baby_length = baby_length;
     this.babies_picker.highlighted_baby_quantity = (curr_baby)? curr_baby.quantity : 0;

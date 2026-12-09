@@ -828,6 +828,12 @@ async function save_customer_bank (customer, bank_id, active_connection, user_id
       };
       const allocation_before = await transaction_history.snapshot_allocation(active_connection, allocation.id);
 
+      // the remaining tails of a babies allocation are what the user says (the babies do not change them): a whole number, up to the quantity
+      if(allocation.allocation_type != 'tails'){
+        const quantity = Number(allocation.quantity) || 0;
+        allocation.remaining_quantity = Math.max(0, Math.min(quantity, Math.round(Number(allocation.remaining_quantity) || 0)));
+      }
+
       // the tails of a tails allocation are set only by who manages babies: for others they stay as they are (none, in a new allocation)
       if(!can_manage_tails && allocation.allocation_type == 'tails'){
         const stored = (allocation.id > 0)
@@ -1597,14 +1603,16 @@ async function save_babies(customer, currentUserId){
       }
     }
 
-    // the remaining quantity of every babies allocation: what is left after all its babies, in stock and in orders
+    // the remaining tails of a babies allocation: the babies do not change them, the user says how many are left (when it is sent)
     for(const allocation of allocations){
-      const cut_rec = helper.emptyOrSingle(await db.transaction_query(
-        `select coalesce(sum(quantity + quantity_in_pending_orders), 0) cut from allocation_babies where allocation_id=(?)`,
-        [allocation.id], active_connection));
-      const remaining = Number(allocation.quantity) - Number(cut_rec?.cut ?? 0);
-      if(remaining < 0){
-        throw i18n.translatable_error(400, 'server:customers.babies_exceed_allocation', { allocation: allocation.id });
+      const sent = (Array.isArray(customer.banks_baby_allocations) ? customer.banks_baby_allocations : [])
+        .find(a => Number(a.id) == Number(allocation.id));
+      if(!sent || sent.remaining_quantity === undefined || sent.remaining_quantity === null){
+        continue;     // not sent: stays as it is
+      }
+      const remaining = Number(sent.remaining_quantity);
+      if(!Number.isInteger(remaining) || remaining < 0 || remaining > Number(allocation.quantity)){
+        throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
       }
       await db.transaction_query(
         `update customer_banks_allocations set remaining_quantity=(?) where id=(?)`,

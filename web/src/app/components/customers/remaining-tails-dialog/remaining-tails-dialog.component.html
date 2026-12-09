@@ -1,0 +1,20 @@
+<app-modal-dialog #remaining_tails_dialog [preventDismiss]="true">
+    <div modalContent>
+        <div class="mb-3">{{ (allocation_id > 0 ? 'customers:bank.dialogs.remaining_question' : 'customers:bank.dialogs.remaining_question_unsaved') | t: { id: allocation_id } }}</div>
+        <div class="form-floating">
+            <input
+                #remainingInput
+                type="text"
+                [appNumericInput]="numeric_options"
+                inputmode="numeric"
+                class="form-control"
+                placeholder="0"
+                [(ngModel)]="remaining"
+                name="remaining_tails"
+                required="true"
+                (focus)="$any($event.target).select()">
+            <label for="remaining_tails">{{ 'customers:bank.dialogs.remaining_label' | t }}</label>
+        </div>
+        <div class="text-danger mt-2" *ngIf="attemptedClose && !is_valid">{{ 'customers:bank.dialogs.remaining_invalid' | t: { max: max } }}</div>
+    </div>
+</app-modal-dialog>

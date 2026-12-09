@@ -9,7 +9,7 @@
     "raw_material": "רוי־מאַטעריאַל:",
     "records": "רעקאָרדס פֿון רויע מאַטעריאַלן: {{count, number}}",
     "total_kg": "סך הכל {{total, number(maximumFractionDigits: 0)}} קג ({{remaining, number(maximumFractionDigits: 0)}} איבערגעבליבן)",
-    "total_units": "סך הכל {{total, number(maximumFractionDigits: 0)}} יוניטס ({{remaining, number(maximumFractionDigits: 0)}} איבערגעבליבן)",
+    "total_units": "סך הכל {{total, number(maximumFractionDigits: 0)}} שוואַנצן ({{remaining, number(maximumFractionDigits: 0)}} איבערגעבליבן)",
     "templates": "מוסטערן",
     "wings": "פֿליגל: {{count, number}}",
     "sales": "איצטיקע פֿאַרקויף",

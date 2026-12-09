@@ -75,7 +75,7 @@
     "enter_positive": "נא להזין כמות גדולה מ־0",
     "raw_material": "חומר גלם.",
     "kg_quantity": "כמות בק״ג",
-    "kg_used": "ק״ג חומר בשימוש הבנק הזה ({{units_per_kg, number}} יחידות לק״ג)",
+    "kg_used": "ק״ג חומר בשימוש הבנק הזה ({{units_per_kg, number}} זנבות לק״ג)",
     "will_be": "הכמות תעלה ל־{{quantity}} (לא מוקצה: {{unallocated, number}})"
   },
   "editor": {

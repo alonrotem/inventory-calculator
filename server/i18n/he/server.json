@@ -16,7 +16,6 @@
     "no_save_babies": "אין לך הרשאה לשנות את הבייביז של הלקוח הזה",
     "babies_invalid_request": "לא ניתן לשמור את הבייביז: הבקשה אינה תקינה",
     "babies_in_orders": "לא ניתן למחוק בייביז שנמצאים בהזמנות",
-    "babies_exceed_allocation": "הבייביז עולים על הכמות של הקצאה #{{allocation}}",
     "babies_saved": "הבייביז נשמרו",
     "allocation_below_cut": "הקצאה #{{allocation}} לא יכולה להיות קטנה ממה שכבר נחתך ממנה",
     "user_not_found": "$t(common:shared.user_with_id_not_found)",

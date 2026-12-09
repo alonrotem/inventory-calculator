@@ -79,11 +79,11 @@
   },
   "quantity": {
     "kg": "{{value, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}} ק״ג",
-    "units": "{{value, number(maximumFractionDigits: 0)}} יחידות"
+    "units": "{{value, number(maximumFractionDigits: 0)}} זנבות"
   },
   "quantity_units": {
     "kg": "ק״ג",
-    "units": "יחידות"
+    "units": "זנבות"
   },
   "colors": {
     "dark_brown": "חום כהה",

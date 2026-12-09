@@ -78,11 +78,11 @@
   },
   "quantity": {
     "kg": "{{value, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}} kg",
-    "units": "{{value, number(maximumFractionDigits: 0)}} units"
+    "units": "{{value, number(maximumFractionDigits: 0)}} tails"
   },
   "quantity_units": {
     "kg": "kg",
-    "units": "units"
+    "units": "tails"
   },
   "colors": {
     "dark_brown": "Dark Brown",

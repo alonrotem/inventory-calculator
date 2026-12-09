@@ -74,7 +74,7 @@
     "enter_positive": "Please enter a quantity greater than 0",
     "raw_material": "raw material.",
     "kg_quantity": "kg quantity",
-    "kg_used": "kg of material used by this bank ({{units_per_kg, number}} units/kg)",
+    "kg_used": "kg of material used by this bank ({{units_per_kg, number}} tails/kg)",
     "will_be": "Quantity will be topped up to {{quantity}} (Unallocated: {{unallocated, number}})"
   },
   "editor": {

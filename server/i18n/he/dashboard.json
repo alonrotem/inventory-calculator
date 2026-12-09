@@ -9,7 +9,7 @@
     "raw_material": "חומר גלם:",
     "records": "רשומות של חומרי גלם: {{count, number}}",
     "total_kg": "סה״כ {{total, number(maximumFractionDigits: 0)}} ק״ג (נותרו {{remaining, number(maximumFractionDigits: 0)}})",
-    "total_units": "סה״כ {{total, number(maximumFractionDigits: 0)}} יחידות (נותרו {{remaining, number(maximumFractionDigits: 0)}})",
+    "total_units": "סה״כ {{total, number(maximumFractionDigits: 0)}} זנבות (נותרו {{remaining, number(maximumFractionDigits: 0)}})",
     "templates": "תבניות",
     "wings": "כנפיים: {{count, number}}",
     "sales": "מכירות נוכחיות",

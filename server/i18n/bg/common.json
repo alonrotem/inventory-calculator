@@ -78,11 +78,11 @@
   },
   "quantity": {
     "kg": "{{value, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}} кг",
-    "units": "{{value, number(maximumFractionDigits: 0)}} бр."
+    "units": "{{value, number(maximumFractionDigits: 0)}} опашки"
   },
   "quantity_units": {
     "kg": "кг",
-    "units": "бр."
+    "units": "опашки"
   },
   "colors": {
     "dark_brown": "Тъмнокафяв",

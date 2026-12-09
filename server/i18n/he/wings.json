@@ -52,15 +52,11 @@
     "invalid": "נא לבחור אורך"
   },
   "baby_editor": {
-    "available": "יחידות זמינות: {{count, number}}",
     "edit_quantities": "עריכת כמויות",
     "top_up": "$t(common:shared.top_up)",
     "quantity": "$t(common:shared.quantity)",
-    "maximum": "מקסימום: {{count, number}}",
-    "not_enough": "אין מספיק יחידות זמינות. מקסימום של {{available, number}} + {{before, number}} = {{max, number}}",
     "hit_enter": "(לחצו Enter כדי לשלוח ולעבור לבא)",
-    "hit_ctrl_enter": "(לחצו Ctrl+Enter כדי לשמור ולסגור)",
-    "none_available": "אין יחידות זמינות בהקצאה הזאת כדי להוסיף עוד בייביז"
+    "hit_ctrl_enter": "(לחצו Ctrl+Enter כדי לשמור ולסגור)"
   },
   "editor": {
     "title_create": "יצירת כנף",

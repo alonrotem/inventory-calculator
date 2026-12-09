@@ -78,11 +78,11 @@
   },
   "quantity": {
     "kg": "{{value, number(minimumFractionDigits: 2; maximumFractionDigits: 2)}} קג",
-    "units": "{{value, number(maximumFractionDigits: 0)}} יוניטס"
+    "units": "{{value, number(maximumFractionDigits: 0)}} שוואַנצן"
   },
   "quantity_units": {
     "kg": "קג",
-    "units": "יוניטס"
+    "units": "שוואַנצן"
   },
   "colors": {
     "dark_brown": "טונקל ברוין",

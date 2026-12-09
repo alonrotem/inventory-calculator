@@ -9,7 +9,7 @@
     "raw_material": "Raw material:",
     "records": "Raw material records: {{count, number}}",
     "total_kg": "Total {{total, number(maximumFractionDigits: 0)}} kg ({{remaining, number(maximumFractionDigits: 0)}} remaining)",
-    "total_units": "Total {{total, number(maximumFractionDigits: 0)}} units ({{remaining, number(maximumFractionDigits: 0)}} remaining)",
+    "total_units": "Total {{total, number(maximumFractionDigits: 0)}} tails ({{remaining, number(maximumFractionDigits: 0)}} remaining)",
     "templates": "Templates",
     "wings": "Wings: {{count, number}}",
     "sales": "Current sales",

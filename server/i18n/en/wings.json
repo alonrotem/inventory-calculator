@@ -49,15 +49,11 @@
     "invalid": "Please select the length"
   },
   "baby_editor": {
-    "available": "Available units: {{count, number}}",
     "edit_quantities": "Edit quantities",
     "top_up": "$t(common:shared.top_up)",
     "quantity": "$t(common:shared.quantity)",
-    "maximum": "Maximum: {{count, number}}",
-    "not_enough": "Not enough available units. Maximum of {{available, number}} + {{before, number}} = {{max, number}}",
     "hit_enter": "(Hit Enter to send and move next)",
-    "hit_ctrl_enter": "(Hit Ctrl+Enter to save and close)",
-    "none_available": "No units available in this allocation to add more babies"
+    "hit_ctrl_enter": "(Hit Ctrl+Enter to save and close)"
   },
   "editor": {
     "title_create": "Create wing",

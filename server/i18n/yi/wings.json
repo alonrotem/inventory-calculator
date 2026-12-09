@@ -49,15 +49,11 @@
     "invalid": "ביטע קלײַבט אויס די לענג"
   },
   "baby_editor": {
-    "available": "פֿאַראַנענע יוניטס: {{count, number}}",
     "edit_quantities": "רעדאַקטירט קוואַנטיטעטן",
     "top_up": "$t(common:shared.top_up)",
     "quantity": "$t(common:shared.quantity)",
-    "maximum": "מאַקסימום: {{count, number}}",
-    "not_enough": "נישט גענוג פֿאַראַנענע יוניטס. מאַקסימום פֿון {{available, number}} + {{before, number}} = {{max, number}}",
     "hit_enter": "(דריקט Enter כּדי צו שיקן און גיין צום קומענדיקן)",
-    "hit_ctrl_enter": "(דריקט Ctrl+Enter כּדי צו היטן און פֿאַרמאַכן)",
-    "none_available": "קיין יוניטס זענען נישט פֿאַראַן אין דער צוטיילונג צו לייגן נאָך בייביז"
+    "hit_ctrl_enter": "(דריקט Ctrl+Enter כּדי צו היטן און פֿאַרמאַכן)"
   },
   "editor": {
     "title_create": "שאַפֿט אַ פֿליגל",
