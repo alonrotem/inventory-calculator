@@ -41,6 +41,7 @@
     "declined": "Declined"
   },
   "hints": {
+    "request_customer_info": "Request the user to provide customer details on login",
     "careful": "Careful!",
     "admin_unlimited": "An administrator has unlimited access!",
     "employee": "Employees have access to orders and specifically approved system areas.",

@@ -10,13 +10,14 @@ import { ModalDialogComponent } from "./components/common/modal-dialog/modal-dia
 import { ConfirmationDialogComponent } from "./components/common/confirmation-dialog/confirmation-dialog.component";
 import { routes } from './app.routes';
 import { UsersService } from './services/users.service';
+import { CustomerInfoDialogComponent } from './components/customers/customer-info-dialog/customer-info-dialog.component';
 import { authGuard } from './guards/auth.guard';
 import { catchError, distinctUntilChanged, EMPTY, exhaustMap, filter, firstValueFrom, map, of, switchMap, timer } from 'rxjs';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavbarComponent, FontAwesomeModule, FooterComponent, ToastComponent, ModalDialogComponent ],
+  imports: [RouterOutlet, NavbarComponent, FontAwesomeModule, FooterComponent, ToastComponent, ModalDialogComponent, CustomerInfoDialogComponent ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   providers: []

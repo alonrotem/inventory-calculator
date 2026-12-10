@@ -58,6 +58,33 @@ router.get('/single/:id',
     }
   });
 
+  // the customer whose details the logged in user is asked to fill in (null: none)
+  router.get('/pending_info', auth_request(), async function(req, res, next) {
+    try {
+      logger.info(`get /customers/pending_info`);
+      res.json(await customers.get_pending_info(req["auth_token"].id));
+    } catch (err) {
+      logger.error(`Error getting the pending customer details: ${err.message}`);
+      next(err);
+    }
+  });
+
+  // the user sends those details; the checks are in save_pending_info, the user's permissions do not cover this
+  router.put('/pending_info/:id', auth_request(), async function(req, res, next) {
+    try {
+      logger.info(`put /customers/pending_info/${req.params.id}`);
+      res.json(await customers.save_pending_info(req.params.id, req.body, req["auth_token"].id));
+    } catch (err) {
+      logger.error(`Error saving the pending customer details: ${err.message}`);
+      if(err.status){
+        res.status(err.status).json(i18n.error_body(req, err));
+      }
+      else {
+        next(err);
+      }
+    }
+  });
+
   //get demo customer by user id
   router.get('/demo/:user_id', auth_request(), async function(req, res, next) {
     try {

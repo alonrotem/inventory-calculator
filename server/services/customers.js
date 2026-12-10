@@ -23,7 +23,7 @@ async function getSingle(id, currentUserId, active_connection = null){
     `select 
       c.id, c.name, c.business_name, c.email, c.phone, c.tax_id, c.notes, c.customer_code, c.order_seq_number,
         c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
-        c.default_mayler_width, default_num_of_wings_per_hat, is_disabled, c.disabled_customer_message
+        c.default_mayler_width, default_num_of_wings_per_hat, is_disabled, c.disabled_customer_message, c.expecting_customer_info_from_user
         ${advanced_fields}
      from customers c where c.id=(?);`, [id]);
   
@@ -116,6 +116,41 @@ async function hide_customer_fields(customer, userId){
     customer.customer_code = null;
   }
   return customer;
+}
+
+// the details a customer's user can be asked to fill in
+const CUSTOMER_INFO_FIELDS = ['name', 'business_name', 'tax_id', 'email', 'phone'];
+
+// the customer whose details the user is asked to fill in, or null
+async function get_pending_info(userId){
+  const customer = helper.emptyOrSingle(await db.query(
+    `select c.id, c.name, c.business_name, c.tax_id, c.email, c.phone
+      from customers c inner join user_customers uc on uc.customer_id = c.id
+      where uc.user_id=(?) and c.expecting_customer_info_from_user=1 and c.is_disabled=0
+      order by c.id limit 1`, [userId]));
+  return helper.isEmptyObj(customer) ? null : customer;
+}
+
+// Saves the details a customer is expecting. This is the one way a user without U on customer_details changes them:
+// only these fields, only of a customer they are linked to, and only while it is expecting them.
+// Those who may edit the details of the customer anyway (e.g. an admin, from the customer's page) need no link to it.
+async function save_pending_info(customerId, info, userId){
+  const values = CUSTOMER_INFO_FIELDS.map(field => String(info?.[field] ?? '').trim().slice(0, 255));
+  if(!values[0]){   // the name
+    throw i18n.translatable_error(400, 'server:customers.no_save');
+  }
+  const can_edit = await userHasAreaPermission(userId, 'customer_details', 'U') && await canUserAccessThisCustomer(customerId, userId, 'U');
+  const own_customer_only = can_edit ? '' : 'inner join user_customers uc on uc.customer_id = c.id and uc.user_id=(?)';
+  const result = await db.query(
+    `update customers c ${own_customer_only}
+      set ${CUSTOMER_INFO_FIELDS.map(field => `c.${field}=(?)`).join(', ')},
+        c.expecting_customer_info_from_user=0, c.updated_by=(?)
+      where c.id=(?) and c.expecting_customer_info_from_user=1 and c.is_disabled=0`,
+    [...(can_edit ? [] : [userId]), ...values, userId, customerId]);
+  if(!result.affectedRows){
+    throw i18n.translatable_error(403, 'server:customers.no_save');
+  }
+  return { message: i18n.tr('server:customers.saved') };
 }
 
 //get the demo customer for the user (if the user is a demo customer). If there isn't one, it will be created and returned
@@ -497,6 +532,18 @@ async function save(customer, currentUserId, active_connection=null){
     }
   }
 
+  // A new customer can be created expecting its user to fill in its details. For an existing one this ends
+  // when someone who may edit the details changes them (otherwise the column is left as it is).
+  let expecting_info = isNew ? !!customer.expecting_customer_info_from_user : undefined;
+  if(!isNew && await userHasAreaPermission(currentUserId, 'customer_details', 'U')){
+    const stored = helper.emptyOrSingle(await db.transaction_query(
+      `select name, business_name, email, phone, tax_id from customers where id=(?)`, [customer.id], active_connection));
+    const as_text = value => String(value ?? '').trim();
+    if(!helper.isEmptyObj(stored) && CUSTOMER_INFO_FIELDS.some(field => as_text(customer[field]) !== as_text(stored[field]))){
+      expecting_info = false;
+    }
+  }
+
    let columns = [
     "id", "name", "business_name", "email", "phone", "tax_id", 
     "customer_code", "created_at", "updated_at", "created_by", "updated_by", "is_demo_customer"
@@ -507,6 +554,11 @@ async function save(customer, currentUserId, active_connection=null){
     helper.nowDateStr(), customer.created_by, customer.updated_by, customer.is_demo_customer
   ];
   
+  if(expecting_info !== undefined){
+    columns.push("expecting_customer_info_from_user");
+    values.push(expecting_info);
+  }
+
   if(await canUserAccessAdvancedCustomerFeatures(currentUserId, 'U') && (customer.allow_calculation_advisor != null) && (customer.allow_calculation_advisor != undefined)){
     columns.push("allow_calculation_advisor");
     values.push(customer.allow_calculation_advisor);
@@ -1663,6 +1715,8 @@ module.exports = {
     save_babies,
     getSingle,
     getDemoCustomerForUserId,
+    get_pending_info,
+    save_pending_info,
     getMultiple,
     remove,
     clean_up,

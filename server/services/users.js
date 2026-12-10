@@ -930,7 +930,8 @@ async function finalize_accepted_invitation(invitation_info, invitation_code, ac
           banks: [],
           banks_baby_allocations: [],
           babies: [],
-          is_demo_customer: invitation_rec.is_demo_customer          
+          is_demo_customer: invitation_rec.is_demo_customer,
+          expecting_customer_info_from_user: !!(invitation_rec.create_new_customer && !invitation_rec.is_demo_customer && invitation_rec.request_customer_info)
         },
         invitation_rec["inviter_user_id"],
         active_connection
@@ -1702,7 +1703,8 @@ async function approve_account_request(request, auth_token, active_connection=nu
           banks: [],
           banks_baby_allocations: [],
           babies: [],
-          is_demo_customer: request.is_demo_customer
+          is_demo_customer: request.is_demo_customer,
+          expecting_customer_info_from_user: !!(request.create_new_customer && !request.is_demo_customer && request.request_customer_info)
         }, 
         auth_token["id"],
         active_connection);
@@ -1884,9 +1886,9 @@ async function invite_user(inviteDetails, auth_token, active_connection=null){
         (
           firstname, lastname, email, 
           inviter_user_id, account_creation_code, 
-          account_role_id, is_demo_customer, create_new_customer, invite_status,
+          account_role_id, is_demo_customer, create_new_customer, request_customer_info, invite_status,
           sent_date, last_update)
-          values((?), (?), (?), (?), (?), (?), (?), (?), (?), (?), (?));`, //sent
+          values((?), (?), (?), (?), (?), (?), (?), (?), (?), (?), (?), (?));`, //sent
         [
           inviteDetails.firstname,
           inviteDetails.lastname,
@@ -1896,6 +1898,8 @@ async function invite_user(inviteDetails, auth_token, active_connection=null){
           inviteDetails.role.id,
           inviteDetails.is_demo_customer,
           inviteDetails.create_new_customer,
+          // only for a new customer
+          !!(inviteDetails.create_new_customer && !inviteDetails.is_demo_customer && inviteDetails.request_customer_info),
           'sent',
           helper.nowDateStr(),
           helper.nowDateStr()
@@ -2023,7 +2027,7 @@ async function updateInvitation(inviteDetails, active_connection=null){
     await db.transaction_query(
       `update account_invites set 
         firstname=(?), lastname=(?), email=(?), account_role_id=(?), 
-        is_demo_customer=(?), create_new_customer=(?), last_update=(?)
+        is_demo_customer=(?), create_new_customer=(?), request_customer_info=(?), last_update=(?)
         where id=(?)`,
       [
         inviteDetails.firstname,
@@ -2032,6 +2036,7 @@ async function updateInvitation(inviteDetails, active_connection=null){
         inviteDetails.role.id,
         inviteDetails.is_demo_customer,
         inviteDetails.create_new_customer,
+        !!(inviteDetails.create_new_customer && !inviteDetails.is_demo_customer && inviteDetails.request_customer_info),
         helper.nowDateStr(),
         inviteDetails.id
       ],
@@ -2127,7 +2132,7 @@ async function getInvitationDetails(id){
   const invite = helper.emptyOrSingle(
     await db.query(
       `select ai.id, ai.firstname, ai.lastname, ai.email, ai.invite_status, ai.sent_date, ai.last_update, ai.is_demo_customer,
-        ai.create_new_customer, ai.inviter_user_id, u1.firstname inviter_firstname, u1.lastname inviter_lastname, u1.photo_url inviter_photo_url,
+        ai.create_new_customer, ai.request_customer_info, ai.inviter_user_id, u1.firstname inviter_firstname, u1.lastname inviter_lastname, u1.photo_url inviter_photo_url,
         ai.created_account_user_id, u2.firstname user_firstname, u2.lastname user_lastname, u2.photo_url user_photo_url
         from 
           account_invites ai 
@@ -2135,6 +2140,7 @@ async function getInvitationDetails(id){
           left join users u2 on u2.id=ai.created_account_user_id
         where ai.id=(?);`, [ id ]));
   invite.is_demo_customer = helper.var_to_bool(invite.is_demo_customer);
+  invite.request_customer_info = helper.var_to_bool(invite.request_customer_info);
 
   if(!helper.isEmptyObj(invite)){
     const role = helper.emptyOrSingle(await db.query(

@@ -381,6 +381,7 @@ CREATE TABLE  IF NOT EXISTS `customers` (
     `default_num_of_wings_per_hat` INT null,
     `is_disabled`		BOOL not null default false,
     `disabled_customer_message` VARCHAR(1000) NULL,
+    `expecting_customer_info_from_user` BOOL not null default false, #the customer's user is asked for its details at login
     `address`			varchar(255) NULL,
 	`created_at`    	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ,
 	`updated_at`    	DATETIME on UPDATE CURRENT_TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -792,6 +793,7 @@ CREATE TABLE IF NOT EXISTS `account_invites` (
 		) NOT NULL,
 	`is_demo_customer`			BOOL not null default false,
 	`create_new_customer`		BOOL not null default false,
+	`request_customer_info`		BOOL not null default false, #ask the invited user for the new customer's details at login
 	PRIMARY KEY (`id`),
 	`sent_date` 	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`last_update`	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,	

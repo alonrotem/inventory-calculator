@@ -1,0 +1,41 @@
+<app-modal-dialog
+    #customer_info_dialog
+    [preventDismiss]="true"
+    [modalTitle]="(auto_open ? 'customers:info_dialog.title' : 'customers:info_dialog.title_edit') | t"
+    [btnSaveText]="'customers:info_dialog.submit' | t"
+    [btnSaveClass]="'btn-primary' + (saving ? ' disabled' : '')"
+    [btnCancelText]="(auto_open ? 'customers:info_dialog.later' : 'common:actions.cancel') | t">
+    <div modalContent>
+        @if (auto_open) {
+            <div class="mb-3">{{ 'customers:info_dialog.intro' | t }}</div>
+        }
+        <form novalidate #info_form="ngForm">
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="info_name" name="name" placeholder="" maxlength="255" [(ngModel)]="info.name" required #customerName="ngModel">
+                <label for="info_name">{{ 'customers:editor.name' | t }}</label>
+            </div>
+            @if (customerName.invalid && customerName.touched) {
+                <div class="text-danger mb-3">{{ 'customers:editor.name_required' | t }}</div>
+            }
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="info_business_name" name="business_name" placeholder="" maxlength="255" [(ngModel)]="info.business_name">
+                <label for="info_business_name">{{ 'customers:editor.business_name' | t }}</label>
+            </div>
+            <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="info_tax_id" name="tax_id" placeholder="" maxlength="255" [(ngModel)]="info.tax_id">
+                <label for="info_tax_id">{{ 'customers:editor.tax_id' | t }}</label>
+            </div>
+            <div class="form-floating mb-3">
+                <input type="email" class="form-control" id="info_email" name="email" placeholder="" maxlength="255" [(ngModel)]="info.email" email #customerEmail="ngModel">
+                <label for="info_email">{{ 'customers:editor.email' | t }}</label>
+            </div>
+            @if (customerEmail.invalid && customerEmail.touched) {
+                <div class="text-danger mb-3">{{ 'customers:editor.email_invalid' | t }}</div>
+            }
+            <div class="form-floating mb-3">
+                <input type="tel" class="form-control" id="info_phone" name="phone" placeholder="" maxlength="255" [(ngModel)]="info.phone">
+                <label for="info_phone">{{ 'customers:editor.phone' | t }}</label>
+            </div>
+        </form>
+    </div>
+</app-modal-dialog>

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
 import { Observable } from 'rxjs';
-import { Customers, Customer, ListParams  } from '../../types';
+import { Customers, Customer, ListParams, PendingCustomerInfo } from '../../types';
 import { environment } from '../../environments/environment';
 import { UsersService } from './users.service';
 
@@ -20,6 +20,19 @@ export class CustomersService {
 
   getDemoCustomerByUserId = (id: number): Observable<Customer> => {
     return this.apiService.get(`${environment.serverUrl}/customers/demo/${id}`, {
+      responseType: 'json'
+    });
+  };
+
+  /** The customer whose details the logged in user is asked to fill in, or null. */
+  getPendingCustomerInfo = (): Observable<PendingCustomerInfo | null> => {
+    return this.apiService.get(`${environment.serverUrl}/customers/pending_info`, {
+      responseType: 'json'
+    });
+  };
+
+  savePendingCustomerInfo = (info: PendingCustomerInfo): Observable<{ message: string }> => {
+    return this.apiService.put(`${environment.serverUrl}/customers/pending_info/${info.id}`, info, {
       responseType: 'json'
     });
   };

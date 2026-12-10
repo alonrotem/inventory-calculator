@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, inject, OnInit,QueryList,ViewChild, ViewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
-import { Customer, Allocation_Baby, TransactionType, nameIdPair, RawMaterialBasicDetails } from '../../../../types';
+import { Customer, PendingCustomerInfo, Allocation_Baby, TransactionType, nameIdPair, RawMaterialBasicDetails } from '../../../../types';
 import { Router, RouterModule } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -33,6 +33,7 @@ import { TranslationService } from '../../../i18n/translation.service';
 import { TranslationKey } from '../../../i18n/translation-keys';
 import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
 import { BackupService } from '../../../services/backup.service';
+import { CustomerInfoDialogComponent } from '../customer-info-dialog/customer-info-dialog.component';
 
 @Component({
   selector: 'app-customer-editor',
@@ -40,7 +41,7 @@ import { BackupService } from '../../../services/backup.service';
   imports: [TranslateEnumPipe, RouterModule, FormsModule, NgSelectModule, DateStrPipe,
     FaIconComponent, NgIf, NgFor, ConfirmationDialogComponent, AutocompleteLibModule,
     CustomerBanksTableComponent, HatsCalculatorDialogComponent,
-    UnsavedChangesDialogComponent, ModalDialogComponent, HasPermissionPipe, AsyncPipe, KnifePickerComponent, SaveChangesButtonComponent, NumericInputDirective, WingsTableComponent, DecimalPipe, TranslatePipe],
+    UnsavedChangesDialogComponent, ModalDialogComponent, HasPermissionPipe, AsyncPipe, KnifePickerComponent, SaveChangesButtonComponent, NumericInputDirective, WingsTableComponent, DecimalPipe, TranslatePipe, CustomerInfoDialogComponent],
   templateUrl: './customer-editor.component.html',
   styleUrl: './customer-editor.component.scss'
 })
@@ -256,6 +257,25 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
       raw_material_purchase_id: 0,
     });
     this.new_banks_added = true;
+  }
+
+  @ViewChild('info_dialog') info_dialog!: CustomerInfoDialogComponent;
+
+  /** The details the customer is expecting, filled in from the notice on this page. */
+  open_customer_info_dialog() {
+    const { id, name, business_name, tax_id, email, phone } = this.customerItem;
+    this.info_dialog.open({ id, name, business_name, tax_id, email, phone });
+  }
+
+  customer_info_saved(info: PendingCustomerInfo) {
+    // reloading would lose other changes on the page, so then only what was saved is put in
+    if(!this.customer_form.pristine || this.customerBanksHaveUnsavedChanges || this.new_banks_added) {
+      const { id, ...details } = info;
+      Object.assign(this.customerItem, details, { expecting_customer_info_from_user: false });
+    }
+    else {
+      this.getCustomer(this.customerItem.id);
+    }
   }
 
   getCustomer(id: number){

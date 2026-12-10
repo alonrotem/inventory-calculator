@@ -23,7 +23,18 @@
     "add": "+ Add customer",
     "placeholder": "Pick a customer"
   },
+  "info_dialog": {
+    "title_edit": "Customer details",
+    "title": "Your details",
+    "intro": "Please fill in your customer details.",
+    "submit": "Send",
+    "later": "Later",
+    "saved": "Thank you, your details were saved.",
+    "failed": "Your details could not be saved."
+  },
   "editor": {
+    "fill_info": "Fill in the details",
+    "awaiting_info": "Awaiting the customer details from the user.",
     "title_create": "Create customer",
     "title_edit": "Edit customer",
     "title_demo": "Demo customer playground",

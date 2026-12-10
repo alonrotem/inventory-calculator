@@ -119,6 +119,14 @@ User requesting account
                                     {{ 'users:hints.new_customer' | t }}
                                 </label>
                             </div>                        
+                            <div class="form-check mt-2 ms-4">
+                                <input class="form-check-input" type="checkbox" id="chkRequestCustomerInfo" name="chkRequestCustomerInfo"
+                                    [ngModel]="request.create_new_customer && request.request_customer_info" (ngModelChange)="request.request_customer_info = $event"
+                                    [disabled]="!request.create_new_customer || request.is_demo_customer">
+                                <label class="form-check-label" for="chkRequestCustomerInfo">
+                                    {{ 'users:hints.request_customer_info' | t }}
+                                </label>
+                            </div>
                         </div>
                         <div class="mt-4 mb-4" [attr.disabled]="request.is_demo_customer"><strong>{{ 'users:hints.connect_existing' | t }}</strong></div>
                         <app-customer-picker 

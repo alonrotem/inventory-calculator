@@ -392,6 +392,7 @@ export class Point {
 }
 
   export interface Customer {
+    expecting_customer_info_from_user?: boolean;   // its user was asked to fill in its details, and has not yet
     id: number;
     name: string;
     business_name: string;
@@ -982,7 +983,18 @@ export interface AccountRequestDetails extends AccountRequestInfo {
     role: nameIdPair;
     customers: BasicCustomerInfo[];
     create_new_customer: boolean;
+    request_customer_info?: boolean;       // ask the user for the new customer's details at login
     is_demo_customer: boolean;
+}
+
+/** The details a customer's user can be asked to fill in. */
+export interface PendingCustomerInfo {
+    id: number;
+    name: string;
+    business_name: string | null;
+    tax_id: string | null;
+    email: string | null;
+    phone: string | null;
 }
 
 export enum AccountInviteStatus {
@@ -1005,6 +1017,7 @@ export interface AccountInviteListItem {
 
 export interface AccountInviteDetails extends AccountInviteListItem {
     create_new_customer: boolean;
+    request_customer_info?: boolean;       // ask the user for the new customer's details at login
     customers: BasicCustomerInfo[];
     inviter_firstname: string;
     inviter_lastnme: string;

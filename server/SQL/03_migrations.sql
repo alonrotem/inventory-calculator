@@ -55,6 +55,9 @@ CALL add_column_if_not_exists('customers', 'is_demo_customer', 'boolean not null
 CALL add_column_if_not_exists('account_requests', 'is_demo_customer', 'boolean not null default false');
 CALL add_column_if_not_exists('account_invites', 'is_demo_customer', 'boolean not null default false');
 CALL add_column_if_not_exists('account_invites', 'create_new_customer', 'boolean not null default false');
+# Ask the invited user for the details of the customer created for them
+CALL add_column_if_not_exists('account_invites', 'request_customer_info', 'boolean not null default false');
+CALL add_column_if_not_exists('customers', 'expecting_customer_info_from_user', 'boolean not null default false');
 
 CALL add_column_if_not_exists('account_requests', 'address', 'varchar(255) NULL');
 CALL add_column_if_not_exists('account_requests', 'business_name', 'varchar(255) NULL');

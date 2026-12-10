@@ -77,6 +77,12 @@
         {{ 'customers:editor.disabled_banner' | t }}
     </div>
 
+    <div *ngIf="customerItem.expecting_customer_info_from_user" class="alert alert-warning d-flex align-items-center mt-2">
+        <fa-icon [icon]="faTriangleExclamation" class="me-2"></fa-icon>
+        {{ 'customers:editor.awaiting_info' | t }}
+        <button *ngIf="can_see_details" type="button" class="btn btn-primary btn-sm fw-bold ms-3" (click)="open_customer_info_dialog()">{{ 'customers:editor.fill_info' | t }}</button>
+    </div>
+
     <div *ngIf="babies_only_mode" class="alert alert-info d-flex align-items-center mt-2">
         <fa-icon [icon]="faTriangleExclamation" class="me-2"></fa-icon>
         {{ 'customers:editor.babies_only_notice' | t }}
@@ -415,3 +421,4 @@
 </div>
 
 </div>
+<app-customer-info-dialog #info_dialog [auto_open]="false" (details_saved)="customer_info_saved($event)" />
