@@ -44,3 +44,22 @@
 .list_filter_text {
     max-width: 260px;
 }
+
+// as narrow as the dot
+.online-column {
+    width: 1%;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.online-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    // a lit LED, the same bright green in both themes: light center, dark rim to stand out on white, and a glow
+    background: radial-gradient(circle at 35% 35%, #d6ffd6 0%, #39ff14 45%, #12d900 100%);
+    box-shadow:
+        0 0 0 1px #0a9e00,
+        0 0 6px 2px rgba(57, 255, 20, 0.8);
+}

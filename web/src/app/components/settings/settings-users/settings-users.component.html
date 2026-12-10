@@ -23,7 +23,7 @@
   <div class="infotitle mt-4" [hidden]="loading || this.users.length <= 0">{{ 'users:list.total' | t: { count: totalRecords } }}</div>
 
   <!-- filter: by one column, or by all of them -->
-  <div class="list_filter d-flex align-items-center gap-2 mb-2" [hidden]="loading || (this.users.length <= 0 && !filterActive)">
+  <div class="list_filter d-flex align-items-center gap-2 mb-2" [hidden]="loading || (this.users.length <= 0 && !filterActive && !onlineOnly)">
     <select class="form-select form-select-sm list_filter_column" [value]="filterColumn" (change)="filterColumnChanged($any($event.target).value); filter_text.focus()">
       <option value="">{{ 'users:list.filter_all' | t }}</option>
       <option value="name">{{ 'users:fields.name' | t }}</option>
@@ -36,6 +36,10 @@
     @if (filterActive) {
       <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilter()" [attr.title]="'users:list.filter_clear' | t">✕</button>
     }
+    <div class="form-check mb-0 text-nowrap">
+      <input class="form-check-input" type="checkbox" id="chkOnlineOnly" [checked]="onlineOnly" (change)="onlineOnlyChanged($any($event.target).checked)">
+      <label class="form-check-label" for="chkOnlineOnly">{{ 'users:list.online_only' | t }}</label>
+    </div>
   </div>
 
   <div [hidden]="loading || this.users.length == 0">
@@ -44,6 +48,7 @@
         <tr>
             <th scope="col"></th>
             <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('name')" (click)="sortBy('name')">{{ 'users:fields.name' | t }} {{ sortIndicator('name') }}</th>
+            <th scope="col" class="online-column"></th>
             <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('email')" (click)="sortBy('email')">{{ 'users:fields.email' | t }} {{ sortIndicator('email') }}</th>
             <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('role')" (click)="sortBy('role')">{{ 'users:list.col_role' | t }} {{ sortIndicator('role') }}</th>
             <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('status')" (click)="sortBy('status')">{{ 'users:list.col_status' | t }} {{ sortIndicator('status') }}</th>
@@ -60,9 +65,10 @@
                 <div class="user-initials">
                     <span *ngIf="!user.photo_url">{{ getInitials(user) }}</span>
                     <img *ngIf="user.photo_url" [src]="(user.photo_url)? (environment.serverUrl  + user.photo_url) : ''" />
-                </div>                
+                </div>
             </td>
             <td>{{ user.firstname }} {{ user.lastname }}</td>
+            <td class="online-column"><span *ngIf="user.is_online" class="online-dot" role="img" [attr.title]="'users:list.online' | t" [attr.aria-label]="'users:list.online' | t"></span></td>
             <td>{{ user.email }}</td>
             <td class="capitalize">
                 <span *ngIf="user.is_demo_customer" class="text-warning"><fa-icon [icon]="faFlask"></fa-icon> {{ 'users:hints.demo_customer' | t }}</span>
@@ -77,9 +83,9 @@
     <app-paginator #paginator [pages]=4  (onPageChange)="pageChange($event)" />
     </div>
 
-    <div [hidden]="loading || this.users.length > 0 || !filterActive" class="text-center my-4">{{ 'users:list.no_matches' | t }}</div>
+    <div [hidden]="loading || this.users.length > 0 || (!filterActive && !onlineOnly)" class="text-center my-4">{{ 'users:list.no_matches' | t }}</div>
 
-  <div [hidden]="loading || this.users.length > 0 || filterActive" style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; flex-grow: 1; text-align: center;margin: 50px 0;">
+  <div [hidden]="loading || this.users.length > 0 || filterActive || onlineOnly" style="height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; flex-grow: 1; text-align: center;margin: 50px 0;">
         {{ 'users:list.empty' | t }}<br/>
 {{ 'users:list.empty_hint' | t }}
     </div>

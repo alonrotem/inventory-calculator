@@ -274,6 +274,7 @@ export interface ListParams {
     sort_direction?: 'asc' | 'desc';       // ascending when left out
     filter_column?: string;                // the column the filter is about; all columns when left out
     filter_expression?: string;            // text: contained in the column; number columns: a number, or >5, <=10 ...
+    online_only?: boolean;                 // users list: only the users who are online now
 }
 
 export interface Country {
@@ -849,6 +850,7 @@ export interface UserListItem {
   status: string;
   registered_at: Date;
   is_demo_customer: boolean;
+  is_online: boolean;
 }
 
 export interface UsersList {

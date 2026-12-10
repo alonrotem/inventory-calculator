@@ -72,6 +72,14 @@ constructor(private apiService: ApiService, private runtimeService: RuntimeServi
     });
   };
 
+  /** Marks the logged in user as online; sent every minute while the app is open. */
+  heartbeat(): Observable<boolean> {
+    return this.apiService.post(`${environment.serverUrl}/users/heartbeat`, {}, {
+      responseType: 'json',
+      withCredentials: true
+    });
+  }
+
   getUser = (id: number): Observable<UserDetails> => {
     return this.apiService.get(`${environment.serverUrl}/users/details/${id}`, {       
       responseType: 'json',

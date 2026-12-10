@@ -119,17 +119,14 @@ router.delete('/invitation/:id', auth_request([{ requiredArea: 'user_management'
 });
 
 // Get a user by ID
-router.get('/details/:id', async function(req, res, next) {
+router.get('/details/:id', auth_request(), async function(req, res, next) {
   logger.info(`get /users/details/${req.params.id}`);
   try {
     //check if the current user is asking for their own details.
     //If not, check permissions.
-    const user_token = await parseAuthToken(req);
-    if(!auth_request){
-      return res.status(401).send({ message: req.t('server:auth.unauthorized') });
-    }
-    if(user_token.id != req.params.id){
-      await auth_request([{ requiredArea: 'user_management', requiredPermission: 'R' }]);
+    const current_user_id = req["auth_token"].id;
+    if(current_user_id != req.params.id && !await users.doesUserHavePermissions(current_user_id, [{ requiredArea: 'user_management', requiredPermission: 'R' }])) {
+      return res.status(403).json({ error: req.t('server:auth.forbidden') });
     }
 
     const response = await users.getSingle(req.params.id);
@@ -396,6 +393,20 @@ router.get('/status', auth_request(), async function(req, res, next) {
   }
 });
 
+// the web app is open: sent every minute, marks the user as online
+router.post('/heartbeat', auth_request(), async function(req, res, next) {
+  try {
+    // auth_request answers 401 without a token, but still gets here
+    if(!req["auth_token"]) return;
+    await users.set_online(req["auth_token"].id);
+    res.json(true);
+  } 
+  catch (err) {
+    logger.error(`Heartbeat error: ${err.message}`);
+    next(err);
+  }
+});
+
 // get the logged in user profile info
 router.get('/profile', auth_request(), async function(req, res, next) {
   logger.info(`get /users/status`);
@@ -516,7 +527,13 @@ router.get('/get_logins/:id', auth_request(), async function(req, res, next) {
     //  return res.status(401).send({ message: req.t('server:users.no_refresh_token_denied') });
     //}
     
-    const user_id = (req.params.id && req.params.id != 0)? req.params.id : 0;
+    const current_user_id = req["auth_token"].id;
+    const user_id = Number(req.params.id) || current_user_id;
+
+    // someone else's logins are for those who manage users
+    if(user_id != current_user_id && !await users.doesUserHavePermissions(current_user_id, [{ requiredArea: 'user_management', requiredPermission: 'R' }])) {
+      return res.status(403).json({ error: req.t('server:auth.forbidden') });
+    }
 
     const logins = await users.get_logins(req.cookies.refresh_token, [user_id]);
 
@@ -691,6 +708,7 @@ router.get('/logout', auth_request(), async function(req, res, next) {
     let refresh_token = req.cookies.refresh_token;
     
     await users.logout(refresh_token);
+    if(req["auth_token"]) await users.set_offline(req["auth_token"].id);
     res.clearCookie('refresh_token');
     res.status(200).send({ message: req.t('server:users.logged_out') });
   } 

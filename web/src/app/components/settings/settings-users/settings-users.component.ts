@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivePage, UserTabsComponent } from "../user-tabs/user-tabs.component";
 import { NavigatedMessageComponent } from '../../common/navigated-message/navigated-message.component';
 import { UsersService } from '../../../services/users.service';
@@ -26,7 +26,7 @@ import { loadListSort, saveListSort } from '../../../utils/list-sort-storage';
   templateUrl: './settings-users.component.html',
   styleUrl: './settings-users.component.scss'
 })
-export class SettingsUsersComponent extends NavigatedMessageComponent implements OnInit {
+export class SettingsUsersComponent extends NavigatedMessageComponent implements OnInit, OnDestroy {
   
   environment = environment
   ActivePage = ActivePage;
@@ -51,11 +51,20 @@ export class SettingsUsersComponent extends NavigatedMessageComponent implements
       super(toastService, stateService, router, activatedRoute);
   }
 
+  // who is online changes by itself, so the shown page is asked for again every minute
+  private static readonly REFRESH_MS = 60_000;
+  private refreshTimer: ReturnType<typeof setInterval> | undefined;
+
   async ngOnInit() {
+    this.refreshTimer = setInterval(() => this.getUsers(this.current_page), SettingsUsersComponent.REFRESH_MS);
     this.rowsPerPage = await this.settingsService.getNumOfItemsPerPage();
 
     this.getUsers(1);
     history.replaceState({}, location.href);    
+  }
+
+  ngOnDestroy() {
+    clearInterval(this.refreshTimer);
   }
 
   pageChange (page: number) {
@@ -71,6 +80,7 @@ export class SettingsUsersComponent extends NavigatedMessageComponent implements
   filterColumn: string = '';        // '' : all columns
   filterText: string = '';
   private filterTimer: ReturnType<typeof setTimeout> | undefined;
+  onlineOnly: boolean = false;
 
   get filterActive(): boolean {
     return this.filterText.trim() !== '';
@@ -88,6 +98,9 @@ export class SettingsUsersComponent extends NavigatedMessageComponent implements
       if (this.filterColumn) {
         list.filter_column = this.filterColumn;
       }
+    }
+    if (this.onlineOnly) {
+      list.online_only = true;
     }
     return list;
   }
@@ -127,6 +140,11 @@ export class SettingsUsersComponent extends NavigatedMessageComponent implements
     }
   }
 
+  onlineOnlyChanged(online_only: boolean) {
+    this.onlineOnly = online_only;
+    this.getUsers(1);
+  }
+
   clearFilter() {
     clearTimeout(this.filterTimer);
     this.filterText = '';
@@ -138,6 +156,11 @@ export class SettingsUsersComponent extends NavigatedMessageComponent implements
     this.usersService.getUsers(this.listParams(page, this.rowsPerPage)).subscribe(
     {
       next: (users: UsersList) => {
+        // the page is gone: e.g. showing online users only, and some went offline
+        if(users.meta.total_pages > 0 && page > users.meta.total_pages) {
+          this.getUsers(users.meta.total_pages);
+          return;
+        }
         this.loading = false;
         this.current_page = page;
         this.users = users.data;

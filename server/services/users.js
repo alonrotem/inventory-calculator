@@ -1386,12 +1386,7 @@ async function signin(
 
     await cleanup_expired_tokens(0, active_connection);
 
-    //generate an access token -> returned to the client (5 minutes)
     const userInfo = await getBaseUserInfo(user.id);
-    const access_token = generateAuthToken(
-      userInfo, 
-      1 * helper.secondsFrom.minutes
-    );
 
     //generate a refresh token -> set as cookie (expiration 1 day / 30 days)
     const now = new Date();
@@ -1411,13 +1406,20 @@ async function signin(
       user.id, helper.dateStr(now), ipaddress, helper.dateStr(now),  helper.dateStr(refresh_token_expiration_date), 
       refresh_token, origin_geolocation, origin_city, origin_country, origin_os, origin_browser
     ];
-    await db.transaction_query(
+    const inserted_login = await db.transaction_query(
       `INSERT INTO logins 
       (${insert_fields.join(', ')}) 
       VALUES 
       (${insert_fields.map(item => "(?)").join(", ")})`,
       insert_values,
       active_connection
+    );
+
+    //generate an access token -> returned to the client (5 minutes)
+    //it is only good as long as its login exists, see is_login_active
+    const access_token = generateAuthToken(
+      { ...userInfo, login_id: inserted_login.insertId }, 
+      1 * helper.secondsFrom.minutes
     );
 
     if(self_executing) {
@@ -2189,7 +2191,9 @@ async function get_logins(users_refresh_token, user_ids, active_connection=null)
     await cleanup_expired_tokens(0, active_connection);
     if(users_refresh_token  || (user_ids && user_ids.length > 0 && user_ids.filter(id => id > 0).length > 0)) {
       let curr_user = {};
-      if(users_refresh_token) {
+      // the requested users; only when none are asked for, the user whose login this is
+      const users_requested = !!user_ids?.some(id => id > 0);
+      if(users_refresh_token && !users_requested) {
         curr_user = helper.emptyOrSingle(await db.query(
           `select * from users where id=(
             select user_id from logins  where refresh_token=(?) limit 1)`,
@@ -2208,12 +2212,13 @@ async function get_logins(users_refresh_token, user_ids, active_connection=null)
         throw i18n.fail('server:users.not_found');
       }          
 
-      if(curr_user["is_verified"] == 0){
+      // an admin can see the logins of an unverified or disabled user
+      if(!users_requested && curr_user["is_verified"] == 0){
         throw i18n.fail('server:users.not_verified_check_mail');
       }
 
       //console.log("disabled " + user["is_disabled"]);
-      if(curr_user["is_disabled"] != 0){
+      if(!users_requested && curr_user["is_disabled"] != 0){
         throw i18n.fail('server:users.disabled');
       }
     }
@@ -2296,7 +2301,7 @@ async function clear_logins(login_ids, users_refresh_token, current_user_id, act
 
     //if all IDs are of the currrent user, no problem
     login_users = logins_user_ids_recs.map(rec => rec["user_id"]);
-    const logins_of_other_users = (login_users.indexOf(user => user != current_user_id)) >= 0;
+    const logins_of_other_users = login_users.some(user => user != current_user_id);
     const user_can_logout_others = await doesUserHavePermissions(current_user_id, [{ requiredArea: 'user_management', requiredPermission: 'U' }]);
     
     // option 1: the current user has the rights to log other users out, and there are other user login ids
@@ -2404,6 +2409,7 @@ async function refresh_tokens(old_refresh_token, ip_address, active_connection=n
       {
         roles: [ "administrator" ],
         id: existing_login["user_id"],
+        login_id: existing_login["login_id"],
         username: existing_login["username"],
         firstname: existing_login["firstname"],
         lastname: existing_login["lastname"],
@@ -2445,6 +2451,15 @@ async function refresh_tokens(old_refresh_token, ip_address, active_connection=n
       await db.transaction_release(active_connection);
     }
   }
+}
+
+// false once the login was logged out (by the user, or by an admin), or the user was deleted
+async function is_login_active(login_id, user_id){
+  if(!login_id) {
+    return false;
+  }
+  const rows = await db.query(`select id from logins where id=(?) and user_id=(?)`, [login_id, user_id]);
+  return helper.emptyOrRows(rows).length > 0;
 }
 
 // log out of the system
@@ -2505,6 +2520,8 @@ const USER_STATUS_SQL = `case
         when u.is_verified then "verified"
         else "pending"
       end`;
+// online: a heartbeat of the web app (sent every minute) arrived in the last 3 minutes
+const USER_ONLINE_SQL = '(u.last_seen_at is not null and u.last_seen_at > UTC_TIMESTAMP() - INTERVAL 3 MINUTE)';
 const USERS_COLUMNS = {
   name: { sql: "CONCAT(u.firstname, ' ', u.lastname)", type: 'text' },
   email: { sql: 'u.email', type: 'text' },
@@ -2513,7 +2530,15 @@ const USERS_COLUMNS = {
   registered_at: { sql: "DATE_FORMAT(u.created_at, '%Y-%m-%d')", sort: 'u.created_at', type: 'text' }
 };
 
-// `list` (optional): { sort_column, sort_direction, filter_column, filter_expression }, see list-query.js
+async function set_online(user_id) {
+  await db.query(`update users set last_seen_at=UTC_TIMESTAMP() where id=(?)`, [user_id]);
+}
+
+async function set_offline(user_id) {
+  await db.query(`update users set last_seen_at=null where id=(?)`, [user_id]);
+}
+
+// `list` (optional): { sort_column, sort_direction, filter_column, filter_expression }, see list-query.js; online_only
 async function getMultiple(page = 1, perPage, list = {}) {
   let subset =  '';
   if(page && perPage && page > 0 && perPage > 0)
@@ -2521,10 +2546,13 @@ async function getMultiple(page = 1, perPage, list = {}) {
     const offset = helper.getOffset(page, perPage);
     subset = `LIMIT ${offset},${perPage}`
   }
-  const { where, params, orderBy } = buildListQuery(list, USERS_COLUMNS, 'u.id');
+  const online_only = String(list.online_only) === 'true';
+  const query = buildListQuery(list, USERS_COLUMNS, 'u.id', online_only ? `WHERE ${USER_ONLINE_SQL} AND` : 'WHERE');
+  const { params, orderBy } = query;
+  const where = query.where || (online_only ? `WHERE ${USER_ONLINE_SQL}` : '');
   const rows = await db.query(
     `select u.id, u.firstname, u.lastname, u.username, u.email, u.photo_url, r.name role, u.created_at registered_at, u.is_demo_customer,
-      ${USER_STATUS_SQL} status
+      ${USER_STATUS_SQL} status, ${USER_ONLINE_SQL} is_online
       from users u left join user_roles ur on ur.user_id=u.id left join roles r on r.id=ur.role_id
       ${where}
       ${orderBy} ${subset}`,
@@ -2555,7 +2583,7 @@ async function getMultiple(page = 1, perPage, list = {}) {
 async function getSingle(user_id){
   let user = helper.emptyOrSingle(await db.query(
     `select 
-      u.id, u.firstname , u.lastname, u.password, u.email, u.photo_url, u.username,
+      u.id, u.firstname , u.lastname, u.email, u.photo_url, u.username,
       u.pending_new_email, u.phone, u.created_at registered_on, u.is_verified, u.is_disabled,
       u.is_demo_customer
     from users u 
@@ -2904,7 +2932,7 @@ async function doesUserHavePermissions(user_id, requiredPermissions) {
     allowed = false;
     requiredPermissions.forEach(required_permission => {
         const areaPermission = user_permissions.find(u_p => u_p["area"] == required_permission.requiredArea);
-        if(!areaPermission || areaPermission["permissions"].indexOf(required_permission.requiredPermission) >= 0) {
+        if(areaPermission && areaPermission["permissions"].indexOf(required_permission.requiredPermission) >= 0) {
             allowed = true;
         }                     
     });
@@ -2936,6 +2964,9 @@ async function doUserRolesHavePermissions(roles, requiredPermissions) {
 
 
 module.exports = {
+  set_online,
+  set_offline,
+  is_login_active,
   //securing
   getAuthTokenFromHeader,
   generateAuthToken,

@@ -17,7 +17,7 @@ const auth_request = (requiredPermissions) => {
         try {
             const auth_token = await parseAuthToken(req);
             if(!auth_token){
-                res.status(401).send({ message: req.t('server:auth.no_session') });
+                return res.status(401).send({ message: req.t('server:auth.no_session') });
             }
             else {
                 req["auth_token"] = auth_token;
@@ -72,7 +72,12 @@ const parseAuthToken = async (req) => {
     if(!token){
         return null;
     }
-    return await jwt.verify(token, process.env.AUTH_TOKEN_SECRET);
+    const auth_token = await jwt.verify(token, process.env.AUTH_TOKEN_SECRET);
+    // a login that was logged out takes effect at once, not when its token expires
+    if(!await users.is_login_active(auth_token.login_id, auth_token.id)){
+        return null;
+    }
+    return auth_token;
 }
 
 module.exports = { 

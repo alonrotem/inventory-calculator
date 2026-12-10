@@ -50,6 +50,7 @@ call convert_column_type('currencies', 'symbol', 'VARCHAR(3) CHARACTER SET utf8m
 CALL add_column_if_not_exists('wings', 'angled_crown', 'boolean default false');
 
 CALL add_column_if_not_exists('users', 'is_demo_customer', 'boolean not null default false');
+CALL add_column_if_not_exists('users', 'last_seen_at', 'DATETIME null');
 CALL add_column_if_not_exists('customers', 'is_demo_customer', 'boolean not null default false');
 CALL add_column_if_not_exists('account_requests', 'is_demo_customer', 'boolean not null default false');
 CALL add_column_if_not_exists('account_invites', 'is_demo_customer', 'boolean not null default false');

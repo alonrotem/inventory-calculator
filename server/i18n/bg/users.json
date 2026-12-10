@@ -68,7 +68,9 @@
     "filter_placeholder": "$t(common:shared.filter)",
     "filter_all": "$t(common:shared.all_columns)",
     "filter_clear": "$t(common:shared.clear_the_filter)",
-    "no_matches": "Няма потребители, отговарящи на филтъра."
+    "no_matches": "Няма потребители, отговарящи на филтъра.",
+    "online": "На линия",
+    "online_only": "Само на линия"
   },
   "invites": {
     "title": "$t(common:shared.user_invites)",

@@ -1368,6 +1368,8 @@ export type TranslationKey =
   | 'users:list.invite_user'
   | 'users:list.loading'
   | 'users:list.no_matches'
+  | 'users:list.online'
+  | 'users:list.online_only'
   | 'users:list.total'
   | 'users:logins.are_you_sure'
   | 'users:logins.cleared'

@@ -68,7 +68,9 @@
     "filter_placeholder": "$t(common:shared.filter)",
     "filter_all": "$t(common:shared.all_columns)",
     "filter_clear": "$t(common:shared.clear_the_filter)",
-    "no_matches": "קײן באַניצער פּאַסן נישט צום פֿילטער."
+    "no_matches": "קײן באַניצער פּאַסן נישט צום פֿילטער.",
+    "online": "אָנלײַן",
+    "online_only": "בלויז אָנלײַן"
   },
   "invites": {
     "title": "$t(common:shared.user_invites)",

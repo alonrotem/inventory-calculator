@@ -746,6 +746,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 	`is_demo_customer`			BOOL not null default false,
 	#`customer_ids`			int null, #If set, this user can access only the specific customer ids. Otherwise, access according to the role
 	`created_at`			Datetime not null,
+	`last_seen_at`			Datetime null, #UTC, updated by the web app's heartbeat; null once logged out
 	PRIMARY KEY (`id`),
 	Unique(`username`),
 	Unique(`email`)

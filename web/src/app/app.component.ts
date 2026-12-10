@@ -11,7 +11,7 @@ import { ConfirmationDialogComponent } from "./components/common/confirmation-di
 import { routes } from './app.routes';
 import { UsersService } from './services/users.service';
 import { authGuard } from './guards/auth.guard';
-import { filter } from 'rxjs';
+import { catchError, distinctUntilChanged, EMPTY, exhaustMap, filter, firstValueFrom, map, of, switchMap, timer } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -50,6 +50,14 @@ export class AppComponent {
       }
     });
 
+    // while someone is logged in, tell the server every minute that they are online
+    this.usersService.user$.pipe(
+      map(user => user?.id ?? 0),
+      distinctUntilChanged(),
+      switchMap(user_id => user_id > 0 ? timer(0, 60_000) : EMPTY),
+      exhaustMap(() => this.send_heartbeat())
+    ).subscribe();
+
     /*
     this.usersService.get_admins_count().subscribe((admins_count:number) => {
       console.log("checking admins, got " + admins_count);
@@ -64,6 +72,12 @@ export class AppComponent {
         console.log("-> wanting to go to " + event.url);
       this.check_if_any_admins_were_created(event.url);
     });
+  }
+
+  private send_heartbeat(): Promise<unknown> {
+    const send = () => firstValueFrom(this.usersService.heartbeat().pipe(catchError(() => of(false))), { defaultValue: false });
+    // one tab at a time: two tabs refreshing an expired token together would look like token reuse, and log the user out
+    return navigator.locks ? navigator.locks.request('heartbeat', send) : send();
   }
 
   private isCurrentRouteGuarded(): boolean {
