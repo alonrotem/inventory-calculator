@@ -41,6 +41,7 @@ const GUIDE_FONT = 'bold 16px Arial';
 const FONT = '11px Arial';
 const WIDTH_FONT = '10px Arial';   // the width of a baby, smaller than its label
 const WIDTH_DIMENSION_ROOM = 34;    // px under the knife for its width
+const NET_HEIGHT_ROOM = 34;         // px under that for the net height (on the screen only)
 const PRINT_RESOLUTION = 3;          // canvas pixels per CSS pixel when drawing for paper (288 dpi)
 /** The distance from a point to the segment a-b. */
 function distToSegment(p: Vec, a: Vec, b: Vec): number {
@@ -294,7 +295,7 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
     // room for the lengths and the add buttons, and under the knife for its width
     const margin = (this.show_texts ? 24 : 4) + (this.editable ? 28 : 0);
     const extraRight = this.crownLabelRoom();
-    const widthRoom = this.showsWidth() ? WIDTH_DIMENSION_ROOM : 0;
+    const widthRoom = this.showsWidth() ? WIDTH_DIMENSION_ROOM + NET_HEIGHT_ROOM : 0;
 
     let available = this.containerWidth;
     if (this.max_width !== null) available = Math.min(available, this.max_width);
@@ -553,33 +554,91 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
     ctx.fillStyle = GUIDE_COLOR;
     ctx.fillText(text, center, middle);
 
-    // the net height, at the same height as that label, just right of the knife's right side (on the canvas, so it adds nothing to its size)
-    const net = this.netHeightText(this.netHeightCm());
-    if (net) {
-      const samples = outlineSamples(this.knife!.nodes).map(this.toScreen);
-      let edge = -Infinity;   // the knife's right edge on that row
-      samples.forEach((p, i) => {
-        const q = samples[(i + 1) % samples.length];
-        if ((p.y - middle) * (q.y - middle) <= 0 && p.y !== q.y) {
-          edge = Math.max(edge, p.x + (q.x - p.x) * (middle - p.y) / (q.y - p.y));
-        }
-      });
-      if (edge > -Infinity) {
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        const width = ctx.measureText(net).width;
-        ctx.fillText(net, Math.max(2, Math.min(edge + 12, this.cssWidth - width - 4)), middle);
-      }
+    ctx.restore();
+    this.drawNetHeight(ctx, x);
+  }
+
+  /**
+   * A yellow dotted vertical line at the crown's farthest reach to the right, and under the knife the net height,
+   * with arrows from the red line to the yellow one.
+   */
+  private drawNetHeight(ctx: CanvasRenderingContext2D, redX: number) {
+    const end = this.crownEnd();
+    const text = this.netHeightText(this.netHeightCm());
+    if (!end || !text) {
+      return;
     }
+    const tip = this.toScreen(end);
+    const x = Math.round(tip.x) + 0.5;
+    const bottom = Math.max(...outlineSamples(this.knife!.nodes).map(p => this.toScreen(p).y));
+    const y = Math.round(bottom + 14 + WIDTH_DIMENSION_ROOM) + 0.5;   // under the knife's width
+
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = (this.backcolor == '#212529') ? '#ffe600' : '#b38f00';   // darker on a light background, to be seen
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, tip.y);
+    ctx.lineTo(x, this.cssHeight);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = GUIDE_FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const width = ctx.measureText(text).width;
+    const center = Math.min(Math.max((redX + x) / 2, width / 2 + 2), this.cssWidth - width / 2 - 2);
+    // the text breaks the line, unless there is no room for it between the arrows: then it goes under the line
+    const inLine = x - redX >= width + 40;
+
+    ctx.strokeStyle = GUIDE_COLOR;
+    ctx.fillStyle = GUIDE_COLOR;
+    ctx.beginPath();
+    if (inLine) {
+      ctx.moveTo(redX, y);
+      ctx.lineTo(center - width / 2 - 6, y);
+      ctx.moveTo(center + width / 2 + 6, y);
+      ctx.lineTo(x, y);
+    }
+    else {
+      ctx.moveTo(redX, y);
+      ctx.lineTo(x, y);
+    }
+    // the arrow heads, pointing out at both lines
+    for (const [at, inwards] of [[redX, 1], [x, -1]]) {
+      ctx.moveTo(at + 7 * inwards, y - 4);
+      ctx.lineTo(at, y);
+      ctx.lineTo(at + 7 * inwards, y + 4);
+    }
+    ctx.stroke();
+    ctx.fillText(text, center, inLine ? y : y + 13);
     ctx.restore();
   }
 
-  /** The net height in cm: the guide's distance from the knife + the knife's width + the longest crown baby (null: the knife's width isn't known). */
-  private netHeightCm(): number | null {
-    if (!this.knifeWidth) {
+  /** The point of the crown that reaches farthest to the right, in cm; without crown babies, the knife's right side. */
+  private crownEnd(): Vec | null {
+    const span = this.knife ? measureSpan(this.knife.nodes, this.knife.regions, p => p) : null;
+    if (!span) {
       return null;
     }
-    return this.guideCm + this.knifeWidth + Math.max(0, ...(this.crown ?? []));
+    const tips = this.babies.filter(b => b.position.startsWith('C')).flatMap(b => [b.corners[1], b.corners[2]]);
+    if (!tips.length) {
+      return { x: span.right, y: knifeMiddleY(this.knife!.nodes, p => p) };
+    }
+    return tips.reduce((a, b) => b.x > a.x ? b : a);
+  }
+
+  /**
+   * The net height in cm: the guide's distance from the knife + the knife's width + how far the crown reaches past it
+   * horizontally, so it changes with the crown's tilt (null: the knife's width isn't known).
+   */
+  private netHeightCm(): number | null {
+    const end = this.crownEnd();
+    if (!this.knifeWidth || !end) {
+      return null;
+    }
+    const span = measureSpan(this.knife!.nodes, this.knife!.regions, p => p)!;
+    return this.guideCm + this.knifeWidth + (end.x - span.right);
   }
 
   private netHeightText(cm: number | null): string | null {
