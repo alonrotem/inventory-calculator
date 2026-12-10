@@ -383,7 +383,24 @@
       "crown": "$t(common:shared.crown)",
       "hl": "HL",
       "hr": "HR"
-    }
+    },
+    "edit": "Edit this order",
+    "edit_title": "Edit order {{number}}",
+    "update": "Update order",
+    "close_edit": "Close",
+    "discard_title": "Discard changes?",
+    "discard_text": "The changes you made to this order will be lost.",
+    "discard_yes": "Discard changes",
+    "keep_editing": "Keep editing",
+    "edit_load_failed": "The order could not be loaded for editing",
+    "update_failed": "Failed to update the order",
+    "shortage_warning": "Not all babies exist in the work allocations. The order will be put on hold until this is approved.",
+    "shortage_line": "{{segment}} {{length}}: missing {{count}}",
+    "shortage_title": "Put the order on hold?",
+    "shortage_yes": "Update and put on hold",
+    "missing_count": "missing {{count}}",
+    "missing_warning": "Babies are missing in the work allocations. The status cannot be changed (except to cancel) until they are added.",
+    "missing_in_stock": "The missing babies are now in the work allocations. They will be taken when the status is changed."
   },
   "advisor": {
     "title": "Hats Advisor",

@@ -441,6 +441,8 @@ CALL add_column_if_not_exists('transaction_history', 'balance_after', 'DECIMAL(1
 CALL add_column_if_not_exists('transaction_history', 'detail', 'JSON NULL');
 CALL add_column_if_not_exists('transaction_history', 'reverses_id', 'INT NULL');
 CALL add_column_if_not_exists('transaction_history', 'note', 'VARCHAR(255) NULL');
+-- babies an edited order needs and its allocations do not have
+CALL add_column_if_not_exists('customer_hats', 'missing_babies', 'JSON NULL');
 
 CALL add_index_if_not_exists('transaction_history', 'idx_th_purchase', '`purchase_id`');
 CALL add_index_if_not_exists('transaction_history', 'idx_th_bank', '`customer_bank_id`');

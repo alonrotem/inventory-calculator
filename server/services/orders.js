@@ -392,6 +392,241 @@ async function create(customerHat, currentUserId, active_connection=null){
   }  
 }
 
+// ---------- the babies of an order, and the ones missing from its allocations ----------
+
+// the statuses in which an order can still be edited
+const EDITABLE_STATUSES = ['new', 'tentative'];
+const same_length = 'abs(length - (?)) < 0.001';
+
+// customer_hats.missing_babies: [{ segment: 'wall'|'crown', length, count, positions: ['L4', ...] }]
+function parse_missing(value){
+    if(!value){
+        return [];
+    }
+    try {
+        const list = (typeof value === 'string') ? JSON.parse(value) : value;
+        return Array.isArray(list) ? list : [];
+    }
+    catch(error){
+        logger.error(`Invalid missing_babies value: ${error.message}`);
+        return [];
+    }
+}
+
+// An order which started as tentative never took babies from the allocations
+async function order_was_tentative(order_id, conn){
+    const first_status = helper.emptyOrSingle(await db.transaction_query(
+        `select order_status from orders_status where order_id=(?) order by date asc, id asc limit 1`,
+        [order_id], conn));
+    return !helper.isEmptyObj(first_status) && first_status["order_status"] === 'tentative';
+}
+
+// How many of the missing babies are still not in their allocations (still_missing). Nothing is moved.
+// `query` reads either on its own or inside a transaction.
+async function with_current_stock(missing, hat, query){
+    const left = {};     // what each allocation has of each length: the wall and the crown may share an allocation
+    const result = [];
+    for(const entry of missing){
+        const allocation_id = Number(entry.segment === 'crown' ? hat.crown_allocation_id : hat.wall_allocation_id) || 0;
+        const key = `${allocation_id}|${entry.length}`;
+        if(!(key in left)){
+            const stock = helper.emptyOrSingle(await query(
+                `select coalesce(sum(greatest(quantity, 0)), 0) quantity from allocation_babies where allocation_id=(?) and ${same_length}`,
+                [allocation_id, entry.length]));
+            left[key] = Number(stock.quantity) || 0;
+        }
+        const found = Math.min(left[key], entry.count);
+        left[key] -= found;
+        result.push({ ...entry, still_missing: entry.count - found });
+    }
+    return result;
+}
+
+// Moves what an allocation has of the needed babies ([{ length, count }]) to the orders.
+// Returns what was moved, and what the allocation does not have.
+async function take_babies(allocation_id, needs, conn){
+    const taken = [];
+    const missing = [];
+    for(const need of needs){
+        const rows = helper.emptyOrRows(await db.transaction_query(
+            `select id, quantity from allocation_babies where allocation_id=(?) and ${same_length} order by id for update`,
+            [Number(allocation_id) || 0, need.length], conn));
+        let wanted = need.count;
+        for(const row of rows){
+            const count = Math.min(Math.max(Number(row.quantity) || 0, 0), wanted);
+            if(count <= 0){
+                continue;
+            }
+            await db.transaction_query(
+                `update allocation_babies set quantity = quantity - (?), quantity_in_pending_orders = quantity_in_pending_orders + (?) where id=(?)`,
+                [count, count, row.id], conn);
+            wanted -= count;
+        }
+        if(wanted < need.count){
+            taken.push({ length: need.length, count: need.count - wanted });
+        }
+        if(wanted > 0){
+            missing.push({ ...need, count: wanted });
+        }
+    }
+    return { taken, missing };
+}
+
+// What a wing needs of each length (wall or crown) for `wings` wings.
+// The positions that changed (compared to old_lengths: position -> length) come first: they are the ones shown as missing.
+function babies_needed(babies, is_crown, wings, old_lengths){
+    const by_length = new Map();
+    for(const baby of babies){
+        if(baby.position.toUpperCase().startsWith('C') !== is_crown){
+            continue;
+        }
+        if(!by_length.has(baby.length)){
+            by_length.set(baby.length, []);
+        }
+        by_length.get(baby.length).push(baby.position);
+    }
+    return [...by_length.entries()].map(([length, positions]) => ({
+        length,
+        count: positions.length * wings,
+        positions: positions.sort((a, b) => Number(old_lengths[a] === length) - Number(old_lengths[b] === length))
+    }));
+}
+
+// Changes an order which is still new or tentative: the wing, the number of wings and the measurements. The materials and the
+// allocations stay. What the order had taken goes back to the allocations, and what it needs now is taken.
+// Babies which the allocations do not have are recorded on the hat, and the order is put on hold.
+async function update(order_id, changes, currentUserId){
+    const order_rec = helper.emptyOrSingle(await db.query(
+        `select ch.customer_id from orders o inner join customer_hats ch on o.customer_hat_id=ch.id where o.id=(?);`,
+        [order_id]));
+    if(helper.isEmptyObj(order_rec)){
+        throw i18n.translatable_error(404, 'server:orders.invalid_order');
+    }
+    // whoever may place orders for the customer may edit them
+    if(!await can_user_access_customer_orders(currentUserId, order_rec["customer_id"], "C")){
+        throw i18n.translatable_error(403, 'server:orders.not_allowed_update');
+    }
+
+    const wing = changes?.wing;
+    const wing_quantity = Number(changes?.wing_quantity);
+    const babies = Array.isArray(wing?.babies) ? wing.babies.map(b => ({ ...b, position: String(b.position), length: Number(b.length) })) : [];
+    if(!Number.isInteger(wing_quantity) || wing_quantity <= 0 || babies.length == 0 || babies.some(b => !(b.length > 0))){
+        throw i18n.translatable_error(400, 'server:orders.invalid_update');
+    }
+
+    const conn = await db.trasnaction_start();
+    try {
+        await db.transaction_query(`select id from orders where id=(?) for update`, [order_id], conn);
+        const current = helper.emptyOrSingle(await db.transaction_query(
+            `select order_status from orders_status where order_id=(?) order by date desc, id desc limit 1`,
+            [order_id], conn));
+        if(!EDITABLE_STATUSES.includes(current.order_status)){
+            throw i18n.translatable_error(409, 'server:orders.edit_not_allowed');
+        }
+        const read_order = async () => helper.emptyOrSingle(await db.transaction_query(
+            `select o.num_of_hats, ch.id hat_id, ch.wing_id, ch.wall_allocation_id, ch.crown_allocation_id,
+                ch.tails_allocation_id_l, ch.tails_allocation_id_r
+            from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
+            where o.id=(?)`,
+            [order_id], conn));
+        const before = await read_order();
+        const old_lengths = {};
+        for(const b of helper.emptyOrRows(await db.transaction_query(
+            `select position, length from wings_babies where parent_wing_id=(?)`, [before.wing_id], conn))){
+            old_lengths[b.position] = Number(b.length);
+        }
+        const was_tentative = await order_was_tentative(order_id, conn);
+
+        await return_order_material(order_id, currentUserId, conn);
+        const order = await read_order();     // an allocation which did not exist anymore was replaced
+
+        // orders placed together share their hat: the edited one gets a hat of its own, so the others stay as they were
+        let hat_id = order.hat_id;
+        const others = helper.emptyOrSingle(await db.transaction_query(
+            `select count(*) count from orders where customer_hat_id=(?) and id<>(?)`, [hat_id, order_id], conn));
+        if(Number(others.count) > 0){
+            const columns = `hat_material_id, crown_material_id, tails_material_id_r, tails_material_id_l, wing_id, original_wing_name, customer_id,
+                shorten_top_by, shorten_crown_by, wall_allocation_id, crown_allocation_id, tails_allocation_id_r, tails_allocation_id_l,
+                mayler_width, hr_width, hl_width, crown_visible, crown_length, order_date`;
+            const copy = await db.transaction_query(
+                `insert into customer_hats (${columns}) select ${columns} from customer_hats where id=(?)`, [hat_id], conn);
+            hat_id = copy.insertId;
+            await db.transaction_query(`update orders set customer_hat_id=(?) where id=(?)`, [hat_id, order_id], conn);
+        }
+
+        // the changed wing is saved as a new one, which belongs to this order only
+        const saved_wing = await wings.save({
+            ...wing, id: 0, customers: [],
+            name: `${String(wing.name || 'order').substring(0, 200)} #${order_id}-${Date.now()}`,
+            babies: babies.map(b => ({ ...b }))
+        }, conn);
+        const wing_id = saved_wing.wing_id;
+
+        const num_of_hats = Number(order.num_of_hats) > 0 ? Number(order.num_of_hats) : 1;
+        const total_wings = wing_quantity * num_of_hats;
+
+        // the tails: half of the wings on each side, what is missing is the overdraft
+        const tails_per_side = total_wings / 2;
+        const overdraft_r = await customers.moveTailsToOrder(order.tails_allocation_id_r, tails_per_side, conn);
+        const overdraft_l = await customers.moveTailsToOrder(order.tails_allocation_id_l, tails_per_side, conn);
+        for(const [side, allocation_id, overdraft] of [['r', order.tails_allocation_id_r, overdraft_r], ['l', order.tails_allocation_id_l, overdraft_l]]){
+            await transaction_history.track_tails_to_order(conn, {
+                allocation_id, customer_hat_id: hat_id, count: tails_per_side - overdraft, user: currentUserId, side
+            });
+        }
+
+        const missing = [];
+        if(!was_tentative){
+            for(const [segment, allocation_id] of [['wall', order.wall_allocation_id], ['crown', order.crown_allocation_id]]){
+                const result = await take_babies(allocation_id, babies_needed(babies, segment === 'crown', total_wings, old_lengths), conn);
+                await transaction_history.track_babies_to_order(conn, {
+                    allocation_id, customer_hat_id: hat_id, babies: result.taken, user: currentUserId, wing_id
+                });
+                missing.push(...result.missing.map(m => ({ segment, ...m })));
+            }
+        }
+
+        await db.transaction_query(
+            `update customer_hats set wing_id=(?), shorten_top_by=(?), shorten_crown_by=(?), mayler_width=(?), hr_width=(?), hl_width=(?),
+                crown_visible=(?), crown_length=(?), missing_babies=(?)
+            where id=(?)`,
+            [wing_id, changes.shorten_top_by ?? 0, changes.shorten_crown_by ?? 0, changes.mayler_width, changes.hr_width, changes.hl_width,
+                changes.crown_visible ?? 0, changes.crown_length ?? 0, missing.length ? JSON.stringify(missing) : null, hat_id], conn);
+        await db.transaction_query(
+            `update orders set wing_quantity=(?), kippa_size=(?), diameter_inches=(?), white_hair=(?), white_hair_notes=(?),
+                tails_overdraft_l=(?), tails_overdraft_r=(?)
+            where id=(?)`,
+            [wing_quantity, changes.kippa_size, changes.diameter_inches, helper.var_to_bool(changes.white_hair), changes.white_hair_notes ?? null,
+                overdraft_l, overdraft_r, order_id], conn);
+        // the previous wing is not needed anymore, unless another hat still has it
+        await db.transaction_query(
+            `delete from wings where id=(?)
+                and not exists (select 1 from customer_hats where wing_id=(?))
+                and not exists (select 1 from wings_customers where wing_id=(?))`,
+            [before.wing_id, before.wing_id, before.wing_id], conn);
+
+        const order_status = missing.length ? 'onhold' : current.order_status;
+        await db.transaction_query(
+            `insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
+            [order_id, new Date(), order_status, i18n.tr(missing.length ? 'server:orders.edited_missing' : 'server:orders.edited'), currentUserId], conn);
+
+        await db.transaction_commit(conn);
+        return {
+            message: i18n.tr(missing.length ? 'server:orders.updated_onhold' : 'server:orders.updated'),
+            order_status,
+            missing_babies: missing
+        };
+    }
+    catch(error){
+        logger.error(error.message);
+        await db.transaction_rollback(conn);
+        throw(error);
+    }
+    finally {
+        await db.transaction_release(conn);
+    }
+}
+
 // the order of the statuses in the list (and what the status column is sorted by)
 const ORDER_STATUSES = ['new', 'tentative', 'inline', 'shipped', 'onhold', 'ready', 'completed', 'cancelled'];
 
@@ -679,6 +914,10 @@ async function get_order_details(order_id, currentUserId){
         o.order_notes order_notes,
         ch.order_date original_order_date,
         ch.wing_id wing_id,
+        ch.customer_id customer_id,
+        ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_l, ch.tails_material_id_r,
+        ch.missing_babies,
+        o.num_of_hats,
         w.knife_id knife_id,
         w.split_l1 split_l1, w.top_tilt top_tilt, w.top_opening top_opening, w.crown_tilt crown_tilt, w.left_tilt left_tilt, w.right_tilt right_tilt,
         k.name knife_name,
@@ -717,6 +956,14 @@ async function get_order_details(order_id, currentUserId){
           `);
         const babies = helper.emptyOrRows(wing_babies);
         order_details.babies = babies;          
+
+        // the missing babies, as the allocations are now
+        order_details.missing_babies = await with_current_stock(parse_missing(order_details.missing_babies), order_details, db.query);
+        const first_status = helper.emptyOrSingle(await db.query(
+            `select order_status from orders_status where order_id=(?) order by date asc, id asc limit 1`, [order_id]));
+        order_details.babies_reserved = first_status.order_status !== 'tentative';
+        order_details.can_edit = EDITABLE_STATUSES.includes(order_details.last_status) &&
+            await can_user_access_customer_orders(currentUserId, order_customer_id, "C");
     }
 
     return order_details;
@@ -854,7 +1101,7 @@ async function return_order_material(order_id, currentUserId, conn){
     const order = helper.emptyOrSingle(await db.transaction_query(
         `select o.id, o.customer_hat_id, o.wing_quantity, o.num_of_hats, o.tails_overdraft_l, o.tails_overdraft_r,
             ch.customer_id, ch.wing_id, ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_l, ch.tails_material_id_r,
-            ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r
+            ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r, ch.missing_babies
         from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
         where o.id=(?)`,
         [order_id], conn));
@@ -863,10 +1110,8 @@ async function return_order_material(order_id, currentUserId, conn){
     }
 
     // a tentative order did not take any babies from the allocations
-    const first_status = helper.emptyOrSingle(await db.transaction_query(
-        `select order_status from orders_status where order_id=(?) order by date asc, id asc limit 1`,
-        [order_id], conn));
-    const was_tentative = !helper.isEmptyObj(first_status) && first_status["order_status"] === 'tentative';
+    const was_tentative = await order_was_tentative(order_id, conn);
+    const never_taken = parse_missing(order.missing_babies);
 
     const num_of_hats = Number(order.num_of_hats) > 0 ? Number(order.num_of_hats) : 1;
     const wings = Number(order.wing_quantity) * num_of_hats;
@@ -927,7 +1172,13 @@ async function return_order_material(order_id, currentUserId, conn){
             `select length, count(length) * (?) count
             from wings_babies where parent_wing_id=(?) and position ${is_crown ? '' : 'not '}like 'C%'
             group by length`,
-            [wings, order.wing_id], conn)).map(b => ({ length: b.length, count: Number(b.count) }));
+            [wings, order.wing_id], conn)).map(b => ({
+                length: b.length,
+                // the babies which were missing were never taken
+                count: Number(b.count) - never_taken
+                    .filter(m => m.segment === segment && Math.abs(m.length - b.length) < 0.001)
+                    .reduce((total, m) => total + m.count, 0)
+            })).filter(b => b.count > 0);
         for(const b of babies){
             const updated = await db.transaction_query(
                 `update allocation_babies set
@@ -1048,6 +1299,41 @@ async function update_order_property(propertyDetails, currentUserId, active_conn
     }
 }
 
+// Takes the babies an order was missing from its allocations; refuses (409) while they do not have all of them.
+// Call inside the transaction which changes the status.
+async function take_missing_babies(order_id, currentUserId, conn){
+    const hat = helper.emptyOrSingle(await db.transaction_query(
+        `select ch.id, ch.wing_id, ch.wall_allocation_id, ch.crown_allocation_id, ch.missing_babies
+        from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
+        where o.id=(?) for update`,
+        [order_id], conn));
+    const missing = parse_missing(hat.missing_babies);
+    if(missing.length == 0){
+        return;
+    }
+    const taken = { wall: [], crown: [] };
+    const still_missing = [];
+    for(const entry of missing){
+        const allocation_id = entry.segment === 'crown' ? hat.crown_allocation_id : hat.wall_allocation_id;
+        const result = await take_babies(allocation_id, [entry], conn);
+        taken[entry.segment].push(...result.taken);
+        still_missing.push(...result.missing);
+    }
+    if(still_missing.length > 0){
+        // the caller rolls back what was taken
+        throw i18n.translatable_error(409, 'server:orders.missing_babies', {
+            list: still_missing.map(m => `${m.length} x ${m.count}`).join(', ')
+        });
+    }
+    for(const segment of ['wall', 'crown']){
+        await transaction_history.track_babies_to_order(conn, {
+            allocation_id: segment === 'crown' ? hat.crown_allocation_id : hat.wall_allocation_id,
+            customer_hat_id: hat.id, babies: taken[segment], user: currentUserId, wing_id: hat.wing_id
+        });
+    }
+    await db.transaction_query(`update customer_hats set missing_babies=null where id=(?)`, [hat.id], conn);
+}
+
 // Changes the status of an order: a new record in orders_status (the latest record is the current status).
 // The change must be one the current status allows (STATUS_TRANSITIONS).
 async function change_order_status(order_id, new_status, notes, currentUserId, active_connection=null){
@@ -1082,6 +1368,11 @@ async function change_order_status(order_id, new_status, notes, currentUserId, a
             throw i18n.translatable_error(409, 'server:orders.status_change_not_allowed', { from: current_status, to: new_status });
         }
 
+        // an order with missing babies can only be cancelled, until the allocations have them; then they are taken
+        if(new_status !== 'cancelled'){
+            await take_missing_babies(order_id, currentUserId, active_connection);
+        }
+
         const date = new Date();
         await db.transaction_query(
             `insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
@@ -1091,6 +1382,9 @@ async function change_order_status(order_id, new_status, notes, currentUserId, a
         let returned = null;
         if(new_status === 'cancelled'){
             returned = await return_order_material(order_id, currentUserId, active_connection);
+            await db.transaction_query(
+                `update customer_hats set missing_babies=null where id=(select customer_hat_id from orders where id=(?))`,
+                [order_id], active_connection);
             // every order placed raised the customer's order sequence number, so a cancelled one lowers it (never below 1)
             await db.transaction_query(
                 `update customers set order_seq_number=greatest(order_seq_number-1, 1) where id=(?)`,
@@ -1144,6 +1438,7 @@ async function delete_customer_orders(customer_id, currentUserId, conn){
 
 module.exports = {
     create,
+    update,
     delete_customer_orders,
     user_has_orders_area_permission,
     change_order_status,

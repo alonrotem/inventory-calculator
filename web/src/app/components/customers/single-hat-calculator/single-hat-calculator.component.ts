@@ -1,9 +1,9 @@
-import { AfterViewInit, ChangeDetectorRef, Component, HostListener, Input, OnInit, viewChild, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, HostListener, Input, OnInit, viewChild, ViewChild, inject, Output, EventEmitter } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgSelectComponent, NgSelectModule } from '@ng-select/ng-select';
 import { WingsService } from '../../../services/wings.service';
-import { Bank_Allocation_Type, Customer, Customer_Bank_Baby_Allocation, CustomerHat, KnifeListItem, RawMaterialBasicDetails, Status, Wing, WingBaby, WingsListItem } from '../../../../types';
-import { DecimalPipe, formatDate, JsonPipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { Bank_Allocation_Type, Customer, Customer_Bank_Baby_Allocation, CustomerHat, KnifeListItem, OrderDetails, OrderUpdate, RawMaterialBasicDetails, Status, Wing, WingBaby, WingsListItem } from '../../../../types';
+import { DecimalPipe, formatDate, JsonPipe, NgClass, NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
 import { WingDiagramComponent } from '../../wings/wing-diagram/wing-diagram.component';
 import { WingBabyEdit, applyBabyEdit } from '../../wings/wing-diagram/wing-baby-edit';
 import { PrefixPipe } from '../../../utils/pipes/prefix-pipe';
@@ -67,7 +67,8 @@ import { TranslationKey } from '../../../i18n/translation-keys';
     OrderAdvisorComponent, ModalDialogComponent, JsonPipe, SortBabiesPipe,
     CrownEditorComponent,
     WingsEditorComponent,
-    PageLoadingComponent
+    PageLoadingComponent,
+    NgTemplateOutlet
 ],
   templateUrl: './single-hat-calculator.component.html',
   styleUrl: './single-hat-calculator.component.scss'
@@ -80,6 +81,14 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   raw_material_names: RawMaterialBasicDetails[] = []; //populating the raw material selectors
   raw_material_names_babies: RawMaterialBasicDetails[] = []; //populating the raw material selectors
   raw_material_names_tails: RawMaterialBasicDetails[] = []; //populating the raw material selectors
+
+  /** Set to edit an existing order (new or tentative) instead of placing one: the materials and allocations are locked. */
+  @Input() edit_order: OrderDetails | null = null;
+  @Output() order_updated = new EventEmitter<void>();
+  @Output() edit_closed = new EventEmitter<void>();
+  saving_order = false;
+  private order_wing: Wing | null = null;   // the wing as the order has it
+  private edit_snapshot = '';               // empty until the order is loaded
 
   //the current customer object
   @Input() customer: Customer = {
@@ -171,7 +180,10 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   hat_babies: aggregated_babies[] = []; //containing aggregated babies with length, quantity and num of hats
   crown_babies: aggregated_babies[] = []; //crown_babies are used only if the allocations are split between hat and crown
 
-  order_amount: number = -1;
+  // when editing, the number of hats of the order is fixed
+  private _order_amount: number = -1;
+  get order_amount(): number { return this.edit_order ? this.order_hats : this._order_amount; }
+  set order_amount(value: number) { this._order_amount = value; }
   total_babies_per_hat: number = 0;
   
   selected_wing_name:string = "";
@@ -371,7 +383,10 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     const customer_id = Number(this.activatedRoute.snapshot.queryParamMap.get('id'));
 
     this.length_editor.crown_babies_quantity_changed.subscribe((new_length: number) => this.crown_babies_quantity_changed(new_length));
-    this.wingsService.getWings_for_customer(customer_id).subscribe(wingsListInfo => {
+    if(this.edit_order) {
+      this.load_order_wing();
+    }
+    else this.wingsService.getWings_for_customer(customer_id).subscribe(wingsListInfo => {
       console.log("wingsListInfo: ", wingsListInfo);
       this.wings = wingsListInfo.data.sort((w1:WingsListItem, w2:WingsListItem) => {
         //this.console.log(w1.name);
@@ -527,6 +542,12 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
             this.raw_material_names_tails = names.filter(n=> n.is_usable_for_h_material);
               //.filter(material => raw_material_ids_with_tails_allocations.find(id => id == material.id));
 
+
+          if(this.edit_order) {
+            this.apply_edit_order();
+            this.loading = false;
+            return;
+          }
 
           let hat_material = this.activatedRoute.snapshot.queryParamMap.get('w_mat');
           if(hat_material) {
@@ -686,7 +707,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
 
     //console.log("-- after calculations, order amount ", this.order_amount);
-    this.advisor.runCalculations();
+    this.advisor?.runCalculations();   // there is no advisor when editing an order
   }
  
   //invoked when the selection dialog is closed
@@ -1604,6 +1625,236 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         }
       },
     });
+  }
+
+  // ---------- editing an existing order ----------
+
+  private get order_hats(): number { return this.edit_order?.num_of_hats || 1; }
+
+  /** The wing of the order, then the customer with its allocations (see apply_edit_order). */
+  private load_order_wing() {
+    this.wingsService.getWing(this.edit_order!.wing_id!).subscribe({
+      next: (wing: Wing) => {
+        this.order_wing = wing;
+        this.getCustomer(this.edit_order!.customer_id!);
+      },
+      error: (error) => {
+        console.log(error);
+        this.toastService.showError(this.translation.t('customers:order_editor.edit_load_failed'));
+        this.edit_closed.emit();
+      }
+    });
+  }
+
+  /** Fills the page with the order. */
+  private apply_edit_order() {
+    const order = this.edit_order!;
+    const copy = (): Wing => JSON.parse(JSON.stringify(this.order_wing));
+    // copies, as what the order holds is added to them: it is available to the order
+    this.customer = {
+      ...this.customer,
+      babies: this.customer.babies.map(b => ({ ...b })),
+      banks_baby_allocations: this.customer.banks_baby_allocations.map(a => ({ ...a }))
+    };
+    const allocation = (id: number | null | undefined) => this.customer.banks_baby_allocations.find(a => a.id == id) ?? null;
+    const units = (a: Customer_Bank_Baby_Allocation | null) => this.customer.banks.find(b => b.id == a?.customer_bank_id)?.raw_material_quantity_units ?? '';
+
+    this.wall_alocation = allocation(order.wall_allocation_id);
+    this.crown_allocation = allocation(order.crown_allocation_id);
+    this.tails_allocation_l = allocation(order.tails_allocation_id_l);
+    this.tails_allocation_r = allocation(order.tails_allocation_id_r);
+    this.wall_allocation_units = units(this.wall_alocation);
+    this.crown_allocation_units = units(this.crown_allocation);
+    this.tails_allocation_units = units(this.tails_allocation_l ?? this.tails_allocation_r);
+
+    const wings = order.wing_quantity * this.order_hats;
+    if (this.tails_allocation_l) {
+      this.tails_allocation_l.tails_quantity += wings / 2 - (order.tails_overdraft_l || 0);
+    }
+    if (this.tails_allocation_r) {
+      this.tails_allocation_r.tails_quantity += wings / 2 - (order.tails_overdraft_r || 0);
+    }
+    if (order.babies_reserved) {
+      for (const segment of ['wall', 'crown'] as const) {
+        const allocation_id = segment == 'crown' ? order.crown_allocation_id : order.wall_allocation_id;
+        for (const [length, count] of this.babies_per_length(this.order_wing!, segment, wings)) {
+          const never_taken = (order.missing_babies ?? [])
+            .filter(m => m.segment == segment && m.length == length)
+            .reduce((total, m) => total + m.count, 0);
+          const stock = this.customer.babies.find(b => b.allocation_id == allocation_id && b.length == length);
+          if (stock) {
+            stock.quantity += count - never_taken;
+          }
+          else {
+            this.customer.babies.push({ id: 0, allocation_id, length, quantity: count - never_taken, quantity_in_pending_orders: 0 });
+          }
+        }
+      }
+    }
+
+    Object.assign(this.customerHat, {
+      customer_id: order.customer_id,
+      hat_material_id: order.hat_material_id,
+      crown_material_id: order.crown_material_id,
+      tails_material_id_l: order.tails_material_id_l || null,
+      tails_material_id_r: order.tails_material_id_r || null,
+      wall_allocation_id: order.wall_allocation_id,
+      crown_allocation_id: order.crown_allocation_id,
+      tails_allocation_id_l: order.tails_allocation_id_l || null,
+      tails_allocation_id_r: order.tails_allocation_id_r || null,
+      wing_quantity: order.wing_quantity,
+      mayler_width: order.mayler_width,
+      hl_width: order.hl_width,
+      hr_width: order.hr_width,
+      white_hair: !!order.white_hair,
+      white_hair_notes: order.white_hair_notes ?? '',
+      // the wing of the order is already shortened: the sliders shorten it further
+      shorten_top_by: 0,
+      shorten_crown_by: 0,
+      original_wing_name: order.wing_name,
+      wing: copy()
+    });
+    this.wing_original = copy();
+    this.wing_unchanged = copy();
+    this.crown_width_original = this.order_wing!.crown_width;
+    this.is_wing_customized = false;
+    this.selected_wing_id = order.wing_id!;
+    this.selected_wing_name = order.wing_name;
+    this.use_the_same_allocation_for_wall_and_crown =
+      order.hat_material_id == order.crown_material_id && order.wall_allocation_id == order.crown_allocation_id;
+    this.use_the_same_allocation_for_l_and_r_h_material =
+      order.tails_material_id_l == order.tails_material_id_r && order.tails_allocation_id_l == order.tails_allocation_id_r;
+    this.is_hat_tentative = !order.babies_reserved;
+    this.allow_shortening_material_babies_in_pairs =
+      this.raw_material_names.find(m => m.id == order.hat_material_id)?.allow_shortening_babies_in_pairs ?? false;
+    this.kippa_size = order.kippa_size;
+    this.diameter_inches = order.diameter_inches;
+
+    this.sync_knife_selector();
+    this.diagram?.setColors(this.globalsService.currentTheme());
+    this.update_table_instructions();
+    this.recalculate_hat_size();
+    this.calculateVisibleCrown();
+    this.aggregateHatBabiesAndMatchingAllocations();
+    this.edit_snapshot = this.snapshot();
+  }
+
+  /** How many babies of each length the wall (or the crown) of a wing needs, for a number of wings. */
+  private babies_per_length(wing: Wing, segment: 'wall' | 'crown', wings: number): Map<number, number> {
+    const needed = new Map<number, number>();
+    for (const baby of wing.babies) {
+      if (baby.position.toUpperCase().startsWith('C') == (segment == 'crown')) {
+        needed.set(baby.length, (needed.get(baby.length) ?? 0) + wings);
+      }
+    }
+    return needed;
+  }
+
+  /** The babies the changed order needs and its allocations do not have. */
+  get missing_for_edit(): { segment: 'wall' | 'crown', length: number, count: number }[] {
+    const order = this.edit_order;
+    if (!order?.babies_reserved || !this.edit_snapshot || !this.customerHat.wing) {
+      return [];
+    }
+    const left = new Map<string, number>();   // the wall and the crown may share an allocation
+    const missing: { segment: 'wall' | 'crown', length: number, count: number }[] = [];
+    for (const segment of ['wall', 'crown'] as const) {
+      const allocation_id = segment == 'crown' ? order.crown_allocation_id : order.wall_allocation_id;
+      for (const [length, count] of this.babies_per_length(this.customerHat.wing, segment, this.customerHat.wing_quantity * this.order_hats)) {
+        const key = allocation_id + '|' + length;
+        const available = left.get(key) ?? this.customer.babies
+          .filter(b => b.allocation_id == allocation_id && b.length == length)
+          .reduce((total, b) => total + Math.max(b.quantity, 0), 0);
+        left.set(key, Math.max(available - count, 0));
+        if (count > available) {
+          missing.push({ segment, length, count: count - available });
+        }
+      }
+    }
+    return missing;
+  }
+
+  private edit_changes(): OrderUpdate {
+    const hat = this.customerHat;
+    return {
+      wing: hat.wing!,
+      wing_quantity: Number(hat.wing_quantity),
+      kippa_size: Number(this.kippa_size),
+      diameter_inches: Number(this.diameter_inches),
+      shorten_top_by: Number(this.edit_order?.shorten_top_by || 0) + Number(hat.shorten_top_by || 0),
+      shorten_crown_by: Number(this.edit_order?.shorten_crown_by || 0) + Number(hat.shorten_crown_by || 0),
+      mayler_width: Number(hat.mayler_width),
+      hr_width: Number(hat.hr_width),
+      hl_width: Number(hat.hl_width),
+      crown_visible: hat.crown_visible,
+      crown_length: hat.crown_length,
+      white_hair: !!hat.white_hair,
+      white_hair_notes: hat.white_hair_notes || ''
+    };
+  }
+
+  /** What the user can change, to tell whether anything was changed. */
+  private snapshot(): string {
+    const { wing, crown_visible, crown_length, ...rest } = this.edit_changes();
+    return JSON.stringify([rest, wing.knife, wing.knife_id ?? null, wing.crown_width, wing.split_l1,
+      wing.top_tilt ?? 0, wing.top_opening ?? 0, wing.crown_tilt ?? 0, wing.left_tilt ?? 0, wing.right_tilt ?? 0,
+      wing.babies.map(b => b.position + ':' + b.length).sort()]);
+  }
+
+  get has_edit_changes(): boolean {
+    return !!this.edit_snapshot && !!this.customerHat.wing && this.snapshot() != this.edit_snapshot;
+  }
+
+  async update_order() {
+    if (this.saving_order || !this.has_edit_changes) {
+      return;
+    }
+    if (this.missing_for_edit.length > 0) {
+      const confirmed = await this.confirm_action.open_with_message({
+        modalTitle: this.translation.t('customers:order_editor.shortage_title'),
+        modalText: this.translation.t('customers:order_editor.shortage_warning'),
+        dialogIcon: faTriangleExclamation,
+        btnYesIcon: faSave,
+        btnYesText: this.translation.t('customers:order_editor.shortage_yes'),
+        btnYesClass: "btn-warning",
+        btnNoText: this.translation.t('common:actions.cancel')
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+    this.saving_order = true;
+    this.ordersService.updateOrder(this.edit_order!.id, this.edit_changes()).subscribe({
+      next: (result) => {
+        this.saving_order = false;
+        this.toastService.showSuccess(result.message);
+        this.order_updated.emit();
+      },
+      error: (error) => {
+        console.log(error);
+        this.saving_order = false;
+        this.toastService.showError(error?.error?.message || this.translation.t('customers:order_editor.update_failed'));
+      }
+    });
+  }
+
+  /** Closes the editing; asks first when changes would be lost. */
+  async close_edit() {
+    if (this.has_edit_changes) {
+      const confirmed = await this.confirm_action.open_with_message({
+        modalTitle: this.translation.t('customers:order_editor.discard_title'),
+        modalText: this.translation.t('customers:order_editor.discard_text'),
+        dialogIcon: faTriangleExclamation,
+        btnYesIcon: faTriangleExclamation,
+        btnYesText: this.translation.t('customers:order_editor.discard_yes'),
+        btnYesClass: "btn-danger",
+        btnNoText: this.translation.t('customers:order_editor.keep_editing')
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+    this.edit_closed.emit();
   }
 
   @HostListener('window:resize', ['$event'])

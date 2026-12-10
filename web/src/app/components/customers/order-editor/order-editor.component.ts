@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, TemplateRef, ViewChild, inject } from '@angular/core';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { SingleHatCalculatorComponent } from '../single-hat-calculator/single-hat-calculator.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../../services/toast.service';
@@ -24,7 +26,7 @@ import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.com
 @Component({
   selector: 'app-order-editor',
   standalone: true,
-  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe],
+  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe, SingleHatCalculatorComponent],
   templateUrl: './order-editor.component.html',
   styleUrl: './order-editor.component.scss'
 })
@@ -95,6 +97,13 @@ export class OrderEditorComponent implements OnInit {
   @ViewChild('status_history_dialog') status_history_dialog!: ModalDialogComponent;
   @ViewChild('material_sources_dialog') material_sources_dialog!: ModalDialogComponent;
 
+  /** The dialog that edits the order (the hat calculator). */
+  @ViewChild('edit_modal') edit_modal!: TemplateRef<unknown>;
+  private modalService = inject(NgbModal);
+  private edit_modal_ref: NgbModalRef | null = null;
+  /** How many babies each wing position is missing (those the allocations still do not have). */
+  missing_by_position: Record<string, number> = {};
+
   /** Where the material of each segment of the hat comes from (the dialog): allocation, bank, purchase and material. */
   material_sources: OrderMaterialSource[] = [];
   material_sources_loading: boolean = false;
@@ -159,8 +168,48 @@ export class OrderEditorComponent implements OnInit {
     this.loading = true;
     this.orderDetails = await firstValueFrom(this.ordersService.getOrder(id));
     //console.dir(this.orderDetails);
+    this.missing_by_position = this.positions_missing();
     this.loading = false;
     this.refreshDiagramPage();   // in the background, so that printing is ready
+  }
+
+  /** The babies missing of each length, shared out between the positions of that length (the changed ones first). */
+  private positions_missing(): Record<string, number> {
+    const result: Record<string, number> = {};
+    const per_position = this.orderDetails.wing_quantity * (this.orderDetails.num_of_hats || 1);
+    for (const missing of this.orderDetails.missing_babies ?? []) {
+      let left = missing.still_missing ?? missing.count;
+      for (const position of missing.positions) {
+        const count = Math.min(per_position, left);
+        if (count > 0) {
+          result[position] = count;
+          left -= count;
+        }
+      }
+    }
+    return result;
+  }
+
+  get has_missing_babies(): boolean {
+    return (this.orderDetails.missing_babies ?? []).some(m => (m.still_missing ?? m.count) > 0);
+  }
+
+  get can_edit(): boolean {
+    return !!this.orderDetails.can_edit && (this.orderDetails.last_status == Status.new || this.orderDetails.last_status == Status.tentative);
+  }
+
+  open_edit() {
+    this.edit_modal_ref = this.modalService.open(this.edit_modal, { fullscreen: true, backdrop: 'static', keyboard: false, scrollable: true });
+  }
+
+  close_edit_dialog() {
+    this.edit_modal_ref?.close();
+    this.edit_modal_ref = null;
+  }
+
+  order_was_updated() {
+    this.close_edit_dialog();
+    this.getOrder(this.orderDetails.id);
   }
 
   goToCustomersList(){
@@ -180,7 +229,9 @@ export class OrderEditorComponent implements OnInit {
 
   /** The statuses the order can be changed to (none when it is in a final status, or the user may not change statuses). */
   get next_statuses(): Status[] {
-    return this.can_change_status ? (STATUS_TRANSITIONS[this.orderDetails.last_status as Status] ?? []) : [];
+    const statuses = this.can_change_status ? (STATUS_TRANSITIONS[this.orderDetails.last_status as Status] ?? []) : [];
+    // while babies are missing, the order can only be cancelled
+    return this.has_missing_babies ? statuses.filter(status => status == Status.cancelled) : statuses;
   }
 
   openUpdateStatus(){
@@ -210,6 +261,9 @@ export class OrderEditorComponent implements OnInit {
         this.orderDetails.last_status = result.order_status;
         this.orderDetails.last_update_date = new Date(result.date);
         this.toastService.showSuccess(this.translation.t('customers:order_editor.status_updated', { status: this.translation.enumLabel('customers:order_status.', result.order_status) }));
+        if (this.orderDetails.missing_babies?.length) {
+          this.getOrder(order_id);   // the missing babies were taken, or the order was cancelled
+        }
       },
       error: (error) => {
         console.log(error);

@@ -32,7 +32,14 @@
     "placed": "ההזמנה בוצעה בהצלחה.",
     "invalid_status": "סטטוס הזמנה לא תקין",
     "status_change_not_allowed": "לא ניתן לשנות הזמנה בסטטוס '{{from}}' ל-'{{to}}'",
-    "status_change_not_permitted": "למשתמש אסור לשנות סטטוס של הזמנות"
+    "status_change_not_permitted": "למשתמש אסור לשנות סטטוס של הזמנות",
+    "edit_not_allowed": "ניתן לערוך רק הזמנות חדשות או טנטטיביות",
+    "invalid_update": "פרטי ההזמנה אינם תקינים",
+    "updated": "ההזמנה עודכנה",
+    "updated_onhold": "ההזמנה עודכנה והושהתה, כי חסרים babies",
+    "edited": "ההזמנה נערכה",
+    "edited_missing": "ההזמנה נערכה, חסרים babies",
+    "missing_babies": "עדיין חסרים babies בהקצאות (אורך x כמות: {{list}}), ולכן לא ניתן לשנות את הסטטוס"
   },
   "raw": {
     "exists": "כבר קיים חומר בשם {{name}} ובצבע {{color}}",

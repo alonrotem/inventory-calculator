@@ -24,6 +24,27 @@ const { auth_request } = require('../middleware/auth_request');
     }
   });
 
+  router.put('/:id',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`put /orders/${req.params.id}`);
+      try {
+        logger.debug(`Body: ${ JSON.stringify(req.body) }`)
+        const response = await orders.update(req.params.id, req.body, req["auth_token"].id);
+        logger.debug(`RESPONSE: ${JSON.stringify(response)}`);
+        res.json(response);
+      }
+      catch (err) {
+        logger.error(`Error updating order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
   router.get('/', 
     auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]), 
     async function(req, res, next) {

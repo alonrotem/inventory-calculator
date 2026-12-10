@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
-import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource } from '../../types';
+import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource, OrderUpdate } from '../../types';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -14,6 +14,10 @@ export class OrdersService {
   createOrder = (customerHat: CustomerHat): Observable<any> => {
     return this.apiService.put(`${environment.serverUrl}/orders/`, customerHat, { });
   };
+
+  updateOrder(order_id: number, changes: OrderUpdate): Observable<{ message: string, order_status: string }> {
+    return this.apiService.put(`${environment.serverUrl}/orders/${order_id}`, changes, { });
+  }
 
   getOrders = (params: ListParams, customer_id: number): Observable<OrdersList> => {
     if(customer_id > 0)

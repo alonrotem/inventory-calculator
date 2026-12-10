@@ -289,3 +289,9 @@ datalist {
   border-radius: 10px;
   text-align: center;
 }
+
+.edit-order-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin: 13px 0;
+}

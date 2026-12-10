@@ -660,6 +660,7 @@ CREATE TABLE  IF NOT EXISTS `customer_hats`
 	`crown_length`	float not null default 0,
     
     `order_date`	DATE NULL,
+    `missing_babies`	JSON NULL,	# babies an edited order needs and its allocations do not have: [{segment, length, count, positions}]
  
 	PRIMARY KEY (`id`),
 	CONSTRAINT fk_customer_hats_wall_material_id

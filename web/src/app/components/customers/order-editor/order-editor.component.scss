@@ -269,3 +269,22 @@
     padding: 3px 10px;
     display: inline-block;    
 }
+
+/* a baby the allocations do not have */
+.missing-baby {
+    background-color: #ffc107 !important;
+    color: #000 !important;
+    font-weight: bold;
+}
+
+/* the marks of the missing babies are printed too, with their color; the banner above the sheet is not */
+@media print {
+    .missing-banner {
+        display: none !important;
+    }
+
+    .missing-baby {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

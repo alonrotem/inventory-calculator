@@ -1,3 +1,19 @@
+<!-- editing an order: its buttons (at the top and at the bottom), and what is missing -->
+<ng-template #edit_buttons>
+  <div class="edit-order-buttons">
+    <button type="button" class="btn btn-secondary" (click)="close_edit()">{{ 'customers:order_editor.close_edit' | t }}</button>
+    <button type="button" class="btn btn-success" (click)="update_order()" [disabled]="saving_order || !has_edit_changes">
+      <fa-icon [icon]="saving_order ? faArrowsRotate : faSave" [animation]="saving_order ? 'spin' : undefined"></fa-icon> {{ 'customers:order_editor.update' | t }}
+    </button>
+  </div>
+  <div class="alert alert-warning" *ngIf="missing_for_edit.length > 0">
+    <div><fa-icon [icon]="faTriangleExclamation"></fa-icon> <strong>{{ 'customers:order_editor.shortage_warning' | t }}</strong></div>
+    <div *ngFor="let item of missing_for_edit">
+      {{ 'customers:order_editor.shortage_line' | t: { segment: (item.segment | tenum: 'customers:order_editor.segment.'), length: item.length, count: item.count } }}
+    </div>
+  </div>
+</ng-template>
+
 <!-- dialogs-->
 <app-confirmation-dialog #confirm_action />
 
@@ -162,8 +178,12 @@
 <div class="row justify-content-center" [hidden]="loading">
   <div class="col-xl-9 col-lg-11">
 
+    <ng-container *ngIf="edit_order">
+      <ng-container *ngTemplateOutlet="edit_buttons"></ng-container>
+    </ng-container>
+
     <!-- Top buttons row -->
-    <div class="row">
+    <div class="row" *ngIf="!edit_order">
       <div class="col" style="display: flex; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 13px;">
         <button class="btn btn-warning" [routerLink]="'/inventory/customer/editor'" [queryParams]="{ id: this.customer.id }">
           <div><fa-icon [icon]="faArrowLeft"></fa-icon> {{ 'customers:calc.back_to_customer' | t: { name: customer.name } }}</div>
@@ -176,7 +196,7 @@
     <!--/Top buttons row -->
 
     <!-- Row for choosing a wing design-->
-    <div class="row" *ngIf="!customer.is_demo_customer">
+    <div class="row" *ngIf="!customer.is_demo_customer && !edit_order">
       <div class="col">
         <div style="display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; border: 1px solid; border-radius: 10px; margin: 20px 0px;padding: 20px;">
         <div style="margin-inline-end: 10px;">
@@ -236,6 +256,7 @@
               <div class="ng-autocomplete">
                 <ng-select
                   #wall_material_selector
+                  [readonly]="!!edit_order" [clearable]="!edit_order"
                   [placeholder]="'customers:calc.wall_placeholder' | t"
                   (change)="wall_material_changed($event)"
                   (clear)="wall_material_cleared()"
@@ -275,7 +296,7 @@
                       <span class="text-danger">{{ 'customers:calc.choose_allocation_error' | t }}</span>
                     </div>
                   </div>
-                  <div class="section-btn-wrapper">
+                  <div class="section-btn-wrapper" *ngIf="!edit_order">
                     <button  
                       class="btn btn-success" 
                       style="padding-block: 0px 1px; padding-inline: 5px 11px;" 
@@ -305,7 +326,7 @@
           <div class="hat-info-section" [hidden]="raw_material_names.length == 0">
             <div><strong>{{ 'customers:calc.crown_material' | t }}</strong></div>
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" [(ngModel)]="use_the_same_allocation_for_wall_and_crown"  id="chkHMaterial_crown_is_wall" (change)="chkCrown_allocation_is_wall_allocation_changed()">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="use_the_same_allocation_for_wall_and_crown"  id="chkHMaterial_crown_is_wall" [disabled]="!!edit_order" (change)="chkCrown_allocation_is_wall_allocation_changed()">
             <label class="form-check-label" for="chkHMaterial_crown_is_wall">
               {{ 'customers:calc.same_as_wall' | t }}
             </label>
@@ -314,6 +335,7 @@
             <div class="ng-autocomplete">
               <ng-select
                 #crown_material_selector
+                [readonly]="!!edit_order" [clearable]="!edit_order"
                 [placeholder]="'customers:calc.crown_placeholder' | t"
                 (change)="crown_material_changed($event)"
                 (clear)="crown_material_cleared()"
@@ -352,7 +374,7 @@
                   <span class="text-danger">{{ 'customers:calc.choose_allocation_error' | t }}</span>
                 </div>
               </div>
-              <div class="section-btn-wrapper">
+              <div class="section-btn-wrapper" *ngIf="!edit_order">
                 <button  
                   class="btn btn-success" 
                   style="padding-block: 0px 1px; padding-inline: 5px 11px;" 
@@ -381,6 +403,7 @@
       <div class="ng-autocomplete">
         <ng-select
           #tails_l_material_selector
+          [readonly]="!!edit_order" [clearable]="!edit_order"
           [placeholder]="'customers:calc.h_l_placeholder' | t"
           (change)="tails_material_changed($event, null)"
           (clear)="tails_material_cleared('l')"
@@ -419,7 +442,7 @@
             <span class="text-warning">{{ 'customers:calc.choose_allocation_optional' | t }}</span>
           </div>
         </div>
-        <div class="section-btn-wrapper">
+        <div class="section-btn-wrapper" *ngIf="!edit_order">
           <button  
             class="btn btn-success" 
             style="padding-block: 0px 1px; padding-inline: 5px 11px;" 
@@ -444,7 +467,7 @@
     <div><strong>{{ 'customers:calc.h_r' | t }}</strong></div>
 
     <div class="form-check">
-      <input class="form-check-input" type="checkbox" [(ngModel)]="use_the_same_allocation_for_l_and_r_h_material"  id="chkHMaterial_L_is_R" (change)="use_the_same_allocation_for_l_and_r_h_material_changed()">
+      <input class="form-check-input" type="checkbox" [(ngModel)]="use_the_same_allocation_for_l_and_r_h_material"  id="chkHMaterial_L_is_R" [disabled]="!!edit_order" (change)="use_the_same_allocation_for_l_and_r_h_material_changed()">
       <label class="form-check-label" for="chkHMaterial_L_is_R">
         {{ 'customers:calc.same_as_l' | t }}
       </label>
@@ -453,6 +476,7 @@
       <div class="ng-autocomplete">
         <ng-select
           #tails_r_material_selector
+          [readonly]="!!edit_order" [clearable]="!edit_order"
           [placeholder]="'customers:calc.h_r_placeholder' | t"
           (change)="tails_material_changed(null, $event)"
           (clear)="tails_material_cleared('r')"
@@ -492,7 +516,7 @@
             <span class="text-warning">{{ 'customers:calc.choose_allocation_optional' | t }}</span>
           </div>
         </div>
-        <div class="section-btn-wrapper">
+        <div class="section-btn-wrapper" *ngIf="!edit_order">
           <button  
             class="btn btn-success" 
             style="padding-block: 0px 1px; padding-inline: 5px 11px;" 
@@ -1050,9 +1074,9 @@
   </div>
   <!--/H Material analysis -->
 
-  <div [hidden]="is_hat_tentative"><h6>{{ 'customers:calc.max_hats' | t: { count: total_num_of_possible_hats } }}</h6></div>
+  <div [hidden]="is_hat_tentative || edit_order"><h6>{{ 'customers:calc.max_hats' | t: { count: total_num_of_possible_hats } }}</h6></div>
 
-  <div>
+  <div *ngIf="!edit_order">
     <app-order-advisor
       #advisor
       [hidden]="is_hat_tentative"
@@ -1173,5 +1197,9 @@
   <div>{{ 'customers:calc.place.no_wing' | t }}</div>
   <div>{{ 'customers:calc.place.load_setup' | t }}</div>
 </div>
+
+<ng-container *ngIf="edit_order">
+  <ng-container *ngTemplateOutlet="edit_buttons"></ng-container>
+</ng-container>
 
 </div></div>

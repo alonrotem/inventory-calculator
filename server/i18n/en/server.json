@@ -32,7 +32,14 @@
     "placed": "Order placed successfully.",
     "invalid_status": "Invalid order status",
     "status_change_not_allowed": "An order that is '{{from}}' cannot be changed to '{{to}}'",
-    "status_change_not_permitted": "User is not allowed to change the status of orders"
+    "status_change_not_permitted": "User is not allowed to change the status of orders",
+    "edit_not_allowed": "Only new or tentative orders can be edited",
+    "invalid_update": "The order details are not valid",
+    "updated": "The order was updated",
+    "updated_onhold": "The order was updated and put on hold, because babies are missing",
+    "edited": "Order edited",
+    "edited_missing": "Order edited, babies are missing",
+    "missing_babies": "Babies are still missing in the allocations (length x count: {{list}}), so the status cannot be changed"
   },
   "raw": {
     "exists": "A material with the name {{name}} and color {{color}} already exists",

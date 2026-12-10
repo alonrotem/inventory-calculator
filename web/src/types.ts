@@ -670,6 +670,42 @@ export interface OrderDetails {
     crown_tilt?: number;
     left_tilt?: number;
     right_tilt?: number;
+    wing_id?: number;
+    customer_id?: number;
+    num_of_hats?: number;
+    hat_material_id?: number;
+    crown_material_id?: number;
+    tails_material_id_l?: number | null;
+    tails_material_id_r?: number | null;
+    missing_babies?: MissingBabies[];  // babies the order needs and its allocations did not have when it was edited
+    babies_reserved?: boolean;         // false: a tentative order, which takes no babies from the allocations
+    can_edit?: boolean;                // new or tentative, and the user may place orders for the customer
+}
+
+/** Babies of one length which are missing for an order. */
+export interface MissingBabies {
+    segment: 'wall' | 'crown';
+    length: number;
+    count: number;
+    positions: string[];      // the wing positions of this length, the changed ones first
+    still_missing?: number;   // not in the allocation even now
+}
+
+/** What can be changed in an order which is still new or tentative. */
+export interface OrderUpdate {
+    wing: Wing;
+    wing_quantity: number;
+    kippa_size: number;
+    diameter_inches: number;
+    shorten_top_by: number;
+    shorten_crown_by: number;
+    mayler_width: number;
+    hr_width: number;
+    hl_width: number;
+    crown_visible: number;
+    crown_length: number;
+    white_hair: boolean;
+    white_hair_notes: string;
 }
 
 // in the order of the orders list

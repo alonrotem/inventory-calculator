@@ -386,7 +386,24 @@
       "crown": "$t(common:shared.crown)",
       "hl": "HL",
       "hr": "HR"
-    }
+    },
+    "edit": "עריכת ההזמנה",
+    "edit_title": "עריכת הזמנה {{number}}",
+    "update": "עדכון ההזמנה",
+    "close_edit": "סגירה",
+    "discard_title": "לבטל את השינויים?",
+    "discard_text": "השינויים שביצעת בהזמנה זו יאבדו.",
+    "discard_yes": "ביטול השינויים",
+    "keep_editing": "המשך עריכה",
+    "edit_load_failed": "לא ניתן לטעון את ההזמנה לעריכה",
+    "update_failed": "עדכון ההזמנה נכשל",
+    "shortage_warning": "לא כל ה־babies קיימים בהקצאות העבודה. ההזמנה תושהה עד לאישור.",
+    "shortage_line": "{{segment}} {{length}}: חסרים {{count}}",
+    "shortage_title": "להשהות את ההזמנה?",
+    "shortage_yes": "עדכון והשהיה",
+    "missing_count": "חסרים {{count}}",
+    "missing_warning": "חסרים babies בהקצאות העבודה. לא ניתן לשנות את הסטטוס (מלבד ביטול) עד שיתווספו.",
+    "missing_in_stock": "ה־babies החסרים נמצאים כעת בהקצאות העבודה. הם יילקחו בעת שינוי הסטטוס."
   },
   "advisor": {
     "title": "יועץ כובעים",

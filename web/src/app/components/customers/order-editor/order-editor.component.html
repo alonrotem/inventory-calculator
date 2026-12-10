@@ -30,8 +30,14 @@
         <div class="toolbar">
             <label class="form-check-label ms-2"><input type="checkbox" class="form-check-input" [checked]="thickOutline" (change)="thickOutline = $any($event.target).checked"> {{ 'customers:order_editor.thick_outline' | t }}</label>
             <button class="btn btn-success" *ngIf="unsaved_changes"><fa-icon [icon]="faSave"></fa-icon></button>
+            <button class="btn btn-primary" *ngIf="can_edit && !loading" (click)="open_edit()"><fa-icon [icon]="faPencil"></fa-icon> {{ 'customers:order_editor.edit' | t }}</button>
             <button class="btn btn-secondary" style="margin-inline-end: 0px;" *ngIf="can_see_material_sources && orderDetails.id > 0" (click)="openMaterialSourcesDialog()"><fa-icon [icon]="faSitemap"></fa-icon> {{ 'customers:order_editor.material_sources' | t }}</button>
         </div>        
+
+        <div *ngIf="orderDetails.missing_babies?.length && !loading" class="alert missing-banner" [class.alert-danger]="has_missing_babies" [class.alert-info]="!has_missing_babies">
+            <fa-icon [icon]="faTriangleExclamation"></fa-icon>
+            {{ (has_missing_babies ? 'customers:order_editor.missing_warning' : 'customers:order_editor.missing_in_stock') | t }}
+        </div>
 
         <div class="printable-content" #printSection [class.scope-sheet]="print_scope == 'sheet'" [class.scope-diagram]="print_scope == 'diagram'">
         <div class="sheet-page">
@@ -197,8 +203,8 @@
                     <td>
                         {{ baby.position }}
                     </td>
-                    <td>
-                        {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ baby.length | number: '1.1-1' }}
+                    <td [class.missing-baby]="missing_by_position[baby.position]">
+                        {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ baby.length | number: '1.1-1' }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span>
                     </td>
                 </tr>
             </table>
@@ -210,8 +216,8 @@
                     <td>
                         {{ baby.position }}
                     </td>
-                    <td>
-                        {{ baby.length | number: '1.1-1' }}
+                    <td [class.missing-baby]="missing_by_position[baby.position]">
+                        {{ baby.length | number: '1.1-1' }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span>
                     </td>
                 </tr>
             </table>
@@ -224,7 +230,7 @@
             <!-- Top: should be only one -->
             <div class="field-center" *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'T' : false)">
                 <div>{{ baby.position }}</div>
-                <div>{{ baby.length | number: '1.1-1' }}</div>
+                <div [class.missing-baby]="missing_by_position[baby.position]">{{ baby.length | number: '1.1-1' }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span></div>
             </div>
         </div>
         <div class="col-4">
@@ -234,8 +240,8 @@
                     <td>
                         {{ baby.position }}
                     </td>
-                    <td>
-                        {{ baby.length | number: '1.1-1' }}
+                    <td [class.missing-baby]="missing_by_position[baby.position]">
+                        {{ baby.length | number: '1.1-1' }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span>
                     </td>
                 </tr>
             </table>
@@ -332,6 +338,17 @@
         </div>
     </div>
 </div>
+
+<!-- edit the order: the hat calculator, with the materials and allocations locked -->
+<ng-template #edit_modal>
+  <div class="modal-header">
+    <h4 class="modal-title">{{ 'customers:order_editor.edit_title' | t: { number: '#' + orderDetails.id } }}</h4>
+    <button type="button" class="btn-close" [attr.aria-label]="'common:actions.close' | t" (click)="calculator.close_edit()"></button>
+  </div>
+  <div class="modal-body">
+    <app-single-hat-calculator #calculator [edit_order]="orderDetails" (order_updated)="order_was_updated()" (edit_closed)="close_edit_dialog()" />
+  </div>
+</ng-template>
 
 <!-- change the status of the order -->
 <app-modal-dialog
