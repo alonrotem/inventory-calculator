@@ -728,7 +728,7 @@ recalculateBank(){
             quantity_in_pending_orders: 0
           }];
         }
-        alert("1");
+        //alert("1");
         this.customer = {...this.customer, babies: [...this.babies]};
         if(allocation){
           this.recalculate_remaining_quantity_allocation(allocation);
