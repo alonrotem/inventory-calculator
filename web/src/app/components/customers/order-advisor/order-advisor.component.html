@@ -13,6 +13,26 @@
                 <td [attr.rowspan]="suggestion.alternatives.length + 1">
                     <strong>{{ suggestion.wing_name }}</strong><br/>
                     {{ 'customers:advisor.up_to_hats' | t: { count: suggestion.max_num_of_hats } }}
+                    <div *ngIf="previewWing(suggestion.wing_id) as wing" class="wing-thumbnail"
+                        (mouseenter)="showBigPreview(wing, $event)" (mouseleave)="hideBigPreview()">
+                        <app-wing-diagram
+                            [lefts]="wing.babies | sortbabies | prefix: 'L' : true"
+                            [rights]="wing.babies | sortbabies | prefix: 'R' : true"
+                            [top_length]="wing.babies | sortbabies | prefix: 'TOP' : true"
+                            [crown]="wing.babies | sortbabies | prefix: 'C' : true"
+                            [split_l1]="wing.split_l1"
+                            [top_tilt]="wing.top_tilt ?? 0"
+                            [top_opening]="wing.top_opening ?? 0"
+                            [crown_tilt]="wing.crown_tilt ?? 0"
+                            [left_tilt]="wing.left_tilt ?? 0"
+                            [right_tilt]="wing.right_tilt ?? 0"
+                            [knife_id]="previewKnifeId(wing)"
+                            [max_width]="60"
+                            [show_tooltips]="false"
+                            [highlight_mouseover_baby]="false"
+                            [show_texts]="false"
+                        />
+                    </div>
                 </td>
             </tr>
             <tr *ngFor="let alternative of suggestion.alternatives">
@@ -36,6 +56,26 @@
             </ng-container>
         </tbody>
     </table>
+    </div>
+    <div *ngIf="hovered_preview" class="wing-big-preview" [style.left.px]="hovered_preview.left" [style.top.px]="hovered_preview.top">
+        <strong>{{ hovered_preview.wing.name }}</strong>
+        <app-wing-diagram
+            [lefts]="hovered_preview.wing.babies | sortbabies | prefix: 'L' : true"
+            [rights]="hovered_preview.wing.babies | sortbabies | prefix: 'R' : true"
+            [top_length]="hovered_preview.wing.babies | sortbabies | prefix: 'TOP' : true"
+            [crown]="hovered_preview.wing.babies | sortbabies | prefix: 'C' : true"
+            [split_l1]="hovered_preview.wing.split_l1"
+            [top_tilt]="hovered_preview.wing.top_tilt ?? 0"
+            [top_opening]="hovered_preview.wing.top_opening ?? 0"
+            [crown_tilt]="hovered_preview.wing.crown_tilt ?? 0"
+            [left_tilt]="hovered_preview.wing.left_tilt ?? 0"
+            [right_tilt]="hovered_preview.wing.right_tilt ?? 0"
+            [knife_id]="previewKnifeId(hovered_preview.wing)"
+            [max_width]="470"
+            [max_height]="340"
+            [show_tooltips]="false"
+            [highlight_mouseover_baby]="false"
+        />
     </div>
 </app-modal-dialog>
 

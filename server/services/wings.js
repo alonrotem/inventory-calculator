@@ -159,7 +159,7 @@ async function getAllNonCustomerWingsAndBabies(wing_id_filter) {
       left join wings_babies wb on wb.parent_wing_id=w.id
       where ch.customer_id is null ${wing_filter}
       order by w.id, wb.position`);*/
-      `select w.id w_id, w.name w_n, w.split_l1 splt_l1, w.crown_width cr_wdt, wb.id b_id, wb.position p, wb.length l, w.angled_crown a_c, w.top_tilt t_tilt, w.top_opening t_open, w.crown_tilt c_tilt, w.left_tilt l_tilt, w.right_tilt r_tilt
+      `select w.id w_id, w.name w_n, w.split_l1 splt_l1, w.crown_width cr_wdt, wb.id b_id, wb.position p, wb.length l, w.angled_crown a_c, w.top_tilt t_tilt, w.top_opening t_open, w.crown_tilt c_tilt, w.left_tilt l_tilt, w.right_tilt r_tilt, w.knife_id k_id
         from wings w 
         inner join wings_babies wb on wb.parent_wing_id=w.id
         where

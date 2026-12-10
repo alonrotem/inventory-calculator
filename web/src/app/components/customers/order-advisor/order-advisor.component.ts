@@ -14,11 +14,17 @@ import { HasPermissionPipe } from '../../../utils/pipes/has-permission.pipe';
 import { SettingsService } from '../../../services/settings.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import { WingDiagramComponent } from '../../wings/wing-diagram/wing-diagram.component';
+import { PrefixPipe } from '../../../utils/pipes/prefix-pipe';
+import { SortBabiesPipe } from '../../../utils/pipes/sort-babies-pipe';
+
+/** The size of the bigger wing preview, in px (as in the scss). */
+const BIG_PREVIEW = { width: 500, height: 390 };
 
 @Component({
   selector: 'app-order-advisor',
   standalone: true,
-  imports: [TranslatePipe, NgIf, NgFor, FaIconComponent, ModalDialogComponent, NgSelectModule, FormsModule, DecimalPipe, AsyncPipe, HasPermissionPipe ],
+  imports: [TranslatePipe, NgIf, NgFor, FaIconComponent, ModalDialogComponent, NgSelectModule, FormsModule, DecimalPipe, AsyncPipe, HasPermissionPipe, WingDiagramComponent, PrefixPipe, SortBabiesPipe ],
   templateUrl: './order-advisor.component.html',
   styleUrl: './order-advisor.component.scss'
 })
@@ -57,6 +63,9 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
   @ViewChild("hat_creation_assistant") hat_creation_assistant!: ModalDialogComponent;
 
   user$ = this.usersService.user$
+
+  /** the wing whose bigger preview is shown, and where on the screen */
+  hovered_preview: { wing: Wing; left: number; top: number } | null = null;
 
   allocation_wall_babies: Allocation_Baby[] = [];
   allocation_crown_babies: Allocation_Baby[] = [];
@@ -194,6 +203,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
                 left_tilt: wing.l_tilt ?? 0,
                 right_tilt: wing.r_tilt ?? 0,
                 knife: 0,
+                knife_id: wing.k_id ?? null,
                 babies: babies,
                 allow_shortening_babies_in_pairs: false,
                 customers: [{ id: wing_ids_assigned_to_customer.includes(w_id) ? this.customer_id : 0, name: '', is_demo_customer: false }]
@@ -468,8 +478,34 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
       return "";
     }
 
+    previewWing(wing_id: number): Wing | undefined {
+      return this.systemWings.find(w => w.id == wing_id);
+    }
+
+    /** The knife of a wing's preview; without access to knives the server would refuse, so the default shape is drawn. */
+    previewKnifeId(wing: Wing): number | null {
+      return this.usersService.can('R', 'knives') ? (wing.knife_id ?? null) : null;
+    }
+
+    /** Shows the bigger preview beside the small one: on its right, or on its left when there is no room, and inside the window. */
+    showBigPreview(wing: Wing, event: Event) {
+      const small = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      const gap = 10;
+      let left = small.right + gap;
+      if (left + BIG_PREVIEW.width > window.innerWidth) {
+        left = small.left - gap - BIG_PREVIEW.width;
+      }
+      const top = Math.min(small.top + small.height / 2 - BIG_PREVIEW.height / 2, window.innerHeight - BIG_PREVIEW.height - gap);
+      this.hovered_preview = { wing, left: Math.max(gap, left), top: Math.max(gap, top) };
+    }
+
+    hideBigPreview() {
+      this.hovered_preview = null;
+    }
+
     openAdviseTable() {
       // console.dir(this.wall_allocation);
+      this.hideBigPreview();
       this.advisor_dialog.open();
     }
 

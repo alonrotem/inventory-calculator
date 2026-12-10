@@ -773,6 +773,7 @@ export interface ShortWingsInfo {
     c_tilt?: number;    //crown tilt, degrees (none: 0)
     l_tilt?: number;    //tilt of the lefts, degrees (none: 0)
     r_tilt?: number;    //tilt of the rights, degrees (none: 0)
+    k_id?: number | null; //knife id (none: the default knife)
 }
 
 export interface OrderAdvisorHatsSuggestion {
