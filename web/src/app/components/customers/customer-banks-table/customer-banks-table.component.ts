@@ -27,6 +27,7 @@ import { tap } from 'rxjs';
 import { SettingsService } from '../../../services/settings.service';
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import { TailsQuantityDialogComponent } from '../tails-quantity-dialog/tails-quantity-dialog.component';
 
 @Component({
   selector: 'app-customer-banks-table',
@@ -34,7 +35,7 @@ import { TranslationService } from '../../../i18n/translation.service';
   imports: [TranslatePipe, TranslateEnumPipe, RouterModule, NgFor, FilterPipe, NgIf, FaIconComponent, NgClass,
     DecimalPipe, ConfirmationDialogComponent, BankAllocationDialogComponent,
     BabyEditorDialogComponent, RemainingTailsDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
-    SumPipe, OrderAdvisorComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
+    SumPipe, OrderAdvisorComponent, TailsQuantityDialogComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
   templateUrl: './customer-banks-table.component.html',
   styleUrl: './customer-banks-table.component.scss'
 })
@@ -130,6 +131,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   @ViewChild('babies_picker') babies_picker!: BabyEditorDialogComponent;
   @ViewChild('remaining_dialog') remaining_dialog!: RemainingTailsDialogComponent;
   @ViewChild('history_dialog') history_dialog! : RawMaterialHistoryDialogComponent;
+  @ViewChild('tails_dialog') tails_dialog!: TailsQuantityDialogComponent;
   @ViewChild('allocation_picker') allocation_picker! : AllocationPickerComponent;
   @ViewChildren('order_advisor') order_advisors!: QueryList<OrderAdvisorComponent>;
   faTriangleExclamation: IconDefinition = faTriangleExclamation;
@@ -223,7 +225,10 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
         }
       }
     });
-    // the only place where the remaining tails of a babies allocation are set
+    this.tails_dialog.dialogWrapper.confirm.subscribe(() => {
+      this.tails_quantity_changed(this.tails_dialog.allocation_id, this.tails_dialog.new_quantity);
+    });
+    // the only place where the user says how many tails are left (in babies and tails allocations)
     this.remaining_dialog.dialogWrapper.confirm.subscribe(() => {
       const allocation = this.banks_baby_allocations.find(a => a.id == this.remaining_dialog.allocation_id);
       if(allocation && this.remaining_dialog.remaining !== null) {
@@ -245,7 +250,6 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     });
 
     this.allocation_picker.dialogWrapper.confirm.subscribe((target_allocation_id: number) => {
-      let target_allocation = this.banks_baby_allocations.find(alloc => alloc.id == target_allocation_id);
       let babies_to_delete: number[] = [];
       this.babies.filter(b => b.allocation_id == this.pendingMergedSourceAllocationID).forEach(soure_baby => {
         // find a baby with the destination allocation id
@@ -271,13 +275,6 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
           this.babies.splice(index_of_baby_to_delete, 1);
         }
       }
-      const source_allocation = this.banks_baby_allocations.find(alloc => alloc.id == this.pendingMergedSourceAllocationID);
-      if(source_allocation) {
-        this.recalculate_remaining_quantity_allocation(source_allocation);
-      }
-      if(target_allocation) {
-        this.recalculate_remaining_quantity_allocation(target_allocation);
-      }
       this.pendingMergedSourceAllocationID = -999;
     });
     this.allocation_picker.dialogWrapper.cancel.subscribe(() => { this.pendingMergedSourceAllocationID = -999; });
@@ -290,26 +287,19 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     });
     */
     
-    this.banks_baby_allocations.forEach(alloc => this.recalculate_remaining_quantity_allocation(alloc));
     this.afterViewInit.emit();
   }
 
   /**
-   * What was used of an allocation, a tail for each: what is not left in it (babies allocation: the user says how many are left),
-   * or its tails (in stock and in orders). It is the minimum that the allocation can be reduced to (the red part of the bar).
+   * What was used of an allocation, a tail for each: what is not left in it (the user says how many are left), and for a tails
+   * allocation not less than its tails (in stock and in orders). It is the minimum that the allocation can be reduced to (the red part of the bar).
    */
   allocation_cut(allocation: Customer_Bank_Baby_Allocation): number {
+    const used = Math.max(0, (Number(allocation.quantity) || 0) - (Number(allocation.remaining_quantity) || 0));
     if(allocation.allocation_type == Bank_Allocation_Type.tails) {
-      return (Number(allocation.tails_quantity) || 0) + (Number(allocation.tails_in_orders) || 0);
+      return Math.max(used, (Number(allocation.tails_quantity) || 0) + (Number(allocation.tails_in_orders) || 0));
     }
-    return Math.max(0, (Number(allocation.quantity) || 0) - (Number(allocation.remaining_quantity) || 0));
-  }
-
-  /** Only for the tails allocations: what is left is what was not cut. The remaining tails of a babies allocation are never calculated: the babies do not change them. */
-  recalculate_remaining_quantity_allocation(allocation: Customer_Bank_Baby_Allocation){
-    if(allocation.allocation_type == Bank_Allocation_Type.tails) {
-      allocation.remaining_quantity = allocation.quantity - this.allocation_cut(allocation);
-    }
+    return used;
   }
 
   save_customer(){
@@ -449,14 +439,9 @@ recalculateBank(){
       const type_changed = allocation.allocation_type != allocationType;
       allocation.quantity = currentQuantity;
       allocation.allocation_type = allocationType;
-      if(allocationType == Bank_Allocation_Type.tails) {
-        this.recalculate_remaining_quantity_allocation(allocation);
-      }
-      else {
-        // what is left follows the change of the quantity (never below 0, never above the quantity)
-        allocation.remaining_quantity = type_changed ? currentQuantity :
-          Math.min(currentQuantity, Math.max(0, allocation.remaining_quantity + (currentQuantity - previous_quantity)));
-      }
+      // what is left follows the change of the quantity (never below 0, never above the quantity)
+      allocation.remaining_quantity = type_changed ? currentQuantity :
+        Math.min(currentQuantity, Math.max(0, allocation.remaining_quantity + (currentQuantity - previous_quantity)));
     }
     else {
       this.banks_baby_allocations.push({
@@ -493,10 +478,6 @@ recalculateBank(){
       let allocation_id = this.babies[babyIndex].allocation_id;
       this.babies.splice(babyIndex, 1);
       this.update_advisor_babies(allocation_id);
-      const allocation = this.banks_baby_allocations.find(a => a.id == allocation_id);
-      if(allocation) {
-        this.recalculate_remaining_quantity_allocation(allocation);
-      }
     }
     this.bank_changed.emit();
     this.recalculateBank();
@@ -513,12 +494,26 @@ recalculateBank(){
     }
   }
 
-  tails_quantity_changed(bank_allocation_id: number){
+  open_tails_dialog(bank_allocation_id: number){
     const allocation = this.banks_baby_allocations.find(a => a.id == bank_allocation_id);
     if(allocation) {
-      this.recalculate_remaining_quantity_allocation(allocation);
+      this.tails_dialog.open(allocation.id, allocation.tails_quantity, allocation.quantity, allocation.remaining_quantity);
     }
+  }
+
+  tails_quantity_changed(bank_allocation_id: number, tails_quantity: number){
+    const allocation = this.banks_baby_allocations.find(a => a.id == bank_allocation_id);
+    const difference = tails_quantity - (Number(allocation?.tails_quantity) || 0);
+    if(!allocation || difference == 0) {
+      return;
+    }
+    allocation.tails_quantity = tails_quantity;
+    // what is left follows the change, unless the user says otherwise (asked after this dialog is gone)
+    allocation.remaining_quantity = Math.min(allocation.quantity, Math.max(0, (Number(allocation.remaining_quantity) || 0) - difference));
     this.unsaved_changes = true;
+    if(!this.customer.is_demo_customer) {
+      setTimeout(() => this.remaining_dialog.open(allocation.id, allocation.remaining_quantity, allocation.quantity), 0);
+    }
   }
 
   open_babies_dialog(bank_allocation_id: number, baby_length: number) {
@@ -708,7 +703,6 @@ recalculateBank(){
     console.log("assistant_auto_add_babies:");
     console.dir(aggregatedBabies);
     let changes_made = false;
-    let allocation = this.banks_baby_allocations.find(alloc => alloc.id == aggregatedBabies.hat_alloc_id);
     (aggregatedBabies.hat as aggregated_babies[]).forEach(baby_to_append => {
       if(baby_to_append.remaining > 0){  
         let wall_baby_with_same_length = this.babies.find(
@@ -730,9 +724,6 @@ recalculateBank(){
         }
         //alert("1");
         this.customer = {...this.customer, babies: [...this.babies]};
-        if(allocation){
-          this.recalculate_remaining_quantity_allocation(allocation);
-        }
         changes_made = true;
       }
     });

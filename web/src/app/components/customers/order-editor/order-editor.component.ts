@@ -7,7 +7,9 @@ import { ToastService } from '../../../services/toast.service';
 import { OrdersService } from '../../../services/orders.service';
 import { UsersService } from '../../../services/users.service';
 import { firstValueFrom } from 'rxjs';
-import { OrderDetails, OrderMaterialSource, OrderStatusHistoryRecord, Status, STATUS_TRANSITIONS } from '../../../../types';
+import { TranslationKey } from '../../../i18n/translation-keys';
+import { PickAllocationDialogComponent } from '../pick-allocation-dialog/pick-allocation-dialog.component';
+import { OrderDetails, PickSegments, OrderMaterialSource, OrderStatusHistoryRecord, Status, STATUS_TRANSITIONS } from '../../../../types';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft, faArrowRight, faArrowsRotate, faPencil, faSave, faSitemap, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { DateStrPipe } from "../../../utils/pipes/date_pipe";
@@ -26,7 +28,7 @@ import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.com
 @Component({
   selector: 'app-order-editor',
   standalone: true,
-  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe, SingleHatCalculatorComponent],
+  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe, SingleHatCalculatorComponent, PickAllocationDialogComponent],
   templateUrl: './order-editor.component.html',
   styleUrl: './order-editor.component.scss'
 })
@@ -196,6 +198,31 @@ export class OrderEditorComponent implements OnInit {
 
   get can_edit(): boolean {
     return !!this.orderDetails.can_edit && (this.orderDetails.last_status == Status.new || this.orderDetails.last_status == Status.tentative);
+  }
+
+  @ViewChild('pick_allocation_dialog') pick_allocation_dialog!: PickAllocationDialogComponent;
+
+  readonly pick_keys: Record<PickSegments, TranslationKey> = {
+    wall: 'customers:order_editor.tentative.pick_wall',
+    crown: 'customers:order_editor.tentative.pick_crown',
+    both: 'customers:order_editor.tentative.pick_both'
+  };
+
+  /** The allocations still to pick: one for both parts when they are of the same material, otherwise one for each. */
+  get pick_links(): PickSegments[] {
+    const pending = this.orderDetails.pending_segments ?? [];
+    return pending.length == 2 && this.orderDetails.hat_material_id == this.orderDetails.crown_material_id ? ['both'] : pending;
+  }
+
+  get has_tails_overdraft(): boolean {
+    return Number(this.orderDetails.tails_overdraft_l) > 0 || Number(this.orderDetails.tails_overdraft_r) > 0;
+  }
+
+  open_pick(segments: PickSegments) {
+    const crown = segments == 'crown';
+    this.pick_allocation_dialog.open(this.orderDetails.id, segments,
+      crown ? this.orderDetails.crown_material : this.orderDetails.wall_material,
+      crown ? this.orderDetails.crown_material_color : this.orderDetails.wall_material_color);
   }
 
   open_edit() {

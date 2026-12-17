@@ -62,6 +62,25 @@ CALL add_column_if_not_exists('customers', 'expecting_customer_info_from_user', 
 CALL add_column_if_not_exists('account_requests', 'address', 'varchar(255) NULL');
 CALL add_column_if_not_exists('account_requests', 'business_name', 'varchar(255) NULL');
 
+-- Tentative orders: which parts (wall, crown) took their babies since, when their allocations were picked
+CALL add_column_if_not_exists('customer_hats', 'reserved_segments', 'JSON NULL');
+
+-- Address of customers, users and account requests (address = street address, country = countries.code)
+CALL add_column_if_not_exists('customers', 'address', 'varchar(255) NULL');
+CALL add_column_if_not_exists('customers', 'city', 'varchar(100) NULL');
+CALL add_column_if_not_exists('customers', 'state', 'varchar(100) NULL');
+CALL add_column_if_not_exists('customers', 'postal_code', 'varchar(20) NULL');
+CALL add_column_if_not_exists('customers', 'country', 'varchar(2) NULL');
+CALL add_column_if_not_exists('users', 'address', 'varchar(255) NULL');
+CALL add_column_if_not_exists('users', 'city', 'varchar(100) NULL');
+CALL add_column_if_not_exists('users', 'state', 'varchar(100) NULL');
+CALL add_column_if_not_exists('users', 'postal_code', 'varchar(20) NULL');
+CALL add_column_if_not_exists('users', 'country', 'varchar(2) NULL');
+CALL add_column_if_not_exists('account_requests', 'city', 'varchar(100) NULL');
+CALL add_column_if_not_exists('account_requests', 'state', 'varchar(100) NULL');
+CALL add_column_if_not_exists('account_requests', 'postal_code', 'varchar(20) NULL');
+CALL add_column_if_not_exists('account_requests', 'country', 'varchar(2) NULL');
+
 CREATE TABLE  IF NOT EXISTS wings_customers (
 	`wing_id`				INT NOT NULL,
 	`customer_id`			INT NOT NULL,

@@ -121,6 +121,13 @@
     "unallocated": "Unallocated",
     "available": "Available"
   },
+  "address": {
+    "street": "Street address",
+    "city": "City",
+    "state": "State",
+    "postal_code": "Postal code",
+    "country": "Country"
+  },
   "shared": {
     "backup_saved_on_the_server": "Backup saved on the server: {{filename}}",
     "backups_saved_on_the_server": "Backups saved on the server",

@@ -776,6 +776,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     //this.margins_changed();
     this.update_table_instructions();
     this.calculateVisibleCrown();      
+    this.recalculate_order_amount();
   }
 
   use_the_same_allocation_for_l_and_r_h_material_changed(){
@@ -786,6 +787,14 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
     this.update_table_instructions();
     this.calculateVisibleCrown();  
+  }
+
+  /** The number of hats to order follows the materials: an order which became tentative is not limited by allocations. */
+  private recalculate_order_amount(){
+    if(this.customerHat.wing){
+      this.aggregateHatBabiesAndMatchingAllocations();
+      this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    }
   }
 
   num_of_wings_changed(){
@@ -974,6 +983,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     //this.margins_changed();
     this.update_table_instructions();
     this.calculateVisibleCrown();  
+    this.recalculate_order_amount();
   }
 
   wall_material_cleared(){
@@ -991,6 +1001,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     //this.margins_changed();
     this.update_table_instructions();
     this.calculateVisibleCrown();  
+    this.recalculate_order_amount();
   }
 
   crown_material_changed(material: RawMaterialBasicDetails){
@@ -1006,6 +1017,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     //this.margins_changed();
     this.update_table_instructions();
     this.calculateVisibleCrown();
+    this.recalculate_order_amount();
   }
 
   tails_material_changed(material_l: RawMaterialBasicDetails | null, material_r: RawMaterialBasicDetails | null){
@@ -1067,6 +1079,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     //this.margins_changed();
     this.update_table_instructions();
     this.calculateVisibleCrown();
+    this.recalculate_order_amount();
   }
 
   tails_material_cleared(l_or_r: string) {

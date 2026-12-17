@@ -809,7 +809,7 @@ async function getUserPermissions(userId){
 }
 
 async function getUserProfile(userId, active_connection=null){
-  const user_query = `select id, firstname, lastname, username, email, pending_new_email, is_verified, is_disabled, photo_url, phone, created_at, is_demo_customer from users where id=(?);`;
+  const user_query = `select id, firstname, lastname, username, email, pending_new_email, is_verified, is_disabled, photo_url, phone, address, city, state, postal_code, country, created_at, is_demo_customer from users where id=(?);`;
   const rows = (active_connection)? 
     await db.transaction_query(user_query,[userId], active_connection):
     await db.query(user_query,[userId]);
@@ -921,6 +921,7 @@ async function finalize_accepted_invitation(invitation_info, invitation_code, ac
           business_name: `${invitation_info.firstname} ${invitation_info.lastname}`,
           email: invitation_info["email"],
           phone: invitation_info.phone,
+          ...Object.fromEntries(address_fields().map(field => [field, invitation_info[field]])),
           tax_id: null,
           customer_code: null,
           created_at: helper.nowDateStr(),
@@ -996,7 +997,8 @@ async function saveUserProfile(updateProfileInfo, photo_url, active_connection=n
   }
   try {
     let update_fields = ['firstname=(?)', 'lastname=(?)', 'phone=(?)'];
-    let update_values = [updateProfileInfo['firstname'], updateProfileInfo['lastname'], updateProfileInfo['phone]']??''];
+    let update_values = [updateProfileInfo['firstname'], updateProfileInfo['lastname'], updateProfileInfo['phone']??''];
+    add_address_updates(updateProfileInfo, update_fields, update_values);
 
     let existing_user = null;
     let user_found_on_invite = false;
@@ -1178,6 +1180,7 @@ async function fetch_user_info_for_account(user_rec, code){
   pending_new_email: "",
   photo_url: "",
   phone: user_rec["phone"],
+  ...Object.fromEntries(address_fields().map(field => [field, user_rec[field]])),
   registered_on: user_rec["created_at"],
   roles: roles_recs,
   is_demo_customer: helper.var_to_bool(user_rec["is_demo_customer"]),
@@ -1473,6 +1476,27 @@ async function get_admins_emails(){
   return admins_emails;
 }
 
+// the address fields, defined with the customers (local resolution, preventing a circular dependency)
+function address_fields(){
+  return require("./customers").ADDRESS_FIELDS;
+}
+
+function address_values(info){
+  const { address_value } = require("./customers");
+  return address_fields().map(field => address_value(field, info[field]));
+}
+
+// adds to an update of a user the address fields which were sent
+function add_address_updates(info, update_fields, update_values){
+  const values = address_values(info);
+  address_fields().forEach((field, i) => {
+    if(info[field] !== undefined){
+      update_fields.push(`${field}=(?)`);
+      update_values.push(values[i]);
+    }
+  });
+}
+
 async function request_account(accountRequestInfo, active_connection=null){
   //check if there is an active connection called from another function, or this call is a standalone
   let self_executing = false;
@@ -1485,8 +1509,8 @@ async function request_account(accountRequestInfo, active_connection=null){
     await isUserTakenAnywhere(null, accountRequestInfo.email, true);
 
     const insert_result = await db.transaction_query(
-      `insert into account_requests (firstname, lastname, email, phone,  details, request_date , last_update, request_status, address, business_name)
-      values ((?), (?), (?), (?), (?), (?), (?), (?), (?), (?));`, 
+      `insert into account_requests (firstname, lastname, email, phone,  details, request_date , last_update, request_status, business_name, ${address_fields().join(', ')})
+      values ((?), (?), (?), (?), (?), (?), (?), (?), (?), ${address_fields().map(() => '(?)').join(', ')});`, 
       [ 
         accountRequestInfo.firstname,
         accountRequestInfo.lastname,
@@ -1496,8 +1520,8 @@ async function request_account(accountRequestInfo, active_connection=null){
         helper.nowDateStr(),
         helper.nowDateStr(),
         "pending",
-        accountRequestInfo.address,
-        accountRequestInfo.business_name
+        accountRequestInfo.business_name,
+        ...address_values(accountRequestInfo)
        ],
       active_connection);
 
@@ -1591,7 +1615,7 @@ async function getAccountRequestDetails(id){
       ar.approved_account_user_id, ar.approver_user_id, ar.request_status,
       u.firstname user_firstname, u.lastname user_lastname, u.photo_url user_photo_url,
       u_approver.firstname approver_firstname, u_approver.lastname approver_lastnme, u_approver.photo_url approver_photo_url,
-      ar.is_demo_customer, ar.address, ar.business_name
+      ar.is_demo_customer, ar.address, ar.city, ar.state, ar.postal_code, ar.country, ar.business_name
     from 
       account_requests ar left join users u 
       on ar.approved_account_user_id  = u.id
@@ -1663,13 +1687,14 @@ async function approve_account_request(request, auth_token, active_connection=nu
         (firstname,	lastname,	username,	email,	
         password,	is_verified,	is_disabled,	
         pending_verfication_code,	verification_code_expiration,	
-        phone,	created_at, is_demo_customer)
-      values ((?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?), (?));`,
+        phone,	created_at, is_demo_customer, ${address_fields().join(', ')})
+      values ((?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?), (?), ${address_fields().map(() => '(?)').join(', ')});`,
       [
         request.firstname, request.lastname, temporary_username, request.email,
         await hashPassword(temporary_password), false, false,
         new_user_verification_code, null, 
-        request.phone, helper.nowDateStr(), request.is_demo_customer
+        request.phone, helper.nowDateStr(), request.is_demo_customer,
+        ...address_values(request)
       ],
       active_connection);
     
@@ -1694,6 +1719,7 @@ async function approve_account_request(request, auth_token, active_connection=nu
           business_name: `${request.firstname} ${request.lastname}`,
           email: request.email,
           phone: request.phone,
+          ...Object.fromEntries(address_fields().map(field => [field, request[field] ?? null])),
           tax_id: null,
           customer_code: null,
           created_at: helper.nowDateStr(),
@@ -2590,7 +2616,7 @@ async function getSingle(user_id){
   let user = helper.emptyOrSingle(await db.query(
     `select 
       u.id, u.firstname , u.lastname, u.email, u.photo_url, u.username,
-      u.pending_new_email, u.phone, u.created_at registered_on, u.is_verified, u.is_disabled,
+      u.pending_new_email, u.phone, u.address, u.city, u.state, u.postal_code, u.country, u.created_at registered_on, u.is_verified, u.is_disabled,
       u.is_demo_customer
     from users u 
     where u.id=(?)`, [user_id]));
@@ -2642,6 +2668,7 @@ async function updateUser(userDetails, photo_url, auth_token, active_connection)
 
     let update_fields = ['firstname=(?)', 'lastname=(?)', 'phone=(?)', 'is_disabled=(?)', 'is_demo_customer=(?)'];
     let update_values = [userDetails['firstname'], userDetails['lastname'], userDetails['phone']??'', helper.var_to_bool(userDetails['is_disabled']), helper.var_to_bool(userDetails['is_demo_customer'])];
+    add_address_updates(userDetails, update_fields, update_values);
 
     const existing_user = helper.emptyOrSingle(await db.query(
       `select * from users where id=(?)`,

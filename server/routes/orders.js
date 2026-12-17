@@ -105,6 +105,44 @@ const { auth_request } = require('../middleware/auth_request');
       }
     });
 
+  // picking the allocations of a tentative order
+  router.get('/:id/allocation_options',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`get /orders/${req.params.id}/allocation_options`);
+      try {
+        res.json(await orders.get_allocation_options(req.params.id, req.query.segments, req["auth_token"].id));
+      }
+      catch (err) {
+        logger.error(`Error getting the allocations for order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
+  router.post('/:id/allocation',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`post /orders/${req.params.id}/allocation`);
+      try {
+        logger.debug(`Body: ${ JSON.stringify(req.body) }`)
+        res.json(await orders.pick_allocation(req.params.id, req.body?.segments, req.body?.allocation_id, req["auth_token"].id));
+      }
+      catch (err) {
+        logger.error(`Error picking an allocation for order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
   router.get('/:id', 
     auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]), 
     async function(req, res, next) {

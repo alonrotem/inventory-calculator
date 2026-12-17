@@ -76,6 +76,11 @@
     width: 150px;
 }
 
+.btn-update-tails {
+    height: calc(3.5rem + 2px);    /* as high as the field beside it */
+    margin-inline-end: 20px;
+}
+
 .btn-save {
     padding: 3px 8px;
     margin-inline-start: 5px;

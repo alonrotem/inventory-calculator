@@ -1,0 +1,30 @@
+<app-modal-dialog #tails_dialog [preventDismiss]="true">
+    <div modalContent>
+        <div class="mb-3">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" id="{{ uid }}_edit" name="{{ uid }}_mode" [checked]="mode == 'edit'" (change)="set_mode('edit')">
+                <label class="form-check-label" for="{{ uid }}_edit">{{ 'customers:bank.dialogs.tails_edit' | t }}</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" id="{{ uid }}_topup" name="{{ uid }}_mode" [checked]="mode == 'topup'" (change)="set_mode('topup')">
+                <label class="form-check-label" for="{{ uid }}_topup">{{ 'customers:bank.dialogs.tails_topup' | t }}</label>
+            </div>
+        </div>
+        <!-- an input for each mode, as each has its own limit -->
+        @if (mode == 'edit') {
+            <div class="form-floating">
+                <input #amountInput type="text" [appNumericInput]="edit_options" inputmode="numeric" class="form-control" id="{{ uid }}_current" placeholder="0" [(ngModel)]="amount" name="tails_current" (focus)="$any($event.target).select()">
+                <label for="{{ uid }}_current">{{ 'customers:bank.tails_label' | t }}</label>
+            </div>
+        } @else {
+            <div class="form-floating">
+                <input #amountInput type="text" [appNumericInput]="topup_options" inputmode="numeric" class="form-control" id="{{ uid }}_amount" placeholder="0" [(ngModel)]="amount" name="tails_added" (focus)="$any($event.target).select()">
+                <label for="{{ uid }}_amount">{{ 'customers:bank.dialogs.tails_topup_label' | t }}</label>
+            </div>
+        }
+        <div class="form-text">{{ 'customers:bank.dialogs.tails_max' | t: { max: max } }}</div>
+        @if (attemptedClose && !is_valid) {
+            <div class="text-danger mt-2">{{ 'customers:bank.dialogs.tails_invalid' | t: { max: max } }}</div>
+        }
+    </div>
+</app-modal-dialog>

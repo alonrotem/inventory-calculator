@@ -22,6 +22,7 @@ async function getSingle(id, currentUserId, active_connection = null){
   const rows = await db.query(
     `select 
       c.id, c.name, c.business_name, c.email, c.phone, c.tax_id, c.notes, c.customer_code, c.order_seq_number,
+        ${ADDRESS_FIELDS.map(field => 'c.' + field).join(', ')},
         c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
         c.default_mayler_width, default_num_of_wings_per_hat, is_disabled, c.disabled_customer_message, c.expecting_customer_info_from_user
         ${advanced_fields}
@@ -98,7 +99,16 @@ async function userHasAreaPermission(userId, area, permission){
   return rows.some(r => (r["permissions"] ?? '').indexOf(permission) >= 0);
 }
 
-// The details of a customer (name, business name, tax id, email, phone, notes) and its code are seen only by users with R on
+// the address columns of customers, users and account requests, and their sizes. country is a code from the countries table
+const ADDRESS_FIELD_SIZES = { address: 255, city: 100, state: 100, postal_code: 20, country: 2 };
+const ADDRESS_FIELDS = Object.keys(ADDRESS_FIELD_SIZES);
+
+// an address field as it is stored: trimmed, and NULL when empty
+function address_value(field, value){
+  return String(value ?? '').trim().slice(0, ADDRESS_FIELD_SIZES[field]) || null;
+}
+
+// The details of a customer (name, business name, tax id, email, phone, address, notes) and its code are seen only by users with R on
 // customer_details and customer_code. For the others they are empty. (Calls with no user are internal ones, and see everything.)
 async function hide_customer_fields(customer, userId){
   if(!userId || helper.isEmptyObj(customer)){
@@ -111,6 +121,7 @@ async function hide_customer_fields(customer, userId){
     customer.phone = null;
     customer.tax_id = null;
     customer.notes = null;
+    ADDRESS_FIELDS.forEach(field => customer[field] = null);
   }
   if(!await userHasAreaPermission(userId, 'customer_code', 'R')){
     customer.customer_code = null;
@@ -119,12 +130,12 @@ async function hide_customer_fields(customer, userId){
 }
 
 // the details a customer's user can be asked to fill in
-const CUSTOMER_INFO_FIELDS = ['name', 'business_name', 'tax_id', 'email', 'phone'];
+const CUSTOMER_INFO_FIELDS = ['name', 'business_name', 'tax_id', 'email', 'phone', ...ADDRESS_FIELDS];
 
 // the customer whose details the user is asked to fill in, or null
 async function get_pending_info(userId){
   const customer = helper.emptyOrSingle(await db.query(
-    `select c.id, c.name, c.business_name, c.tax_id, c.email, c.phone
+    `select c.id, c.name, c.business_name, c.tax_id, c.email, c.phone, ${ADDRESS_FIELDS.map(field => 'c.' + field).join(', ')}
       from customers c inner join user_customers uc on uc.customer_id = c.id
       where uc.user_id=(?) and c.expecting_customer_info_from_user=1 and c.is_disabled=0
       order by c.id limit 1`, [userId]));
@@ -135,7 +146,8 @@ async function get_pending_info(userId){
 // only these fields, only of a customer they are linked to, and only while it is expecting them.
 // Those who may edit the details of the customer anyway (e.g. an admin, from the customer's page) need no link to it.
 async function save_pending_info(customerId, info, userId){
-  const values = CUSTOMER_INFO_FIELDS.map(field => String(info?.[field] ?? '').trim().slice(0, 255));
+  const values = CUSTOMER_INFO_FIELDS.map(field => ADDRESS_FIELDS.includes(field) ?
+    address_value(field, info?.[field]) : String(info?.[field] ?? '').trim().slice(0, 255));
   if(!values[0]){   // the name
     throw i18n.translatable_error(400, 'server:customers.no_save');
   }
@@ -516,7 +528,7 @@ async function save(customer, currentUserId, active_connection=null){
     const can_edit_code = await userHasAreaPermission(currentUserId, 'customer_code', 'U');
     if(!can_edit_details || !can_edit_code){
       const stored = helper.emptyOrSingle(await db.transaction_query(
-        `select name, business_name, email, phone, tax_id, customer_code from customers where id=(?)`, [customer.id], active_connection));
+        `select name, business_name, email, phone, tax_id, customer_code, ${ADDRESS_FIELDS.join(', ')} from customers where id=(?)`, [customer.id], active_connection));
       if(!helper.isEmptyObj(stored)){
         if(!can_edit_details){
           customer.name = stored.name;
@@ -524,6 +536,7 @@ async function save(customer, currentUserId, active_connection=null){
           customer.email = stored.email;
           customer.phone = stored.phone;
           customer.tax_id = stored.tax_id;
+          ADDRESS_FIELDS.forEach(field => customer[field] = stored[field]);
         }
         if(!can_edit_code){
           customer.customer_code = stored.customer_code;
@@ -537,9 +550,9 @@ async function save(customer, currentUserId, active_connection=null){
   let expecting_info = isNew ? !!customer.expecting_customer_info_from_user : undefined;
   if(!isNew && await userHasAreaPermission(currentUserId, 'customer_details', 'U')){
     const stored = helper.emptyOrSingle(await db.transaction_query(
-      `select name, business_name, email, phone, tax_id from customers where id=(?)`, [customer.id], active_connection));
+      `select name, business_name, email, phone, tax_id, ${ADDRESS_FIELDS.join(', ')} from customers where id=(?)`, [customer.id], active_connection));
     const as_text = value => String(value ?? '').trim();
-    if(!helper.isEmptyObj(stored) && CUSTOMER_INFO_FIELDS.some(field => as_text(customer[field]) !== as_text(stored[field]))){
+    if(!helper.isEmptyObj(stored) && CUSTOMER_INFO_FIELDS.some(field => customer[field] !== undefined && as_text(customer[field]) !== as_text(stored[field]))){
       expecting_info = false;
     }
   }
@@ -554,6 +567,12 @@ async function save(customer, currentUserId, active_connection=null){
     helper.nowDateStr(), customer.created_by, customer.updated_by, customer.is_demo_customer
   ];
   
+  // address fields which were not sent are left as they are
+  ADDRESS_FIELDS.filter(field => customer[field] !== undefined).forEach(field => {
+    columns.push(field);
+    values.push(address_value(field, customer[field]));
+  });
+
   if(expecting_info !== undefined){
     columns.push("expecting_customer_info_from_user");
     values.push(expecting_info);
@@ -890,14 +909,18 @@ async function save_customer_bank (customer, bank_id, active_connection, user_id
       if(!can_manage_tails && allocation.allocation_type == 'tails'){
         const stored = (allocation.id > 0)
           ? helper.emptyOrSingle(await db.transaction_query(
-              `select tails_quantity, tails_in_orders from customer_banks_allocations where id=(?)`, [allocation.id], active_connection))
+              `select quantity, remaining_quantity, tails_quantity, tails_in_orders from customer_banks_allocations where id=(?)`, [allocation.id], active_connection))
           : null;
         allocation.tails_quantity = Number(stored?.tails_quantity ?? 0);
         allocation.tails_in_orders = Number(stored?.tails_in_orders ?? 0);
-        allocation.remaining_quantity = Number(allocation.quantity) - allocation.tails_quantity - allocation.tails_in_orders;
-        if(allocation.remaining_quantity < 0){
+        const quantity = Number(allocation.quantity);
+        const not_cut = quantity - allocation.tails_quantity - allocation.tails_in_orders;
+        if(not_cut < 0){
           throw i18n.translatable_error(400, 'server:customers.allocation_below_cut', { allocation: allocation.id });
         }
+        // what is left follows the change of the quantity (a manager may have said it is less than what was not cut)
+        allocation.remaining_quantity = (stored?.remaining_quantity === undefined || stored.remaining_quantity === null) ? not_cut :
+          Math.max(0, Math.min(quantity, Number(stored.remaining_quantity) + quantity - Number(stored.quantity)));
       }
 
       // create/update the allocation
@@ -1673,7 +1696,7 @@ async function save_babies(customer, currentUserId){
 
     // the tails that were cut from the tails allocations (users who manage babies set them, see canUserManageTails).
     // Only the number of tails is taken from the client: the tails in orders are the database's, and so is the allocation itself.
-    // As in the whole save, the remaining quantity of a tails allocation is its quantity - the tails in stock - the tails in orders.
+    // The remaining quantity is what the user says. When it is not sent, it is the quantity - the tails in stock - the tails in orders.
     for(const allocation of tails_allocations){
       const sent = (Array.isArray(customer.banks_baby_allocations) ? customer.banks_baby_allocations : [])
         .find(a => Number(a.id) == Number(allocation.id));
@@ -1684,9 +1707,13 @@ async function save_babies(customer, currentUserId){
       if(!Number.isFinite(tails_quantity) || tails_quantity < 0){
         throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
       }
+      const quantity = Number(allocation.quantity);
+      const said = sent.remaining_quantity === undefined || sent.remaining_quantity === null ? NaN : Number(sent.remaining_quantity);
+      const remaining = Number.isFinite(said) ? Math.max(0, Math.min(quantity, said)) :
+        quantity - tails_quantity - Number(allocation.tails_in_orders);
       await db.transaction_query(
         `update customer_banks_allocations set tails_quantity=(?), remaining_quantity=(?) where id=(?)`,
-        [tails_quantity, Number(allocation.quantity) - tails_quantity - Number(allocation.tails_in_orders), allocation.id],
+        [tails_quantity, remaining, allocation.id],
         active_connection);
     }
 
@@ -1723,5 +1750,7 @@ module.exports = {
     getNames,
     sync_banks_for_raw_material,
     moveBabiesToOrder,
-    moveTailsToOrder
+    moveTailsToOrder,
+    ADDRESS_FIELDS,
+    address_value
 }

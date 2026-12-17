@@ -10,6 +10,7 @@ import { UsersService } from '../../../services/users.service';
 import { ToastService } from '../../../services/toast.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
 
 /**
  * Asks a user for the details of their customer, when an admin requested that while inviting or approving them.
@@ -19,7 +20,7 @@ import { TranslationService } from '../../../i18n/translation.service';
 @Component({
   selector: 'app-customer-info-dialog',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, ModalContentDirective, ModalDialogComponent],
+  imports: [TranslatePipe, FormsModule, ModalContentDirective, ModalDialogComponent, AddressFieldsComponent],
   templateUrl: './customer-info-dialog.component.html',
   providers: [{
     provide: MODAL_OBJECT_EDITOR,

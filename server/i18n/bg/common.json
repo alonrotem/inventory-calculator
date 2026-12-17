@@ -121,6 +121,13 @@
     "unallocated": "Неразпределено",
     "available": "Налично"
   },
+  "address": {
+    "street": "Улица и номер",
+    "city": "Град",
+    "state": "Област",
+    "postal_code": "Пощенски код",
+    "country": "Държава"
+  },
   "shared": {
     "backup_saved_on_the_server": "Архивът е запазен на сървъра: {{filename}}",
     "backups_saved_on_the_server": "Архиви, запазени на сървъра",

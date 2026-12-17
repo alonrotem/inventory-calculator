@@ -65,6 +65,10 @@ User requesting account
         <p><strong>{{ 'users:requests.field_email' | t }}</strong> {{ request.email }}</p>
         <p><strong>{{ 'users:requests.field_phone' | t }}</strong> {{ request.phone }}</p>
         <p><strong>{{ 'users:requests.field_address' | t }}</strong> {{ request.address }}</p>
+        <p><strong>{{ 'common:address.city' | t }}:</strong> {{ request.city }}</p>
+        <p><strong>{{ 'common:address.state' | t }}:</strong> {{ request.state }}</p>
+        <p><strong>{{ 'common:address.postal_code' | t }}:</strong> {{ request.postal_code }}</p>
+        <p><strong>{{ 'common:address.country' | t }}:</strong> {{ country_name(request.country) }}</p>
         <p><strong>{{ 'users:requests.field_business' | t }}</strong> {{ request.business_name }}</p>
         <div><strong>{{ 'users:requests.field_details' | t }}</strong><br/><div>{{ request.details }}</div></div>
     </div>

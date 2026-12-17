@@ -121,6 +121,13 @@
     "unallocated": "נישט צוגעטיילט",
     "available": "פֿאַראַן"
   },
+  "address": {
+    "street": "גאַס און נומער",
+    "city": "שטאָט",
+    "state": "שטאַט / פּראָווינץ",
+    "postal_code": "פּאָסט־קאָד",
+    "country": "לאַנד"
+  },
   "shared": {
     "backup_saved_on_the_server": "דער באַקאַפּ איז אָפּגעהיטן געוואָרן אויפֿן סערווער: {{filename}}",
     "backups_saved_on_the_server": "באַקאַפּס אָפּגעהיטן אויפֿן סערווער",

@@ -36,6 +36,7 @@
                 <input type="tel" class="form-control" id="info_phone" name="phone" placeholder="" maxlength="255" [(ngModel)]="info.phone">
                 <label for="info_phone">{{ 'customers:editor.phone' | t }}</label>
             </div>
+            <app-address-fields class="mb-3" [model]="info" />
         </form>
     </div>
 </app-modal-dialog>

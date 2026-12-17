@@ -76,14 +76,20 @@
                     </ul>
                 </div>
 
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col d-flex flex-row">
                 <!-- printing and PDF of the diagram in real size -->
-                <div class="d-flex flex-wrap align-items-center ms-auto gap-2" *ngIf="show_titles_buttons">
+                <div class="d-flex flex-wrap align-items-center gap-2" *ngIf="show_titles_buttons">
                     <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" [checked]="thickOutline" (change)="thickOutline = $any($event.target).checked">{{ 'customers:order_editor.thick_outline' | t }}</label>
                     <button type="button" class="btn btn-secondary" (click)="print_wing()"><span class="icon-printer"></span> {{ 'customers:order_editor.print' | t }}</button>
                     <button type="button" class="btn btn-secondary" (click)="export_pdf()"><span class="icon-file-pdf"></span> PDF</button>
                 </div>
             </div>
         </div>
+
 
         <div class="row" *ngIf="show_titles_buttons" [hidden]="!(user$ | async) || ((user$ | async)?.roles | filter: '': 'customer' | length) > 0">
             <div class="col bordered-section">
@@ -198,7 +204,7 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('right_tilt')" [disabled]="!wing!.right_tilt" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
                     </label>
                 </div>
-                <div class="d-flex flex-row align-items-stretch">
+                <div class="d-flex flex-row align-items-stretch crown-tilt-row">
                 <div class="flex-grow-1" style="min-width: 0;">
                 <app-wing-diagram
                     #diagram

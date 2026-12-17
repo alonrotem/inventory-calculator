@@ -124,6 +124,15 @@ h3 {
     min-width: 4.5rem;
 }
 
+// the crown is on the right of the diagram in every language, so the slider stays there in right-to-left ones too
+:host-context([dir='rtl']) .crown-tilt-row {
+    flex-direction: row-reverse !important;
+
+    .crown-tilt {
+        padding-inline: 0 12px;
+    }
+}
+
 .crown-tilt-title {
     text-align: center;
     font-size: 0.85rem;

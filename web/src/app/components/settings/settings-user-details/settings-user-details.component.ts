@@ -31,10 +31,11 @@ import { SaveChangesButtonComponent } from '../../common/save-changes-button/sav
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 
+import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
 @Component({
   selector: 'app-settings-user-details',
   standalone: true,
-  imports: [TranslatePipe, TranslateEnumPipe, 
+  imports: [AddressFieldsComponent, TranslatePipe, TranslateEnumPipe, 
       UnsavedChangesDialogComponent, FaIconComponent, PageLoadingComponent, DateStrPipe, 
       TitleCasePipe, FormsModule, NgFor, NgIf, ImageCropComponent, LoginsTableComponent, 
       CustomersTableComponent, UserTabsComponent, ModalDialogComponent, NgSelectModule, CustomerPickerComponent, 

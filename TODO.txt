@@ -1,0 +1,31 @@
+✅ User and customer: add address fields, including country, city, state, street address and postal code
+✅ In orders list: Crown -> Crown material
+✅ Improved H material allocation handling - Edit/top-up tails allocations/ how many tails are left
+✅ wing editor rulers and controls appear RTL ok?
+✅ Fix: material should not be deleted if it includes orders
+✅ Fix: Duplicate material name+color (trimmed)
+✅ Fix: Single hat calculator shows 0 hats on tentative order
+[ ] Wings table: add net height column
+[ ] Bug: mayler width default not working?
+[ ] Allocation adjustment assistant - pop the how many tails
+[ ] Allocation adjustment assistant - filter wings in the selector
+[ ] Add default option for white hair
+[ ] HT Hair? Ask Avi
+✅ Users with no banks can still calculate and order (tentative)
+[ ] Handle tails overdraft in order
+❓ Failed to upload picture on a new customer
+[ ] Knife editor: show the lengths of each region in the regions list
+[ ] Knife editor: 
+    Horizontal from the L1 location to the crown position
+    Vertical: in the center of the knife
+[ ] Move crown width from wing to the knife properties. 
+    This should reflect in the crown region size
+[ ] Calculating wings per hat:
+    Add a new knife property  [ ] Calculate num of wings per hat based on crown width.
+    If checked: calculate like today
+    IF not: use default num of wings, do not override with calculations
+
+[ ] הזמנה מהירה . הלקוח נותן מידת כתר גובה כללי וטופ לפי זה יוצאים סכינים שאפשר להשתמש
+[ ] Create a new order based on an existing
+
+

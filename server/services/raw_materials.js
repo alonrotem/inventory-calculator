@@ -256,6 +256,11 @@ async function sync_raw_material_purchases(rawMaterial, raw_material_id, current
     (purchase_ids_to_keep.length > 0)? [raw_material_id, purchase_ids_to_keep] : [raw_material_id],
     active_connection
   )).map(p => p.id);
+  // a purchase which orders took from stays
+  const orders_of_doomed = new Set((await getOrdersOfPurchases(doomed_purchases)).map(order => order.order_id));
+  if(orders_of_doomed.size > 0){
+    throw i18n.translatable_error(409, 'server:raw.purchase_in_orders', { count: orders_of_doomed.size });
+  }
   for(const doomed_purchase_id of doomed_purchases){
     await transaction_history.release_purchase(active_connection, doomed_purchase_id, currentUserId);
   }
@@ -398,6 +403,11 @@ async function sync_raw_material_purchases(rawMaterial, raw_material_id, current
   return { message: ', ' + i18n.tr('server:raw.details', { parts }) };
 }
 
+// a material name as it is stored and compared: without spaces around it, and with single spaces inside it
+function clean_name(name){
+  return String(name ?? '').trim().replace(/\s+/g, ' ');
+}
+
 //create or update
 async function save_material(rawMaterial, currentUserId, active_connection=null){
   //check if there is an active connection called from another function, or this call is a standalone
@@ -407,14 +417,13 @@ async function save_material(rawMaterial, currentUserId, active_connection=null)
     self_executing = true;
   }
   try {
-    const material_by_name_and_color = await db.query(
-      `select * from raw_materials where name=(?) and color=(?)`, 
-      [rawMaterial.name, rawMaterial.color]);
-    const rec = helper.emptyOrSingle(material_by_name_and_color);
-    if(rec && 
-       rec['name'] && rec['name'].toUpperCase() == rawMaterial.name.toUpperCase() && 
-       rec['color'] && rec['color'].toUpperCase() == rawMaterial.color.toUpperCase() && 
-       (rawMaterial.id <= 0 || rawMaterial.id != rec['id'])){
+    // names which differ only by spaces (or case) are the same material
+    rawMaterial.name = clean_name(rawMaterial.name);
+    const materials_of_the_color = helper.emptyOrRows(await db.query(
+      `select id, name from raw_materials where color=(?)`, 
+      [rawMaterial.color]));
+    if(materials_of_the_color.some(m => m.id != rawMaterial.id && 
+       clean_name(m.name).toUpperCase() == rawMaterial.name.toUpperCase())){
       throw i18n.fail('server:raw.exists', { name: rawMaterial.name, color: rawMaterial.color });
     }
 
@@ -499,6 +508,16 @@ async function remove(id, currentUserId=null, active_connection=null){
     // the ledger keeps its records; the material of the purchases (and their banks) leaves the system.
     // The banks are deleted with their purchases, which are deleted with the raw material (cascade)
     const purchases = helper.emptyOrRows(await db.transaction_query(`SELECT id FROM raw_material_purchases WHERE raw_material_id=(?)`, [id], active_connection));
+    // An order which took from one of the purchases, or is made of the material (a tentative order took nothing yet),
+    // would be deleted with it (cascade), so such a material stays
+    const named_in = helper.emptyOrRows(await db.transaction_query(
+      `SELECT o.id order_id FROM customer_hats ch JOIN orders o ON o.customer_hat_id = ch.id
+        WHERE (?) IN (ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_r, ch.tails_material_id_l)`, [id], active_connection));
+    const taken_by = await getOrdersOfPurchases(purchases.map(purchase => purchase.id));
+    const order_ids = new Set([...named_in, ...taken_by].map(order => order.order_id));
+    if(order_ids.size > 0){
+      throw i18n.translatable_error(409, 'server:raw.in_orders', { count: order_ids.size });
+    }
     for(const purchase of purchases){
       await transaction_history.release_purchase(active_connection, purchase.id, currentUserId);
     }

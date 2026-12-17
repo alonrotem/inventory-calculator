@@ -158,6 +158,11 @@
                 </div>
             </div>
         </div>
+        <div class="row">
+            <div class="col-12">
+                <app-address-fields [model]="customerItem" style="--address-row-gap: 20px" />
+            </div>
+        </div>
         </fieldset>
 
         <div class="row">
@@ -288,10 +293,12 @@
 
 <div class="row" style="margin: 20px 0px;" *ngIf="can_calculate_order">
     <div class="col" style="display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center;">
-        <button class="btn btn-success btn-hats-calculator" (click)="openHatsCalculator()" [disabled]="customerItem.banks.length == 0">
+        <button class="btn btn-success btn-hats-calculator" (click)="openHatsCalculator()">
+            <!-- [disabled]="customerItem.banks.length == 0"-->
             <span class='icon-calculator1'></span>
             <div>{{ 'customers:editor.calculate' | t }}</div>
         </button>
+        <div class="mt-2 text-center text-warning-emphasis" *ngIf="customerItem.banks.length == 0">{{ 'customers:editor.banks.tentative_only' | t }}</div>
     </div>
 </div>
 
@@ -372,9 +379,12 @@
                 />
             </div>
         </div>
-            <div style="height: 150px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center;" *ngIf="customerItem.banks.length == 0">
+            <div style="min-height: 150px; display: flex; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: center;" *ngIf="customerItem.banks.length == 0">
                 <div><fa-icon [icon]="faTriangleExclamation" size="2x"></fa-icon></div>
                 <div>{{ 'customers:editor.banks.none' | t }}</div>
+                <div class="alert alert-warning text-center my-3" role="alert">
+                    <fa-icon [icon]="faTriangleExclamation" class="me-2"></fa-icon>{{ 'customers:editor.banks.tentative_only' | t }}
+                </div>
                 
                 <div *ngIf="!(customerItem.is_demo_customer) &&((user$ | async) | hasPermission: [{area: 'raw_materials', permission: 'C'}])">
                     {{ 'customers:editor.banks.add_from' | t }} <a routerLink="/inventory/raw"><span class="icon-leaf" style="margin-inline-start: 10px;"></span> {{ 'common:nav.raw_materials' | t }}</a>.

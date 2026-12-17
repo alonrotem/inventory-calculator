@@ -382,7 +382,11 @@ CREATE TABLE  IF NOT EXISTS `customers` (
     `is_disabled`		BOOL not null default false,
     `disabled_customer_message` VARCHAR(1000) NULL,
     `expecting_customer_info_from_user` BOOL not null default false, #the customer's user is asked for its details at login
-    `address`			varchar(255) NULL,
+    `address`			varchar(255) NULL, #street address
+	`city`				VARCHAR(100) NULL,
+	`state`				VARCHAR(100) NULL,
+	`postal_code`		VARCHAR(20) NULL,
+	`country`			VARCHAR(2) NULL, #countries.code
 	`created_at`    	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ,
 	`updated_at`    	DATETIME on UPDATE CURRENT_TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`created_by`	 	int null,
@@ -661,6 +665,7 @@ CREATE TABLE  IF NOT EXISTS `customer_hats`
     
     `order_date`	DATE NULL,
     `missing_babies`	JSON NULL,	# babies an edited order needs and its allocations do not have: [{segment, length, count, positions}]
+    `reserved_segments`	JSON NULL,	# of an order which started as tentative: which of 'wall', 'crown' took their babies since
  
 	PRIMARY KEY (`id`),
 	CONSTRAINT fk_customer_hats_wall_material_id
@@ -746,6 +751,11 @@ CREATE TABLE IF NOT EXISTS `users` (
 	`photo_url`					VARCHAR(255) null,
 	`phone`						VARCHAR(255) null,
 	`is_demo_customer`			BOOL not null default false,
+	`address`			VARCHAR(255) NULL, #street address
+	`city`				VARCHAR(100) NULL,
+	`state`				VARCHAR(100) NULL,
+	`postal_code`		VARCHAR(20) NULL,
+	`country`			VARCHAR(2) NULL, #countries.code
 	#`customer_ids`			int null, #If set, this user can access only the specific customer ids. Otherwise, access according to the role
 	`created_at`			Datetime not null,
 	`last_seen_at`			Datetime null, #UTC, updated by the web app's heartbeat; null once logged out
@@ -761,6 +771,10 @@ CREATE TABLE IF NOT EXISTS `account_requests` (
 	`email`			VARCHAR(255) NOT null,
 	`phone`			VARCHAR(255) not null,
 	`details`		VARCHAR(1000) null,
+	`city`				VARCHAR(100) NULL,
+	`state`				VARCHAR(100) NULL,
+	`postal_code`		VARCHAR(20) NULL,
+	`country`			VARCHAR(2) NULL, #countries.code
 	`request_date`	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`last_update`	DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	`approver_user_id`	int default 0,

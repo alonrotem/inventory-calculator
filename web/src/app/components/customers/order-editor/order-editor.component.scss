@@ -279,7 +279,8 @@
 
 /* the marks of the missing babies are printed too, with their color; the banner above the sheet is not */
 @media print {
-    .missing-banner {
+    .missing-banner,
+    .tentative-frame {
         display: none !important;
     }
 

@@ -12,6 +12,8 @@
 
 <app-remaining-tails-dialog #remaining_dialog />
 
+<app-tails-quantity-dialog #tails_dialog />
+
 <app-raw-material-history-dialog 
   #history_dialog 
 />
@@ -277,13 +279,13 @@
                 inputmode="decimal"
                 class="form-control tails_quantity" 
                 [id]="'tails_quantity' + bank_allocation.id"  
-                [(ngModel)]="bank_allocation.tails_quantity" [disabled]="!can_manage_tails" [attr.title]="can_manage_tails ? null : ('customers:bank.tails_staff_only' | t)"
-                (change)="tails_quantity_changed(bank_allocation.id)" 
-                (focus)="$any($event.target).select()"
-                
-                min="0">
+                [ngModel]="bank_allocation.tails_quantity" [disabled]="true" [attr.title]="can_manage_tails ? null : ('customers:bank.tails_staff_only' | t)">
               <label [for]="'tails_quantity' + bank_allocation.id">{{ 'customers:bank.tails_label' | t }}</label>
             </div>
+            <button type="button" *ngIf="can_manage_tails" class="btn btn-primary btn-update-tails" (click)="open_tails_dialog(bank_allocation.id)">
+              <fa-icon [icon]="faPencil"></fa-icon>
+              {{ 'customers:bank.tails_update' | t }}
+            </button>
             <div>
               {{ 'customers:bank.tails_in_orders' | t: { count: bank_allocation.tails_in_orders } }}
             </div>

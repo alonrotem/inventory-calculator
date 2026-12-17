@@ -1,0 +1,21 @@
+/* Takes the full width of its place. A form whose other fields have another vertical distance sets --address-row-gap. */
+:host {
+    display: block;
+}
+
+.address-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1.5rem;
+    row-gap: var(--address-row-gap, 1rem);
+}
+
+@media (min-width: 576px) {
+    .address-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .address-street {
+        grid-column: 1 / -1;
+    }
+}

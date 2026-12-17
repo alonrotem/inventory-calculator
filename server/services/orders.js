@@ -421,6 +421,31 @@ async function order_was_tentative(order_id, conn){
     return !helper.isEmptyObj(first_status) && first_status["order_status"] === 'tentative';
 }
 
+const SEGMENTS = ['wall', 'crown'];
+
+// The parts of an order (wall, crown) which took their babies from their allocations: all of them, unless the order started as
+// tentative; then those whose allocation was picked since (customer_hats.reserved_segments).
+async function get_reserved_segments(order_id, hat_reserved, conn){
+    return (await order_was_tentative(order_id, conn)) ? SEGMENTS.filter(s => parse_missing(hat_reserved).includes(s)) : [...SEGMENTS];
+}
+
+// Orders placed together share their hat: before changing it for one of them, that one gets a hat of its own, so the others stay
+// as they were. Returns the id of the hat of the order.
+async function give_order_own_hat(order_id, hat_id, conn){
+    const others = helper.emptyOrSingle(await db.transaction_query(
+        `select count(*) count from orders where customer_hat_id=(?) and id<>(?)`, [hat_id, order_id], conn));
+    if(!(Number(others.count) > 0)){
+        return hat_id;
+    }
+    const columns = `hat_material_id, crown_material_id, tails_material_id_r, tails_material_id_l, wing_id, original_wing_name, customer_id,
+        shorten_top_by, shorten_crown_by, wall_allocation_id, crown_allocation_id, tails_allocation_id_r, tails_allocation_id_l,
+        mayler_width, hr_width, hl_width, crown_visible, crown_length, order_date, missing_babies, reserved_segments`;
+    const copy = await db.transaction_query(
+        `insert into customer_hats (${columns}) select ${columns} from customer_hats where id=(?)`, [hat_id], conn);
+    await db.transaction_query(`update orders set customer_hat_id=(?) where id=(?)`, [copy.insertId, order_id], conn);
+    return copy.insertId;
+}
+
 // How many of the missing babies are still not in their allocations (still_missing). Nothing is moved.
 // `query` reads either on its own or inside a transaction.
 async function with_current_stock(missing, hat, query){
@@ -525,7 +550,7 @@ async function update(order_id, changes, currentUserId){
         }
         const read_order = async () => helper.emptyOrSingle(await db.transaction_query(
             `select o.num_of_hats, ch.id hat_id, ch.wing_id, ch.wall_allocation_id, ch.crown_allocation_id,
-                ch.tails_allocation_id_l, ch.tails_allocation_id_r
+                ch.tails_allocation_id_l, ch.tails_allocation_id_r, ch.reserved_segments
             from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
             where o.id=(?)`,
             [order_id], conn));
@@ -535,24 +560,12 @@ async function update(order_id, changes, currentUserId){
             `select position, length from wings_babies where parent_wing_id=(?)`, [before.wing_id], conn))){
             old_lengths[b.position] = Number(b.length);
         }
-        const was_tentative = await order_was_tentative(order_id, conn);
+        const reserved = await get_reserved_segments(order_id, before.reserved_segments, conn);
 
         await return_order_material(order_id, currentUserId, conn);
         const order = await read_order();     // an allocation which did not exist anymore was replaced
 
-        // orders placed together share their hat: the edited one gets a hat of its own, so the others stay as they were
-        let hat_id = order.hat_id;
-        const others = helper.emptyOrSingle(await db.transaction_query(
-            `select count(*) count from orders where customer_hat_id=(?) and id<>(?)`, [hat_id, order_id], conn));
-        if(Number(others.count) > 0){
-            const columns = `hat_material_id, crown_material_id, tails_material_id_r, tails_material_id_l, wing_id, original_wing_name, customer_id,
-                shorten_top_by, shorten_crown_by, wall_allocation_id, crown_allocation_id, tails_allocation_id_r, tails_allocation_id_l,
-                mayler_width, hr_width, hl_width, crown_visible, crown_length, order_date`;
-            const copy = await db.transaction_query(
-                `insert into customer_hats (${columns}) select ${columns} from customer_hats where id=(?)`, [hat_id], conn);
-            hat_id = copy.insertId;
-            await db.transaction_query(`update orders set customer_hat_id=(?) where id=(?)`, [hat_id, order_id], conn);
-        }
+        const hat_id = await give_order_own_hat(order_id, order.hat_id, conn);
 
         // the changed wing is saved as a new one, which belongs to this order only
         const saved_wing = await wings.save({
@@ -576,8 +589,8 @@ async function update(order_id, changes, currentUserId){
         }
 
         const missing = [];
-        if(!was_tentative){
-            for(const [segment, allocation_id] of [['wall', order.wall_allocation_id], ['crown', order.crown_allocation_id]]){
+        for(const [segment, allocation_id] of [['wall', order.wall_allocation_id], ['crown', order.crown_allocation_id]]){
+            if(reserved.includes(segment)){
                 const result = await take_babies(allocation_id, babies_needed(babies, segment === 'crown', total_wings, old_lengths), conn);
                 await transaction_history.track_babies_to_order(conn, {
                     allocation_id, customer_hat_id: hat_id, babies: result.taken, user: currentUserId, wing_id
@@ -605,14 +618,16 @@ async function update(order_id, changes, currentUserId){
                 and not exists (select 1 from wings_customers where wing_id=(?))`,
             [before.wing_id, before.wing_id, before.wing_id], conn);
 
-        const order_status = missing.length ? 'onhold' : current.order_status;
+        // a tentative order which still has an allocation to pick stays tentative, so that it can be picked
+        const order_status = (missing.length && !(current.order_status === 'tentative' && reserved.length < SEGMENTS.length)) ?
+            'onhold' : current.order_status;
         await db.transaction_query(
             `insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
-            [order_id, new Date(), order_status, i18n.tr(missing.length ? 'server:orders.edited_missing' : 'server:orders.edited'), currentUserId], conn);
+            [order_id, new Date(), order_status, i18n.tr(order_status === 'onhold' ? 'server:orders.edited_missing' : 'server:orders.edited'), currentUserId], conn);
 
         await db.transaction_commit(conn);
         return {
-            message: i18n.tr(missing.length ? 'server:orders.updated_onhold' : 'server:orders.updated'),
+            message: i18n.tr(order_status === 'onhold' ? 'server:orders.updated_onhold' : 'server:orders.updated'),
             order_status,
             missing_babies: missing
         };
@@ -917,6 +932,7 @@ async function get_order_details(order_id, currentUserId){
         ch.customer_id customer_id,
         ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_l, ch.tails_material_id_r,
         ch.missing_babies,
+        ch.reserved_segments,
         o.num_of_hats,
         w.knife_id knife_id,
         w.split_l1 split_l1, w.top_tilt top_tilt, w.top_opening top_opening, w.crown_tilt crown_tilt, w.left_tilt left_tilt, w.right_tilt right_tilt,
@@ -961,7 +977,12 @@ async function get_order_details(order_id, currentUserId){
         order_details.missing_babies = await with_current_stock(parse_missing(order_details.missing_babies), order_details, db.query);
         const first_status = helper.emptyOrSingle(await db.query(
             `select order_status from orders_status where order_id=(?) order by date asc, id asc limit 1`, [order_id]));
-        order_details.babies_reserved = first_status.order_status !== 'tentative';
+        order_details.pending_segments = first_status.order_status !== 'tentative' ? [] :
+            SEGMENTS.filter(s => !parse_missing(order_details.reserved_segments).includes(s));
+        delete order_details.reserved_segments;
+        order_details.babies_reserved = order_details.pending_segments.length === 0;
+        order_details.can_pick_allocations = order_details.last_status === 'tentative' &&
+            await can_user_access_customer_orders(currentUserId, order_customer_id, "C");
         order_details.can_edit = EDITABLE_STATUSES.includes(order_details.last_status) &&
             await can_user_access_customer_orders(currentUserId, order_customer_id, "C");
     }
@@ -1101,7 +1122,8 @@ async function return_order_material(order_id, currentUserId, conn){
     const order = helper.emptyOrSingle(await db.transaction_query(
         `select o.id, o.customer_hat_id, o.wing_quantity, o.num_of_hats, o.tails_overdraft_l, o.tails_overdraft_r,
             ch.customer_id, ch.wing_id, ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_l, ch.tails_material_id_r,
-            ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r, ch.missing_babies
+            ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r, ch.missing_babies,
+            ch.reserved_segments
         from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
         where o.id=(?)`,
         [order_id], conn));
@@ -1109,8 +1131,8 @@ async function return_order_material(order_id, currentUserId, conn){
         return summary;
     }
 
-    // a tentative order did not take any babies from the allocations
-    const was_tentative = await order_was_tentative(order_id, conn);
+    // a tentative order took babies only for the parts whose allocation was picked
+    const reserved = await get_reserved_segments(order_id, order.reserved_segments, conn);
     const never_taken = parse_missing(order.missing_babies);
 
     const num_of_hats = Number(order.num_of_hats) > 0 ? Number(order.num_of_hats) : 1;
@@ -1198,8 +1220,10 @@ async function return_order_material(order_id, currentUserId, conn){
             user: currentUserId, wing_id: order.wing_id, order_id
         });
     };
-    if(!was_tentative){
+    if(reserved.includes('wall')){
         await give_babies_back('wall', order.wall_allocation_id, order.hat_material_id, false);
+    }
+    if(reserved.includes('crown')){
         await give_babies_back('crown', order.crown_allocation_id, order.crown_material_id, true);
     }
 
@@ -1334,6 +1358,156 @@ async function take_missing_babies(order_id, currentUserId, conn){
     await db.transaction_query(`update customer_hats set missing_babies=null where id=(?)`, [hat.id], conn);
 }
 
+// What is needed to pick the allocation(s) of a tentative order. choice: 'wall', 'crown', or 'both' (one allocation for the two,
+// when they are of the same material). Locks nothing by itself; `query` reads either on its own or inside a transaction.
+async function allocation_pick_context(order_id, choice, currentUserId, query){
+    const order = helper.emptyOrSingle(await query(
+        `select o.id, o.wing_quantity, o.num_of_hats, o.tails_overdraft_l, o.tails_overdraft_r, ch.id hat_id, ch.customer_id, ch.wing_id,
+            ch.hat_material_id, ch.crown_material_id, ch.wall_allocation_id, ch.crown_allocation_id, ch.missing_babies, ch.reserved_segments
+        from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
+        where o.id=(?)`, [order_id]));
+    if(helper.isEmptyObj(order)){
+        throw i18n.translatable_error(404, 'server:orders.invalid_order');
+    }
+    // whoever may place orders for the customer may pick the allocations
+    if(!await can_user_access_customer_orders(currentUserId, order.customer_id, "C")){
+        throw i18n.translatable_error(403, 'server:orders.not_allowed_update');
+    }
+    const statuses = helper.emptyOrRows(await query(
+        `select order_status from orders_status where order_id=(?) order by date asc, id asc`, [order_id]));
+    const reserved = parse_missing(order.reserved_segments);
+    const segments = choice === 'both' ? SEGMENTS : SEGMENTS.filter(s => s === choice);
+    const material_id = segments[0] === 'crown' ? order.crown_material_id : order.hat_material_id;
+    if(statuses.length === 0 || statuses[0].order_status !== 'tentative' || statuses[statuses.length - 1].order_status !== 'tentative' ||
+        segments.length === 0 || segments.some(s => reserved.includes(s)) ||
+        (choice === 'both' && order.hat_material_id !== order.crown_material_id)){
+        throw i18n.translatable_error(409, 'server:orders.pick_not_allowed');
+    }
+
+    const babies = helper.emptyOrRows(await query(
+        `select position, length from wings_babies where parent_wing_id=(?)`, [order.wing_id]))
+        .map(b => ({ position: b.position, length: Number(b.length) }));
+    const wings = Number(order.wing_quantity) * (Number(order.num_of_hats) > 0 ? Number(order.num_of_hats) : 1);
+    const needs = segments.map(segment => ({ segment, babies: babies_needed(babies, segment === 'crown', wings, {}) }));
+    const required = [];     // of each length, for all the picked parts together
+    for(const need of needs.flatMap(n => n.babies)){
+        const found = required.find(r => Math.abs(r.length - need.length) < 0.001);
+        if(found){
+            found.count += need.count;
+        }
+        else {
+            required.push({ length: need.length, count: need.count });
+        }
+    }
+    return { order, segments, material_id, needs, required, reserved };
+}
+
+// The babies allocations the customer has of the material, by bank, each with what it has and what the order needs of each length.
+async function get_allocation_options(order_id, choice, currentUserId){
+    const context = await allocation_pick_context(order_id, choice, currentUserId, db.query);
+    const rows = helper.emptyOrRows(await db.query(
+        `select cb.id bank_id, cb.raw_material_purchase_id purchase_id, a.id allocation_id, ab.length, ab.quantity
+        from customer_banks cb
+            inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
+            inner join customer_banks_allocations a on a.customer_bank_id = cb.id and a.allocation_type = 'babies'
+            left join allocation_babies ab on ab.allocation_id = a.id
+        where cb.customer_id=(?) and rmp.raw_material_id=(?)
+        order by cb.id, a.id, ab.length desc`,
+        [context.order.customer_id, context.material_id]));
+    const chosen = context.segments.map(s => s === 'crown' ? context.order.crown_allocation_id : context.order.wall_allocation_id);
+
+    const banks = [];
+    for(const row of rows){
+        let bank = banks.find(b => b.id === row.bank_id);
+        if(!bank){
+            banks.push(bank = { id: row.bank_id, purchase_id: row.purchase_id, allocations: [] });
+        }
+        let allocation = bank.allocations.find(a => a.id === row.allocation_id);
+        if(!allocation){
+            bank.allocations.push(allocation = { id: row.allocation_id, chosen: chosen.includes(row.allocation_id), babies: [] });
+        }
+        if(row.length !== null){
+            const length = Number(row.length);
+            const found = allocation.babies.find(b => Math.abs(b.length - length) < 0.001);
+            const quantity = Math.max(Number(row.quantity) || 0, 0);
+            if(found){
+                found.quantity += quantity;
+            }
+            else {
+                allocation.babies.push({ length, quantity, required: 0 });
+            }
+        }
+    }
+    for(const allocation of banks.flatMap(b => b.allocations)){
+        for(const need of context.required){
+            const found = allocation.babies.find(b => Math.abs(b.length - need.length) < 0.001);
+            if(found){
+                found.required = need.count;
+            }
+            else {
+                allocation.babies.push({ length: need.length, quantity: 0, required: need.count });
+            }
+        }
+        allocation.babies.sort((a, b) => b.length - a.length);
+        allocation.sufficient = allocation.babies.every(b => b.quantity >= b.required);
+    }
+    return { banks };
+}
+
+// Takes the babies of a part (or both) of a tentative order from the picked allocation. When all the parts have their babies and
+// there is no tails overdraft, the order becomes new.
+async function pick_allocation(order_id, choice, allocation_id, currentUserId){
+    const conn = await db.trasnaction_start();
+    try {
+        await db.transaction_query(`select id from orders where id=(?) for update`, [order_id], conn);
+        const query = (sql, values) => db.transaction_query(sql, values, conn);
+        const { order, segments, material_id, needs, reserved } = await allocation_pick_context(order_id, choice, currentUserId, query);
+        const allocation = helper.emptyOrSingle(await query(
+            `select a.id from customer_banks_allocations a
+                inner join customer_banks cb on cb.id = a.customer_bank_id
+                inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
+            where a.id=(?) and a.allocation_type='babies' and cb.customer_id=(?) and rmp.raw_material_id=(?)
+            for update`,
+            [Number(allocation_id) || 0, order.customer_id, material_id]));
+        if(helper.isEmptyObj(allocation)){
+            throw i18n.translatable_error(400, 'server:orders.pick_not_allowed');
+        }
+
+        const hat_id = await give_order_own_hat(order_id, order.hat_id, conn);
+        for(const need of needs){
+            const result = await take_babies(allocation.id, need.babies, conn);
+            if(result.missing.length > 0){
+                throw i18n.translatable_error(409, 'server:orders.pick_insufficient');     // what was taken is rolled back
+            }
+            await transaction_history.track_babies_to_order(conn, {
+                allocation_id: allocation.id, customer_hat_id: hat_id, babies: result.taken, user: currentUserId, wing_id: order.wing_id
+            });
+        }
+        const now_reserved = SEGMENTS.filter(s => reserved.includes(s) || segments.includes(s));
+        const allocation_columns = segments.map(s => `${s}_allocation_id=(?)`).join(', ');
+        await query(`update customer_hats set ${allocation_columns}, reserved_segments=(?) where id=(?)`,
+            [...segments.map(() => allocation.id), JSON.stringify(now_reserved), hat_id]);
+
+        let order_status = 'tentative';
+        if(now_reserved.length === SEGMENTS.length && parse_missing(order.missing_babies).length === 0 &&
+            !(Number(order.tails_overdraft_l) > 0) && !(Number(order.tails_overdraft_r) > 0)){
+            order_status = 'new';
+            await query(`insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
+                [order_id, new Date(), order_status, i18n.tr('server:orders.allocations_picked'), currentUserId]);
+        }
+        await db.transaction_commit(conn);
+        return { message: i18n.tr('server:orders.updated'), order_status };
+    }
+    catch(error){
+        logger.error(error.message);
+        await db.transaction_rollback(conn);
+        throw(error);
+    }
+    finally {
+        await db.transaction_release(conn);
+    }
+}
+
 // Changes the status of an order: a new record in orders_status (the latest record is the current status).
 // The change must be one the current status allows (STATUS_TRANSITIONS).
 async function change_order_status(order_id, new_status, notes, currentUserId, active_connection=null){
@@ -1437,6 +1611,8 @@ async function delete_customer_orders(customer_id, currentUserId, conn){
 }
 
 module.exports = {
+    get_allocation_options,
+    pick_allocation,
     create,
     update,
     delete_customer_orders,

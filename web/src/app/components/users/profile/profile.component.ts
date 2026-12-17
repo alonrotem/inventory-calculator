@@ -21,6 +21,8 @@ import { CustomersTableComponent } from "../../customers/customers-table/custome
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 
+import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
+
 @Component({
   selector: 'app-profile',
   standalone: true,
@@ -28,7 +30,7 @@ import { TranslationService } from '../../../i18n/translation.service';
     FaIconComponent, FormsModule, ImageCropComponent, DateStrPipe, FormsModule,
     PageLoadingComponent, NgIf, ModalDialogComponent, UnsavedChangesDialogComponent, LoginsTableComponent,
     NgFor, TitleCasePipe,
-    CustomersTableComponent
+    CustomersTableComponent, AddressFieldsComponent
 ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss'
@@ -225,6 +227,11 @@ export class ProfileComponent implements OnInit {
         lastname: this.user.lastname,
         email: this.current_email,
         phone: this.user.phone,
+        address: this.user.address,
+        city: this.user.city,
+        state: this.user.state,
+        postal_code: this.user.postal_code,
+        country: this.user.country,
         password: this.password_change.current_password,
         new_password: this.password_change.new_password,
         photo_url: this.user.photo_url

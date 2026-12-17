@@ -5,7 +5,8 @@ import { faArrowLeft, faBasketShopping, faCheck, faTrash, faTriangleExclamation,
 import { UsersService } from '../../../services/users.service';
 import { ToastService } from '../../../services/toast.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AccountRequestDetails, nameIdPair } from '../../../../types';
+import { AccountRequestDetails, Country, nameIdPair } from '../../../../types';
+import { InfoService } from '../../../services/info.service';
 import { DateStrPipe } from "../../../utils/pipes/date_pipe";
 import { NgIf, NgForOf } from '@angular/common';
 import { CustomerPickerComponent } from "../../customers/customer-picker/customer-picker.component";
@@ -37,6 +38,12 @@ import { TranslationKey } from '../../../i18n/translation-keys';
 })
 export class AccountRequestDetailsComponent extends NavigatedMessageComponent implements OnInit {
   private translation = inject(TranslationService);
+  private infoService = inject(InfoService);
+  countries: Country[] = [];
+
+  country_name(code?: string){
+    return this.countries.find(country => country.code === code)?.name ?? code ?? '';
+  }
 
   faUserPlus: IconDefinition = faUserPlus;
   faX: IconDefinition = faX;
@@ -118,6 +125,7 @@ export class AccountRequestDetailsComponent extends NavigatedMessageComponent im
   }
 
   ngOnInit() {
+    this.infoService.getCountries().subscribe({ next: countries => this.countries = countries });
     if(this.activatedRoute.snapshot.queryParamMap.has('id')) {
       const id = Number(this.activatedRoute.snapshot.queryParamMap.get('id'));
       this.getAccountRequestDetails(id);

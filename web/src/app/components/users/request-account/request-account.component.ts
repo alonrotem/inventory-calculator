@@ -4,10 +4,12 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { NgIf } from '@angular/common';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 
+import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
+
 @Component({
   selector: 'app-request-account',
   standalone: true,
-  imports: [TranslatePipe,  FormsModule, NgIf ],
+  imports: [TranslatePipe,  FormsModule, NgIf, AddressFieldsComponent ],
   templateUrl: './request-account.component.html',
   styleUrl: './request-account.component.scss'
 })

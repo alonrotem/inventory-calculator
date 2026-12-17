@@ -93,6 +93,7 @@
       "disable": "Деактивиране на този клиент"
     },
     "banks": {
+      "tentative_only": "Тъй като нямате банки с материал, можете да правите само предварителни поръчки",
       "title": "Банки с материали",
       "add_demo": "Добавяне на демо банка със суровина",
       "pick_material": "Изберете материал",
@@ -165,6 +166,7 @@
     "quantity_units": "{{quantity, number(maximumFractionDigits: 0)}} {{units}}",
     "tails_instructions": "Задайте броя отрязани опашки за това разпределение на H материал:",
     "tails_label": "$t(common:shared.h_material_tails)",
+    "tails_update": "Обновяване на опашките",
     "tails_staff_only": "Опашките се задават само от потребители, които управляват бейбиз",
     "tails_in_orders": "В поръчки: {{count, number(maximumFractionDigits: 0)}}",
     "none_allocated": "В тази банка няма материал, разпределен за работа.",
@@ -176,6 +178,12 @@
       "merge_instructions": "Изберете разпределение, с което да обедините:",
       "edit_babies": "Редактиране на бейбиз",
       "remaining_title": "Оставащи опашки в разпределението",
+      "tails_title": "Нарязани опашки в заделеното",
+      "tails_edit": "Редактиране на текущото количество",
+      "tails_topup": "Добавяне",
+      "tails_topup_label": "Опашки за добавяне",
+      "tails_max": "Най-много {{max, number}}",
+      "tails_invalid": "Въведете цяло число от 0 до {{max, number}}",
       "remaining_question": "Колко опашки остават в разпределение #{{id}}?",
       "remaining_question_unsaved": "Колко опашки остават в това разпределение?",
       "remaining_label": "Оставащи опашки",
@@ -258,7 +266,7 @@
       "wall": "$t(common:shared.wall)",
       "kippa": "Кипа",
       "wings": "$t(common:shared.wings)",
-      "crown": "$t(common:shared.crown)",
+      "crown": "Материал на короната",
       "crown_visible": "$t(common:shared.crown_visible)",
       "crown_length": "Дължина на короната",
       "total_height": "$t(common:shared.total_height)",
@@ -309,6 +317,20 @@
     "cancelled": "$t(common:shared.cancelled)"
   },
   "order_editor": {
+    "tentative": {
+      "message": "Тази поръчка е предварителна",
+      "pick_wall": "Изберете заделено за стената",
+      "pick_crown": "Изберете заделено за короната",
+      "pick_both": "Изберете заделено за стената и короната",
+      "overdraft": "Поръчката остава предварителна, защото има превишение на H опашки",
+      "no_allocation": "Клиентът няма заделено от бебета от материал {{name}} ({{color}})",
+      "allocation": "Заделено #{{id}}",
+      "chosen": "Избрано при поръчката",
+      "col_babies": "Бебета в заделеното",
+      "col_required": "Нужни за тази поръчка",
+      "pick": "Изберете това заделено",
+      "insufficient": "В това заделено няма достатъчно бебета за тази поръчка"
+    },
     "print": "Печат",
     "pdf": "PDF",
     "status": "Статус на поръчката:",

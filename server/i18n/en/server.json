@@ -24,6 +24,11 @@
     "deleted": "Customer deleted successfully"
   },
   "orders": {
+    "allocation_in_orders_one": "A bank or allocation cannot be deleted: it is used in {{count, number}} order",
+    "allocation_in_orders_other": "A bank or allocation cannot be deleted: it is used in {{count, number}} orders",
+    "pick_not_allowed": "This allocation cannot be picked for the order",
+    "pick_insufficient": "The allocation does not have sufficient babies for this order",
+    "allocations_picked": "The allocations were picked",
     "no_create": "User has no permissions to create orders for this customer",
     "not_allowed_access": "User is not allowed to access orders from this customer",
     "no_access": "User has no permissions to access orders",
@@ -46,6 +51,10 @@
     "created": "Raw material '{{name}}' created successfully",
     "updated": "Raw material '{{name}}' updated successfully",
     "deleted": "Raw material deleted successfully",
+    "in_orders_one": "This material cannot be deleted: it is used in {{count, number}} order",
+    "in_orders_other": "This material cannot be deleted: it is used in {{count, number}} orders",
+    "purchase_in_orders_one": "A purchase cannot be deleted: it is used in {{count, number}} order",
+    "purchase_in_orders_other": "A purchase cannot be deleted: it is used in {{count, number}} orders",
     "purchases_saved_one": "{{count, number}} purchase saved",
     "purchases_saved_other": "{{count, number}} purchases saved",
     "banks_saved_one": "{{count, number}} bank saved",

@@ -94,6 +94,7 @@
       "disable": "השבתת הלקוח הזה"
     },
     "banks": {
+      "tentative_only": "מכיוון שאין לכם בנקים של חומר, ניתן לבצע הזמנות זמניות בלבד",
       "title": "בנקים של חומרים",
       "add_demo": "הוספת בנק חומר גלם להדגמה",
       "pick_material": "בחירת חומר",
@@ -166,6 +167,7 @@
     "quantity_units": "{{quantity, number(maximumFractionDigits: 0)}} {{units}}",
     "tails_instructions": "הגדירו את מספר הזנבות שנחתכו בהקצאת חומר H הזאת:",
     "tails_label": "$t(common:shared.h_material_tails)",
+    "tails_update": "עדכון זנבות",
     "tails_staff_only": "את הזנבות קובעים רק משתמשים שמנהלים בייביז",
     "tails_in_orders": "בהזמנות: {{count, number(maximumFractionDigits: 0)}}",
     "none_allocated": "לא הוקצה חומר לעבודה בבנק הזה.",
@@ -177,6 +179,12 @@
       "merge_instructions": "בחרו הקצאה שאליה למזג:",
       "edit_babies": "עריכת בייביז",
       "remaining_title": "זנבות שנותרו בהקצאה",
+      "tails_title": "זנבות חתוכים בהקצאה",
+      "tails_edit": "עריכת הכמות הנוכחית",
+      "tails_topup": "הוספה",
+      "tails_topup_label": "זנבות להוספה",
+      "tails_max": "לכל היותר {{max, number}}",
+      "tails_invalid": "יש להזין מספר שלם בין 0 ל־{{max, number}}",
       "remaining_question": "כמה זנבות נותרו בהקצאה #{{id}}?",
       "remaining_question_unsaved": "כמה זנבות נותרו בהקצאה הזאת?",
       "remaining_label": "זנבות שנותרו",
@@ -261,7 +269,7 @@
       "wall": "$t(common:shared.wall)",
       "kippa": "כיפה",
       "wings": "$t(common:shared.wings)",
-      "crown": "$t(common:shared.crown)",
+      "crown": "חומר הכתר",
       "crown_visible": "$t(common:shared.crown_visible)",
       "crown_length": "אורך הכתר",
       "total_height": "$t(common:shared.total_height)",
@@ -312,6 +320,20 @@
     "cancelled": "$t(common:shared.cancelled)"
   },
   "order_editor": {
+    "tentative": {
+      "message": "הזמנה זו היא זמנית",
+      "pick_wall": "בחירת הקצאה לקיר",
+      "pick_crown": "בחירת הקצאה לכתר",
+      "pick_both": "בחירת הקצאה לקיר ולכתר",
+      "overdraft": "ההזמנה נשארת זמנית כי יש בה חריגה בזנבות H",
+      "no_allocation": "ללקוח אין הקצאת בייביז מהחומר {{name}} ({{color}})",
+      "allocation": "הקצאה #{{id}}",
+      "chosen": "נבחרה בעת ההזמנה",
+      "col_babies": "בייביז בהקצאה",
+      "col_required": "נדרש להזמנה זו",
+      "pick": "בחירת הקצאה זו",
+      "insufficient": "בהקצאה זו אין מספיק בייביז להזמנה זו"
+    },
     "print": "הדפסה",
     "pdf": "PDF",
     "status": "סטטוס ההזמנה:",

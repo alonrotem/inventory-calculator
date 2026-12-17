@@ -1,5 +1,6 @@
 const db = require('./db');
 const helper = require('../helper');
+const i18n = require('./i18n');
 
 /*
   THE MATERIAL LEDGER
@@ -255,6 +256,15 @@ async function track_allocation(conn, before, allocation_id, after, user) {
 
 /** The material of an allocation goes back to its bank. */
 async function release_allocation(conn, allocation_id, user, note = null) {
+  // Every deletion of an allocation (also with its bank or purchase) comes through here, before the rows are deleted:
+  // an allocation which orders took from stays
+  const orders = helper.emptyOrRows(await db.transaction_query(
+    `SELECT o.id FROM customer_hats ch JOIN orders o ON o.customer_hat_id = ch.id
+      WHERE (?) IN (ch.wall_allocation_id, ch.crown_allocation_id, ch.tails_allocation_id_l, ch.tails_allocation_id_r)`,
+    [Number(allocation_id) || -1], conn));
+  if (orders.length > 0) {
+    throw i18n.translatable_error(409, 'server:orders.allocation_in_orders', { count: orders.length });
+  }
   const snap = await snapshot_allocation(conn, allocation_id);
   if (!snap) return;
   const ctx = await context_of(conn, { allocation_id });

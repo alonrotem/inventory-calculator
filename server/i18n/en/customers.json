@@ -93,6 +93,7 @@
       "disable": "Disable this customer"
     },
     "banks": {
+      "tentative_only": "Since you have no material banks, you can only place tentative orders",
       "title": "Material banks",
       "add_demo": "Add demo raw material bank",
       "pick_material": "Pick a material",
@@ -165,6 +166,7 @@
     "quantity_units": "{{quantity, number(maximumFractionDigits: 0)}} {{units}}",
     "tails_instructions": "Set the number of cut tails for this H material allocation:",
     "tails_label": "$t(common:shared.h_material_tails)",
+    "tails_update": "Update tails",
     "tails_staff_only": "The tails are set only by users who manage babies",
     "tails_in_orders": "In orders: {{count, number(maximumFractionDigits: 0)}}",
     "none_allocated": "No material allocated for work in this bank.",
@@ -176,6 +178,12 @@
       "merge_instructions": "Pick an allocation to merge into:",
       "edit_babies": "Edit babies",
       "remaining_title": "Tails left in the allocation",
+      "tails_title": "Cut tails of the allocation",
+      "tails_edit": "Edit current quantity",
+      "tails_topup": "Top up",
+      "tails_topup_label": "Tails to add",
+      "tails_max": "At most {{max, number}}",
+      "tails_invalid": "Enter a whole number from 0 to {{max, number}}",
       "remaining_question": "How many tails are left in allocation #{{id}}?",
       "remaining_question_unsaved": "How many tails are left in this allocation?",
       "remaining_label": "Tails left",
@@ -258,7 +266,7 @@
       "wall": "$t(common:shared.wall)",
       "kippa": "Kippa",
       "wings": "$t(common:shared.wings)",
-      "crown": "$t(common:shared.crown)",
+      "crown": "Crown material",
       "crown_visible": "$t(common:shared.crown_visible)",
       "crown_length": "Crown length",
       "total_height": "$t(common:shared.total_height)",
@@ -309,6 +317,20 @@
     "cancelled": "$t(common:shared.cancelled)"
   },
   "order_editor": {
+    "tentative": {
+      "message": "This order is tentative",
+      "pick_wall": "Pick wall allocation",
+      "pick_crown": "Pick crown allocation",
+      "pick_both": "Pick wall and crown allocation",
+      "overdraft": "The order stays tentative because it has an H tails overdraft",
+      "no_allocation": "The customer does not have a babies work allocation of material {{name}} ({{color}})",
+      "allocation": "Allocation #{{id}}",
+      "chosen": "Chosen when ordering",
+      "col_babies": "Babies in the allocation",
+      "col_required": "Required for this order",
+      "pick": "Pick this allocation",
+      "insufficient": "This allocation does not have sufficient babies for this order"
+    },
     "print": "Print",
     "pdf": "PDF",
     "status": "Order status:",

@@ -391,7 +391,16 @@ export class Point {
     };
 }
 
-  export interface Customer {
+/** Address of a customer, a user or an account request. country is a code from the countries table. */
+export interface AddressFields {
+    address?: string;       // street address
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    country?: string;
+}
+
+  export interface Customer extends AddressFields {
     expecting_customer_info_from_user?: boolean;   // its user was asked to fill in its details, and has not yet
     id: number;
     name: string;
@@ -620,6 +629,8 @@ export interface Order {
 //these details are fetched per hat for the work order screen
 
 export interface OrderDetails {
+    pending_segments?: ('wall' | 'crown')[];   // of a tentative order: the parts whose allocation is not picked yet
+    can_pick_allocations?: boolean;
     id: number;
     hat_id_with_customer: string;
     wing_name: string;
@@ -689,6 +700,23 @@ export interface MissingBabies {
     count: number;
     positions: string[];      // the wing positions of this length, the changed ones first
     still_missing?: number;   // not in the allocation even now
+}
+
+/** The part(s) of a tentative order an allocation is picked for. */
+export type PickSegments = 'wall' | 'crown' | 'both';
+
+/** A babies allocation which can be picked for a tentative order: what it has, and what the order needs, of each length. */
+export interface AllocationOption {
+    id: number;
+    chosen: boolean;          // chosen when the order was placed (its babies were not taken)
+    sufficient: boolean;
+    babies: { length: number; quantity: number; required: number }[];
+}
+
+export interface AllocationOptionBank {
+    id: number;
+    purchase_id: number;
+    allocations: AllocationOption[];
 }
 
 /** What can be changed in an order which is still new or tentative. */
@@ -926,7 +954,7 @@ export interface UserAreaPermissions {
     permissions: string;
 }
 
-export interface UserProfile extends BasicUserInfoStatus {
+export interface UserProfile extends BasicUserInfoStatus, AddressFields {
     pending_new_email: string;
     phone: string;
     registered_on: Date;
@@ -937,7 +965,7 @@ export interface UserDetails extends UserProfile {
     is_disabled: boolean;
 }
 
-export interface UpdateProfile {
+export interface UpdateProfile extends AddressFields {
   id: number;
   username?: string;
   firstname: string;
@@ -972,13 +1000,13 @@ export interface LoginInfo {
 }
 
 //for a user without an account to send a request
-export interface AccountRequestInfo {
+export interface AccountRequestInfo extends AddressFields {
   firstname: string;
   lastname: string;
   email: string;
   phone: string;
   details: string;
-  address: string;
+  address: string;        // street address, required in the request form
   business_name: string;    
 }
 
@@ -1025,7 +1053,7 @@ export interface AccountRequestDetails extends AccountRequestInfo {
 }
 
 /** The details a customer's user can be asked to fill in. */
-export interface PendingCustomerInfo {
+export interface PendingCustomerInfo extends AddressFields {
     id: number;
     name: string;
     business_name: string | null;

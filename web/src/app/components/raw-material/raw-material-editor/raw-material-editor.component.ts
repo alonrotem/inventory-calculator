@@ -486,12 +486,16 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
       btnYesClass: "btn-danger"
     });
     if(confirmed) {
-      this.raw_material_form.form.markAsPristine();
       this.customer_table.unsaved_changes == false;
       this.rawMaterialsService.deleteRawMaterial(this.rawMaterialItem.id).subscribe(
         {
           next:(data) => {
+            // only once deleted: a refused delete keeps the unsaved changes
+            this.raw_material_form.form.markAsPristine();
             this.gotoMaterialsList(data['message'], false);
+          },
+          error:(error) => {
+            this.toastService.showError(error.error["message"]);
           }
         });
     }

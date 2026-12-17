@@ -19,11 +19,12 @@ import { NavigatedMessageComponent } from '../../common/navigated-message/naviga
 import { StateService } from '../../../services/state.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
 
 @Component({
   selector: 'app-finalize-account',
   standalone: true,
-  imports: [TranslatePipe, PageLoadingComponent, UnsavedChangesDialogComponent, FaIconComponent, NgIf, FormsModule, DateStrPipe, ImageCropComponent, MapPipe, ModalDialogComponent],
+  imports: [TranslatePipe, PageLoadingComponent, UnsavedChangesDialogComponent, FaIconComponent, NgIf, FormsModule, DateStrPipe, ImageCropComponent, MapPipe, ModalDialogComponent, AddressFieldsComponent],
   templateUrl: './finalize-account.component.html',
   styleUrl: './finalize-account.component.scss'
 })
@@ -129,6 +130,11 @@ export class FinalizeAccountComponent extends NavigatedMessageComponent {
         lastname: this.user.lastname,
         email: this.user.email,
         phone: this.user.phone,
+        address: this.user.address,
+        city: this.user.city,
+        state: this.user.state,
+        postal_code: this.user.postal_code,
+        country: this.user.country,
         password: this.password_change.new_password,
         new_password: this.password_change.new_password,
         photo_url: this.user.photo_url,

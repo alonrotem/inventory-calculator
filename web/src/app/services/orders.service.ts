@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
-import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource, OrderUpdate } from '../../types';
+import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource, OrderUpdate, AllocationOptionBank, PickSegments } from '../../types';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -34,6 +34,17 @@ export class OrdersService {
       responseType: 'json'
     });
   };
+
+  getAllocationOptions(order_id: number, segments: PickSegments): Observable<{ banks: AllocationOptionBank[] }> {
+    return this.apiService.get(`${environment.serverUrl}/orders/${order_id}/allocation_options`, {
+      params: { segments },
+      responseType: 'json'
+    });
+  }
+
+  pickAllocation(order_id: number, segments: PickSegments, allocation_id: number): Observable<{ message: string, order_status: string }> {
+    return this.apiService.post(`${environment.serverUrl}/orders/${order_id}/allocation`, { segments, allocation_id }, { });
+  }
 
   getOrderStatusHistory(order_id: number): Observable<OrderStatusHistoryRecord[]> {
     return this.apiService.get(`${environment.serverUrl}/orders/${order_id}/status_history`, {

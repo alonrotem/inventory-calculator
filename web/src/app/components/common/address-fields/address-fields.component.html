@@ -1,0 +1,39 @@
+<div class="address-grid">
+    @if (show_street) {
+    <div class="address-street">
+        <div class="form-floating">
+            <input type="text" class="form-control" id="{{ uid }}_street" name="address" placeholder="" maxlength="255" [ngModel]="model.address ?? ''" (ngModelChange)="model.address = $event">
+            <label for="{{ uid }}_street">{{ 'common:address.street' | t }}</label>
+        </div>
+    </div>
+    }
+    <div>
+        <div class="form-floating">
+            <input type="text" class="form-control" id="{{ uid }}_city" name="city" placeholder="" maxlength="100" [ngModel]="model.city ?? ''" (ngModelChange)="model.city = $event">
+            <label for="{{ uid }}_city">{{ 'common:address.city' | t }}</label>
+        </div>
+    </div>
+    <div>
+        <div class="form-floating">
+            <input type="text" class="form-control" id="{{ uid }}_state" name="state" placeholder="" maxlength="100" [ngModel]="model.state ?? ''" (ngModelChange)="model.state = $event">
+            <label for="{{ uid }}_state">{{ 'common:address.state' | t }}</label>
+        </div>
+    </div>
+    <div>
+        <div class="form-floating">
+            <input type="text" class="form-control" id="{{ uid }}_postal_code" name="postal_code" placeholder="" maxlength="20" [ngModel]="model.postal_code ?? ''" (ngModelChange)="model.postal_code = $event">
+            <label for="{{ uid }}_postal_code">{{ 'common:address.postal_code' | t }}</label>
+        </div>
+    </div>
+    <div>
+        <div class="form-floating">
+            <select class="form-select" id="{{ uid }}_country" name="country" [ngModel]="model.country ?? ''" (ngModelChange)="model.country = $event">
+                <option value=""></option>
+                @for (country of countries; track country.code) {
+                    <option [value]="country.code">{{ country.name }}</option>
+                }
+            </select>
+            <label for="{{ uid }}_country">{{ 'common:address.country' | t }}</label>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,57 @@
+<app-modal-dialog #pick_dialog [modalSize]="'lg'" [btnSaveClass]="'d-none'">
+    <div>
+        @if (loading) {
+            <div class="text-center my-4"><span class="spinner-border" role="status"></span></div>
+        } @else if (banks.length == 0) {
+            <div class="alert alert-warning">{{ 'customers:order_editor.tentative.no_allocation' | t: { name: material_name, color: (material_color | tenum: 'common:colors.') } }}</div>
+        } @else {
+            <h6>{{ material_name }} - {{ material_color | tenum: 'common:colors.' }}</h6>
+            @for (bank of banks; track bank.id) {
+                <div class="border rounded p-3 mb-3">
+                    <div class="fw-bold">{{ 'customers:bank.purchase_id' | t: { id: bank.purchase_id } }}</div>
+                    @for (allocation of bank.allocations; track allocation.id) {
+                        <div class="border-top mt-2 pt-2">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <span>
+                                    <strong>{{ 'customers:order_editor.tentative.allocation' | t: { id: allocation.id } }}</strong>
+                                    @if (allocation.chosen) {
+                                        <span class="badge text-bg-info ms-2">{{ 'customers:order_editor.tentative.chosen' | t }}</span>
+                                    }
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" [attr.aria-expanded]="expanded.has(allocation.id)" (click)="toggle(allocation.id)">
+                                    <span [class]="expanded.has(allocation.id) ? 'icon-chevron-up' : 'icon-chevron-down'"></span>
+                                    {{ (expanded.has(allocation.id) ? 'customers:bank.hide_babies' : 'customers:bank.show_babies') | t }}
+                                </button>
+                            </div>
+                            @if (expanded.has(allocation.id)) {
+                                <table class="table table-sm table-striped mt-2 mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">{{ 'customers:order_editor.tentative.col_babies' | t }}</th>
+                                            <th scope="col">{{ 'customers:order_editor.tentative.col_required' | t }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (baby of allocation.babies; track baby.length) {
+                                            <tr [class.table-danger]="baby.quantity < baby.required">
+                                                <td [class.text-danger]="baby.quantity < baby.required">{{ 'common:units.cm_1' | t: { value: baby.length } }} &times; {{ baby.quantity | number: '1.0-0' }}</td>
+                                                <td [class.text-danger]="baby.quantity < baby.required" [class.fw-bold]="baby.quantity < baby.required">{{ baby.required ? (baby.required | number: '1.0-0') : '' }}</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            }
+                            <div class="mt-2">
+                                @if (allocation.sufficient) {
+                                    <button type="button" class="btn btn-sm btn-success" [disabled]="saving" (click)="pick(allocation.id)">{{ 'customers:order_editor.tentative.pick' | t }}</button>
+                                } @else {
+                                    <span class="text-danger">{{ 'customers:order_editor.tentative.insufficient' | t }}</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</app-modal-dialog>

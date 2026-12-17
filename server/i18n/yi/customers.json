@@ -93,6 +93,7 @@
       "disable": "מאַכט דעם קונה אומאַקטיוו"
     },
     "banks": {
+      "tentative_only": "ווײַל איר האָט נישט קיין מאַטעריאַל־בענק, קענט איר געבן בלויז פּראָוויזאָרישע באַשטעלונגען",
       "title": "באַנקען פֿון מאַטעריאַלן",
       "add_demo": "לייגט צו אַ דעמאָ־באַנק פֿון רוי־מאַטעריאַל",
       "pick_material": "קלײַבט אויס אַ מאַטעריאַל",
@@ -165,6 +166,7 @@
     "quantity_units": "{{quantity, number(maximumFractionDigits: 0)}} {{units}}",
     "tails_instructions": "שטעלט איין די צאָל אָפּגעשניטענע שוואַנצן פֿאַר דער H־מאַטעריאַל־צוטיילונג:",
     "tails_label": "$t(common:shared.h_material_tails)",
+    "tails_update": "דערהײַנטיקן די עקן",
     "tails_staff_only": "די שוואַנצן באַשטימען נאָר באַניצער וואָס פֿאַרוואַלטן בייביז",
     "tails_in_orders": "אין באַשטעלונגען: {{count, number(maximumFractionDigits: 0)}}",
     "none_allocated": "קיין מאַטעריאַל איז נישט צוגעטיילט געוואָרן צו אַרבעט אין דער באַנק.",
@@ -176,6 +178,12 @@
       "merge_instructions": "קלײַבט אויס אַ צוטיילונג וווּ צו פֿאַראײניקן:",
       "edit_babies": "רעדאַקטירט בייביז",
       "remaining_title": "איבערגעבליבענע שוואַנצן אין דער צוטיילונג",
+      "tails_title": "געשניטענע עקן אין דער אַלאָקאַציע",
+      "tails_edit": "רעדאַגירן די איצטיקע צאָל",
+      "tails_topup": "צוגעבן",
+      "tails_topup_label": "עקן צוצוגעבן",
+      "tails_max": "העכסטנס {{max, number}}",
+      "tails_invalid": "שרײַבט אַרײַן אַ גאַנצע צאָל פֿון 0 ביז {{max, number}}",
       "remaining_question": "וויפֿל שוואַנצן זענען איבערגעבליבן אין צוטיילונג #{{id}}?",
       "remaining_question_unsaved": "וויפֿל שוואַנצן זענען איבערגעבליבן אין דער צוטיילונג?",
       "remaining_label": "איבערגעבליבענע שוואַנצן",
@@ -258,7 +266,7 @@
       "wall": "$t(common:shared.wall)",
       "kippa": "יאַרמולקע",
       "wings": "$t(common:shared.wings)",
-      "crown": "$t(common:shared.crown)",
+      "crown": "מאַטעריאַל פֿון קרוין",
       "crown_visible": "$t(common:shared.crown_visible)",
       "crown_length": "לענג פֿון קרוין",
       "total_height": "$t(common:shared.total_height)",
@@ -309,6 +317,20 @@
     "cancelled": "$t(common:shared.cancelled)"
   },
   "order_editor": {
+    "tentative": {
+      "message": "די באַשטעלונג איז פּראָוויזאָריש",
+      "pick_wall": "קלײַבט אַ אַלאָקאַציע פֿאַר דער וואַנט",
+      "pick_crown": "קלײַבט אַ אַלאָקאַציע פֿאַר דער קרוין",
+      "pick_both": "קלײַבט אַ אַלאָקאַציע פֿאַר וואַנט און קרוין",
+      "overdraft": "די באַשטעלונג בלײַבט פּראָוויזאָריש ווײַל עס איז פֿאַראַן אַן איבערציִונג אין H עקן",
+      "no_allocation": "דער קונה האָט נישט קיין בייביז־אַלאָקאַציע פֿון מאַטעריאַל {{name}} ({{color}})",
+      "allocation": "אַלאָקאַציע #{{id}}",
+      "chosen": "אויסגעקליבן בײַם באַשטעלן",
+      "col_babies": "בייביז אין דער אַלאָקאַציע",
+      "col_required": "נייטיק פֿאַר דער באַשטעלונג",
+      "pick": "קלײַבט די אַלאָקאַציע",
+      "insufficient": "אין דער אַלאָקאַציע זענען נישט גענוג בייביז פֿאַר דער באַשטעלונג"
+    },
     "print": "דרוקן",
     "pdf": "PDF",
     "status": "סטאַטוס פֿון דער באַשטעלונג:",

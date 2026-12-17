@@ -35,13 +35,15 @@ import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.com
 import { BackupService } from '../../../services/backup.service';
 import { CustomerInfoDialogComponent } from '../customer-info-dialog/customer-info-dialog.component';
 
+import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
+
 @Component({
   selector: 'app-customer-editor',
   standalone: true,
   imports: [TranslateEnumPipe, RouterModule, FormsModule, NgSelectModule, DateStrPipe,
     FaIconComponent, NgIf, NgFor, ConfirmationDialogComponent, AutocompleteLibModule,
     CustomerBanksTableComponent, HatsCalculatorDialogComponent,
-    UnsavedChangesDialogComponent, ModalDialogComponent, HasPermissionPipe, AsyncPipe, KnifePickerComponent, SaveChangesButtonComponent, NumericInputDirective, WingsTableComponent, DecimalPipe, TranslatePipe, CustomerInfoDialogComponent],
+    UnsavedChangesDialogComponent, ModalDialogComponent, HasPermissionPipe, AsyncPipe, KnifePickerComponent, AddressFieldsComponent, SaveChangesButtonComponent, NumericInputDirective, WingsTableComponent, DecimalPipe, TranslatePipe, CustomerInfoDialogComponent],
   templateUrl: './customer-editor.component.html',
   styleUrl: './customer-editor.component.scss'
 })
@@ -263,8 +265,8 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
 
   /** The details the customer is expecting, filled in from the notice on this page. */
   open_customer_info_dialog() {
-    const { id, name, business_name, tax_id, email, phone } = this.customerItem;
-    this.info_dialog.open({ id, name, business_name, tax_id, email, phone });
+    const { id, name, business_name, tax_id, email, phone, address, city, state, postal_code, country } = this.customerItem;
+    this.info_dialog.open({ id, name, business_name, tax_id, email, phone, address, city, state, postal_code, country });
   }
 
   customer_info_saved(info: PendingCustomerInfo) {
@@ -412,7 +414,8 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
       error:(error) => { 
         //console.log("ERRRR:"); console.dir(error.error.message);
         this.btn_save?.nativeElement.classList.remove("disabled"); 
-        this.toastService.showError(this.translation.t('customers:editor.errors.save_failed'));
+        // a refused deletion says why
+        this.toastService.showError((error.status === 409 && error.error?.message) || this.translation.t('customers:editor.errors.save_failed'));
         //this.gotoCustomersList(error, true); 
       }
     });

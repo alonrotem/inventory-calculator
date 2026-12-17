@@ -122,6 +122,13 @@
     "unallocated": "לא מוקצה",
     "available": "זמין"
   },
+  "address": {
+    "street": "רחוב ומספר",
+    "city": "עיר",
+    "state": "מדינה / מחוז",
+    "postal_code": "מיקוד",
+    "country": "ארץ"
+  },
   "shared": {
     "backup_saved_on_the_server": "הגיבוי נשמר בשרת: {{filename}}",
     "backups_saved_on_the_server": "גיבויים שמורים בשרת",
