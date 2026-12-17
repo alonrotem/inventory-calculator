@@ -15,18 +15,13 @@ async function getSingle(id, currentUserId, active_connection = null){
   }
 
   const can_user_access_advanced_customer_fields = await canUserAccessAdvancedCustomerFeatures(currentUserId, "R");
-  const advanced_fields = 
-    (can_user_access_advanced_customer_fields)? 
-      ', c.allow_calculation_advisor': 
-      '';
-
   const rows = await db.query(
     `select 
       c.id, c.name, c.business_name, c.email, c.phone, c.tax_id, c.notes, c.customer_code, c.order_seq_number,
         ${ADDRESS_FIELDS.map(field => 'c.' + field).join(', ')},
         c.created_at, c.updated_at, c.created_by, c.updated_by, c.is_demo_customer,
-        c.default_mayler_width, default_num_of_wings_per_hat, is_disabled, c.disabled_customer_message, c.expecting_customer_info_from_user
-        ${advanced_fields}
+        c.default_mayler_width, default_num_of_wings_per_hat, is_disabled, c.disabled_customer_message, c.expecting_customer_info_from_user,
+        c.allow_calculation_advisor
      from customers c where c.id=(?);`, [id]);
   
   

@@ -733,7 +733,13 @@ recalculateBank(){
       this.bank_changed.emit();
       this.recalculateBank();
       this.babies_updated.emit(this.babies);
-      this.unsaved_changes = true;  
+      this.unsaved_changes = true;
+
+      // as after adding babies by hand: the user says how many tails are left in the allocation (after the advisor dialog is gone)
+      const edited_allocation = this.banks_baby_allocations.find(a => a.id == aggregatedBabies.hat_alloc_id);
+      if(edited_allocation && !this.customer.is_demo_customer) {
+        setTimeout(() => this.remaining_dialog.open(edited_allocation.id, edited_allocation.remaining_quantity, edited_allocation.quantity), 0);
+      }
     }
   }
 }

@@ -7,9 +7,10 @@
 ✅ Fix: Single hat calculator shows 0 hats on tentative order
 ✅ Bug: bad name of wing in order
 ✅ Wings table: add net height column
-[ ] Allocation adjustment assistant - pop the how many tails
+✅ Allocation adjustment assistant - pop the how many tails
 [ ] Allocation adjustment assistant - filter wings in the selector
 [ ] Handle tails overdraft in order
+[ ] Hair extensions
 ✅ Users with no banks can still calculate and order (tentative)
 ❓ Bug: mayler width default not working?
 ❓ Failed to upload picture on a new customer
@@ -26,7 +27,6 @@
 
 
 [ ] Add default option for white hair
-[ ] HT Hair? Ask Avi
 [ ] Reports?
 [ ] הזמנה מהירה . הלקוח נותן מידת כתר גובה כללי וטופ לפי זה יוצאים סכינים שאפשר להשתמש
 [ ] Create a new order based on an existing

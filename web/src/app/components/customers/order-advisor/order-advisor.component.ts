@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { WingsService } from '../../../services/wings.service';
 import { aggregated_babies, HatsCalculatorService } from '../../../services/hats-calculator.service';
-import { Allocation_Baby, Customer_Bank_Baby_Allocation, Wing, WingBaby, ShortWingsInfo, OrderAdvisorWingOverall, OrderAdvisorHatsSuggestionAlternative, Customer_Bank, OrderAdvisorHatsSuggestion } from '../../../../types';
+import { Allocation_Baby, Customer_Bank_Baby_Allocation, Wing, WingBaby, ShortWingsInfo, OrderAdvisorWingOverall, OrderAdvisorHatsSuggestionAlternative, Customer_Bank, OrderAdvisorHatsSuggestion, WingsListItem } from '../../../../types';
+import { firstValueFrom } from 'rxjs';
 import { Router, withEnabledBlockingInitialNavigation } from '@angular/router';
 import { AsyncPipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { faArrowsRotate, faLightbulb, faSave, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
@@ -167,6 +168,16 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
     this.systemWings = [];
 
     let wing_ids = [...new Set(wingShortInfo.map(w => w.w_id))];
+    // only the wings the customer can use: with the knives available to them, or private wings assigned to them (as in the hat calculator)
+    if(!this.is_demo_customer && this.customer_id > 0) {
+      let allowed_wing_ids = new Set<number>();
+      try {
+        const customer_wings = await firstValueFrom(this.wingsSerice.getWings_for_customer(this.customer_id));
+        allowed_wing_ids = new Set(customer_wings.data.map((w: WingsListItem) => w.id));
+      }
+      catch(err) { console.error(err); }
+      wing_ids = wing_ids.filter(id => allowed_wing_ids.has(id));
+    }
     let wing_ids_assigned_to_customer: number[] = [];
     // console.log(" ===== this.wingsSerice.get_wing_ids_assigned_to_customer");
 

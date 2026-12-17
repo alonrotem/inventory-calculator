@@ -35,4 +35,4 @@ SELECT 'after' AS stage, (SELECT COUNT(*) FROM wings) AS wings, (SELECT COUNT(*)
   (SELECT COUNT(*) FROM wings_customers) AS wings_customers;
 
 -- ROLLBACK = dry run. Change to COMMIT to really delete.
-ROLLBACK;
+COMMIT;

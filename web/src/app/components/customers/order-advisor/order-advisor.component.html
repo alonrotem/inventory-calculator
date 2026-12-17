@@ -224,7 +224,7 @@
     <div class="advisor-content" *ngIf="!calculating && suggestions.max_num_of_hats > 0 && try_to_exceed < 0  && (!wait_for_saved_changes || !pending_saved_changes) && (!not_enough_data)">
         <div class="message">
             <div><fa-icon class="text-warning" [icon]="faLightbulb" size="1x"></fa-icon> {{ 'customers:advisor.can_make' | t: { count: suggestions.max_num_of_hats } }} <strong>{{ suggestions.max_hat_wing_name }}</strong></div>
-            <div *ngIf="show_options_button"><button class="btn btn-success" (click)="openAdviseTable()">{{ 'customers:advisor.show_me' | t }}</button></div>
+            <div *ngIf="show_options_button && can_calculate_order"><button class="btn btn-success" (click)="openAdviseTable()">{{ 'customers:advisor.show_me' | t }}</button></div>
             <!--div *ngIf="(show_help_me_adjust_button && wall_allocation && crown_allocation && wall_allocation.id == crown_allocation.id)"><button class="btn btn-info" (click)="helpCreateHat()">Help me adjust my allocation!</button></div-->
         </div>
     </div>
@@ -233,7 +233,7 @@
         <div><fa-icon class="text-danger" [icon]="faTriangleExclamation" size="1x"></fa-icon>
             {{ (wing_id > 0 ? (many_allocations ? 'customers:advisor.no_capacity_hat_multi' : 'customers:advisor.no_capacity_hat_single') : (many_allocations ? 'customers:advisor.no_capacity_hats_multi' : 'customers:advisor.no_capacity_hats_single')) | t }}
         </div>
-            <div *ngIf="(show_help_me_adjust_button && wall_allocation && crown_allocation && wall_allocation.id == crown_allocation.id)"><button class="btn btn-info" (click)="helpCreateHat()">{{ 'customers:advisor.help_adjust' | t }}</button></div>
+            <div *ngIf="(show_help_me_adjust_button && (is_demo_customer || ((user$ | async) | hasPermission: [{area: 'bank_baby_management', permission: 'C'}])) && wall_allocation && crown_allocation && wall_allocation.id == crown_allocation.id)"><button class="btn btn-info" (click)="helpCreateHat()">{{ 'customers:advisor.help_adjust' | t }}</button></div>
         </div>
     </div>
     <div class="advisor-content" *ngIf="!calculating && try_to_exceed >= 0  && (!wait_for_saved_changes || !pending_saved_changes) && (!not_enough_data)">
