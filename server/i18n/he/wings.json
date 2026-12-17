@@ -15,6 +15,8 @@
     "col_customer_code": "$t(common:shared.customer_code)",
     "col_knife": "$t(common:shared.knife)",
     "col_knife_width": "$t(common:shared.knife_width)",
+    "col_net_height": "גובה נטו",
+    "net_height_title": "התינוק הארוך ביותר בכתר + רוחב הסכין + תינוק L1",
     "col_babies": "$t(common:shared.babies)",
     "empty": "לא נוספו כנפיים.",
     "empty_hint": "$t(common:shared.please_add_some_by_clicking)",

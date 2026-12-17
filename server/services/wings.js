@@ -110,7 +110,10 @@ async function getMultiple(page = 1, perPage, customer_id, customer_wings_only=f
         (SELECT MAX(wb.length) FROM wings_babies wb
             WHERE wb.parent_wing_id = w.id AND wb.position LIKE 'C%') AS crown_longest,
         (SELECT MAX(wb.length) FROM wings_babies wb
-            WHERE wb.parent_wing_id = w.id AND wb.position LIKE 'T%') AS top_length
+            WHERE wb.parent_wing_id = w.id AND wb.position LIKE 'T%') AS top_length,
+        COALESCE(k.width_cm, 0)
+          + COALESCE((SELECT MAX(wb.length) FROM wings_babies wb WHERE wb.parent_wing_id = w.id AND wb.position LIKE 'C%'), 0)
+          + COALESCE((SELECT MAX(wb.length) FROM wings_babies wb WHERE wb.parent_wing_id = w.id AND wb.position = 'L1'), 0) AS net_height
     FROM wings w
     LEFT JOIN wings_customers wc ON wc.wing_id = w.id
     LEFT JOIN customers c ON c.id = wc.customer_id

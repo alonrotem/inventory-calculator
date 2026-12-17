@@ -182,6 +182,7 @@ export interface WingsListItem {
     Crown: number;
     crown_longest: number | null;   // the length of the longest crown baby
     top_length: number | null;      // the length of the top baby
+    net_height: number;             // the longest crown baby + the knife width + the L1 baby (cm), before the knife's L1 offset
     is_customer_wing: boolean;
     customer_id: number;
     customer_name: string;

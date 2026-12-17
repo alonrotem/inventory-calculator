@@ -59,6 +59,7 @@
         <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('Right')" (click)="sortBy('Right')" [attr.title]="('wings:list.col_babies' | t) + ': ' + ('wings:editor.right_babies' | t)"><span class="icon-feather-wing-r"></span> R {{ sortIndicator('Right') }}</th>
         <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('Top')" (click)="sortBy('Top')" [attr.title]="('wings:list.col_babies' | t) + ': ' + ('wings:editor.top' | t)"><span class="icon-top"></span> T {{ sortIndicator('Top') }}</th>
         <th scope="col" class="sortable" [attr.aria-sort]="ariaSort('Crown')" (click)="sortBy('Crown')" [attr.title]="('wings:list.col_babies' | t) + ': ' + ('wings:editor.crown' | t)"><span class="icon-crown"></span> C {{ sortIndicator('Crown') }}</th>
+        <th scope="col" class="text-nowrap" [attr.title]="'wings:list.net_height_title' | t">{{ 'wings:list.col_net_height' | t }}</th>
       </tr>
     </thead>
     <tbody>
@@ -84,6 +85,7 @@
         <td><span class="icon-feather-wing-r"></span> R ({{ wing.Right }})</td>
         <td><span class="icon-top"></span> T {{ wing.top_length | number:'1.1-1' }}</td>
         <td><span class="icon-crown"></span> C {{ wing.crown_longest | number:'1.1-1' }} ({{ wing.Crown }})</td>
+        <td class="text-nowrap">{{ 'common:units.cm_1' | t: { value: net_height(wing) } }}</td>
       </tr>
     </tbody>
   </table>

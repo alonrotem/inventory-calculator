@@ -14,6 +14,8 @@
     "col_customer_code": "$t(common:shared.customer_code)",
     "col_knife": "$t(common:shared.knife)",
     "col_knife_width": "$t(common:shared.knife_width)",
+    "col_net_height": "נעטא הייך",
+    "net_height_title": "דער לענגסטער קרוין־בייביס + די מעסער־ברייט + L1 בייבי",
     "col_babies": "$t(common:shared.babies)",
     "empty": "קיין פֿליגל זענען נישט צוגעלייגט געוואָרן.",
     "empty_hint": "$t(common:shared.please_add_some_by_clicking)",

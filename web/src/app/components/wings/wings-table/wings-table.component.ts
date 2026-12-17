@@ -6,6 +6,7 @@ import { faArrowsRotate, faPen, faSave, IconDefinition } from '@fortawesome/free
 import { WingsService } from '../../../services/wings.service';
 import { KnivesService } from '../../../services/knives.service';
 import { knifeSvgOutline } from '../knife-editor/knife-render';
+import { knifeLeftEdge, measureSpan } from '../knife-editor/knife-shape';
 import { DateStrPipe } from "../../../utils/pipes/date_pipe";
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { DecimalPipe, NgFor, NgIf } from '@angular/common';
@@ -93,6 +94,13 @@ export class WingsTableComponent extends NavigatedMessageComponent implements On
   }
 
   thumbnails: Record<number, { d: string; viewBox: string } | null> = {};
+  /** By knife id: how far L1 starts from the knife's leftmost edge, in cm. The net height of the wing is shorter by it. */
+  l1_offsets: Record<number, number> = {};
+
+  /** The net height: the longest crown + the knife's width + L1, minus how far L1 starts from the knife's left edge, to the nearest 0.5 cm. */
+  net_height(wing: WingsListItem): number {
+    return Math.round((wing.net_height - (this.l1_offsets[wing.knife_id ?? 0] ?? 0)) * 2) / 2;
+  }
 
   getWings (page: number){
     console.log(`Getting wings for page ${page} with customerId=${this.customerId} and showOnlyCustomerWings=${this.showOnlyCustomerWings}`);
@@ -130,7 +138,14 @@ export class WingsTableComponent extends NavigatedMessageComponent implements On
   async ngOnInit() {
     // the pictures of the knives' shapes (by knife id), for the knife column
     this.knivesService.getKnives({ page: 0, perPage: 0 }, true).subscribe({
-      next: knives => this.thumbnails = Object.fromEntries(knives.data.map(k => [k.id, knifeSvgOutline(k)])),
+      next: knives => {
+        this.thumbnails = Object.fromEntries(knives.data.map(k => [k.id, knifeSvgOutline(k)]));
+        this.l1_offsets = Object.fromEntries(knives.data.map(k => {
+          const nodes = (k.data?.nodes ?? []) as any[];
+          const span = nodes.length >= 3 && k.data?.regions ? measureSpan(nodes, k.data.regions as any, p => p) : null;
+          return [k.id, span ? Math.max(0, span.left - knifeLeftEdge(nodes, p => p)) : 0];
+        }));
+      },
       error: () => { }
     });
   }
