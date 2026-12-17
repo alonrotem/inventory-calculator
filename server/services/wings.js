@@ -5,13 +5,26 @@ const config = require('../config');
 const { raw } = require('mysql2');
 const { logger } = require('../logger')
 const { buildListQuery } = require('./list-query');
+const { crown_width_cm } = require('./knife_geometry');
+
+// The crown width of a wing is the length of the crown region of its knife (knife editor), in cm: null when there is no knife or no such region.
+// It is not stored in the wing.
+async function crown_width_of_knives(knife_ids){
+  const ids = [...new Set((knife_ids || []).map(Number).filter(id => id > 0))];
+  if(ids.length == 0){
+    return {};
+  }
+  const rows = helper.emptyOrRows(await db.query(`select id, data from knives where id in (?)`, [ids]));
+  return Object.fromEntries(rows.map(knife => [knife.id, crown_width_cm(knife.data)]));
+}
 
 async function getSingle(id){
     const rows = await db.query(
-      `select id, name, knife, knife_id, split_l1, crown_width, top_tilt, top_opening, crown_tilt, left_tilt, right_tilt, allow_shortening_babies_in_pairs from wings where id=${id}` //width 5 - 11
+      `select id, name, knife, knife_id, split_l1, top_tilt, top_opening, crown_tilt, left_tilt, right_tilt, allow_shortening_babies_in_pairs from wings where id=${id}` //width 5 - 11
     );
     const wing = helper.emptyOrSingle(rows);
     if(!helper.isEmptyObj(wing)) {
+        wing.crown_width = (await crown_width_of_knives([wing.knife_id]))[wing.knife_id] ?? null;
         const wing_babies = await db.query(
           `
 select  wb.id, wb.parent_wing_id, wb.position, wb.length from (
@@ -38,11 +51,12 @@ from wings_babies
 
 async function getSingleWingByName(name){
   const rows = await db.query(
-    `select id, name, knife, knife_id, split_l1, crown_width, top_tilt, top_opening, crown_tilt, left_tilt, right_tilt, allow_shortening_babies_in_pairs from wings where name=(?)`, [name]
+    `select id, name, knife, knife_id, split_l1, top_tilt, top_opening, crown_tilt, left_tilt, right_tilt, allow_shortening_babies_in_pairs from wings where name=(?)`, [name]
   );
   const data = helper.emptyOrSingle(rows);
   //console.log(helper.isEmptyObj(data));
   if(!helper.isEmptyObj(data)) {
+      data.crown_width = (await crown_width_of_knives([data.knife_id]))[data.knife_id] ?? null;
       const wing_babies = await db.query(
           `select id, parent_wing_id, position, length from wings_babies 
             where parent_wing_id=${data['id']}
@@ -95,7 +109,7 @@ async function getMultiple(page = 1, perPage, customer_id, customer_wings_only=f
         w.id, w.name,
         EXISTS (SELECT 1 FROM wings_customers wc2 WHERE wc2.wing_id = w.id) AS is_customer_wing,
         w.knife_id, k.name AS knife_name, k.width_cm AS knife_width,
-        w.split_l1, crown_width,
+        w.split_l1,
         GROUP_CONCAT(DISTINCT c.id) AS customer_id,
         GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') AS customer_name,
         GROUP_CONCAT(DISTINCT c.customer_code ORDER BY c.customer_code SEPARATOR ', ') AS customer_code,
@@ -120,7 +134,7 @@ async function getMultiple(page = 1, perPage, customer_id, customer_wings_only=f
     LEFT JOIN knives k ON k.id = w.knife_id
     WHERE w.id NOT IN (SELECT wing_id FROM customer_hats ch)
      ${customer_filter}
-    GROUP BY w.id, w.name, w.knife_id, k.name, k.width_cm, w.split_l1, crown_width
+    GROUP BY w.id, w.name, w.knife_id, k.name, k.width_cm, w.split_l1
     ${having}`;
   const rows = await db.query(
     `${wings_select}
@@ -155,21 +169,17 @@ async function getAllNonCustomerWingsAndBabies(wing_id_filter) {
     wing_filter = `and w.id=${ wing_id_filter }`;
   }
   const rows = await db.query(
-    /*
-    `select w.id w_id, w.name w_n, w.split_l1 splt_l1, w.crown_width cr_wdt, wb.id b_id, wb.position p, wb.length l 
-      from wings w 
-      left join customer_hats ch on ch.wing_id=w.id
-      left join wings_babies wb on wb.parent_wing_id=w.id
-      where ch.customer_id is null ${wing_filter}
-      order by w.id, wb.position`);*/
-      `select w.id w_id, w.name w_n, w.split_l1 splt_l1, w.crown_width cr_wdt, wb.id b_id, wb.position p, wb.length l, w.angled_crown a_c, w.top_tilt t_tilt, w.top_opening t_open, w.crown_tilt c_tilt, w.left_tilt l_tilt, w.right_tilt r_tilt, w.knife_id k_id
+      `select w.id w_id, w.name w_n, w.split_l1 splt_l1, wb.id b_id, wb.position p, wb.length l, w.top_tilt t_tilt, w.top_opening t_open, w.crown_tilt c_tilt, w.left_tilt l_tilt, w.right_tilt r_tilt, w.knife_id k_id
         from wings w 
         inner join wings_babies wb on wb.parent_wing_id=w.id
         where
         w.id not in (select distinct wing_id from customer_hats)
         ${wing_filter}
         order by w.id, wb.position;`);
-  return helper.emptyOrRows(rows);
+  const result = helper.emptyOrRows(rows);
+  const crown_widths = await crown_width_of_knives(result.map(row => row.k_id));
+  result.forEach(row => row.cr_wdt = crown_widths[row.k_id] ?? null);     // the crown width of the wing's knife
+  return result;
 }
 
 async function getWingIdsAssignedToCustomer(customer_id) {
@@ -198,13 +208,13 @@ async function save(wing, active_connection=null){
       wing.babies.forEach(b => b.id = 0);
     }
     const result = await db.transaction_query(
-      `INSERT INTO wings (id, name, knife, knife_id, allow_shortening_babies_in_pairs, split_l1, crown_width, top_tilt, top_opening, crown_tilt, left_tilt, right_tilt)
-        VALUES ((?), (?), (?), (?), (?), (?), (?), (?), (?), (?), (?), (?)) as new_wing
+      `INSERT INTO wings (id, name, knife, knife_id, allow_shortening_babies_in_pairs, split_l1, top_tilt, top_opening, crown_tilt, left_tilt, right_tilt)
+        VALUES ((?), (?), (?), (?), (?), (?), (?), (?), (?), (?), (?)) as new_wing
         ON DUPLICATE KEY UPDATE
         name=new_wing.name, knife=new_wing.knife, knife_id=new_wing.knife_id, allow_shortening_babies_in_pairs=new_wing.allow_shortening_babies_in_pairs,
-        split_l1=new_wing.split_l1, crown_width=new_wing.crown_width, top_tilt=new_wing.top_tilt, top_opening=new_wing.top_opening, crown_tilt=new_wing.crown_tilt,
+        split_l1=new_wing.split_l1, top_tilt=new_wing.top_tilt, top_opening=new_wing.top_opening, crown_tilt=new_wing.crown_tilt,
         left_tilt=new_wing.left_tilt, right_tilt=new_wing.right_tilt`,
-        [ wing.id, wing.name, wing.knife, wing.knife_id || null, wing.allow_shortening_babies_in_pairs, wing.split_l1, wing.crown_width, wing.top_tilt || 0, wing.top_opening || 0,
+        [ wing.id, wing.name, wing.knife, wing.knife_id || null, wing.allow_shortening_babies_in_pairs, wing.split_l1, wing.top_tilt || 0, wing.top_opening || 0,
           // the crown's right edge goes up or down by up to 20 degrees
           Math.max(-20, Math.min(20, Number(wing.crown_tilt) || 0)),
           // the lefts and the rights lean by up to 20 degrees too

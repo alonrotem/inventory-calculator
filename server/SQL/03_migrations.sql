@@ -29,8 +29,9 @@ CALL drop_column_if_exists('customer_hats', 'order_notes');
 
 # Split the L1 baby
 CALL add_column_if_not_exists('wings', 'split_l1', 'int not null default 1');
-# Set the crown width area (to calculate wings per diameter)
-CALL add_column_if_not_exists('wings', 'crown_width', 'float not null default 2');
+# The crown width (to calculate wings per diameter) is the length of the crown region of the wing's knife (knife editor): it is not stored in the wing anymore.
+# (the old column is dropped: back up the database first)
+CALL drop_column_if_exists('wings', 'crown_width');
 
 # Add hat diameter to the order
 CALL add_column_if_not_exists('orders', 'diameter_inches', 'float not null default 12.5');
@@ -47,7 +48,8 @@ call convert_column_type('customer_banks_allocations', 'quantity', 'DECIMAL(15,2
 call convert_column_type('customer_banks_allocations', 'remaining_quantity', 'DECIMAL(15,2) not null');
 call convert_column_type('currencies', 'symbol', 'VARCHAR(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci  NULL');
 
-CALL add_column_if_not_exists('wings', 'angled_crown', 'boolean default false');
+# The tilt of the crown replaced the angled crown, which was never used
+CALL drop_column_if_exists('wings', 'angled_crown');
 
 CALL add_column_if_not_exists('users', 'is_demo_customer', 'boolean not null default false');
 CALL add_column_if_not_exists('users', 'last_seen_at', 'DATETIME null');
@@ -435,6 +437,8 @@ CALL add_column_if_not_exists('wings', 'right_tilt', 'float not null default 0')
 CALL add_column_if_not_exists('customers', 'disabled_customer_message', 'VARCHAR(1000) NULL');
 
 CALL add_column_if_not_exists('knives', 'allow_for_demo_customers', 'BOOLEAN NOT NULL DEFAULT FALSE');
+# The number of wings per hat is calculated from the hat's diameter and the crown width of the knife: only for knives which have this (otherwise, the default / the user's entry)
+CALL add_column_if_not_exists('knives', 'calculate_wings_by_crown', 'BOOLEAN NOT NULL DEFAULT FALSE');
 
 -- ========= TRANSACTION HISTORY AS A MATERIAL LEDGER ==================
 -- Every row is one movement of material: from (external/purchase/bank/allocation/hat_order) to the same set.

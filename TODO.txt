@@ -19,9 +19,9 @@
 ✅ Knife editor: 
     Horizontal from the L1 location to the crown position
     Vertical: in the center of the knife
-[ ] Move crown width from wing to the knife properties. 
+✅ Move crown width from wing to the knife properties. 
     This should reflect in the crown region size
-[ ] Calculating wings per hat:
+✅ Calculating wings per hat:
     Add a new knife property  [ ] Calculate num of wings per hat based on crown width.
     If checked: calculate like today
     IF not: use default num of wings, do not override with calculations

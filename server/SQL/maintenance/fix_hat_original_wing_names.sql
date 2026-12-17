@@ -35,4 +35,4 @@ WHERE original_wing_name REGEXP '(20[0-9]{12})+( #[0-9]+-[0-9]{13})?$'
 SELECT id AS hat_id, original_wing_name AS name_after FROM customer_hats ORDER BY id;
 
 -- ROLLBACK = dry run. Change to COMMIT to really update.
-ROLLBACK;
+COMMIT;

@@ -6,6 +6,7 @@
     "rights": "$t(common:shared.rights)",
     "crown": "$t(common:shared.crown)"
   },
+  "calculate_wings_by_crown": "בערעכענען די צאָל פֿליגל פֿאַר יעדן הוט לויט דער ברייט פֿון קרוין",
   "width_label": "$t(common:shared.width_l1_crown)",
   "picker": {
     "add": "+ צולייגן אַ מעסער",

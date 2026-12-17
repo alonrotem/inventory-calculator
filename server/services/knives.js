@@ -2,6 +2,7 @@ const db = require('./db');
 const helper = require('../helper');
 const i18n = require('./i18n');
 const { buildListQuery } = require('./list-query');
+const { crown_width_cm } = require('./knife_geometry');
 
 // A knife is { id, name, width_cm, data }: `name` (unique) and `width_cm` have their own columns,
 // `data` holds the drawing (size_cm, nodes, regions) as JSON.
@@ -11,12 +12,16 @@ const default_t = (key, params) => i18n.t(i18n.default_language(), key, params);
 
 async function getSingle(id){
   const rows = await db.query(
-    `SELECT id, name, width_cm, allow_for_demo_customers, data, created_at, updated_at, created_by, updated_by
+    `SELECT id, name, width_cm, allow_for_demo_customers, calculate_wings_by_crown, data, created_at, updated_at, created_by, updated_by
     FROM knives WHERE id=(?)`,
     [id]
   );
   // mysql2 returns the JSON column already parsed
-  return helper.emptyOrSingle(rows);
+  const knife = helper.emptyOrSingle(rows);
+  if(!helper.isEmptyObj(knife)){
+    knife.crown_cm = crown_width_cm(knife.data);      // the length of its crown region
+  }
+  return knife;
 }
 
 // the columns of the list that can be sorted and filtered
@@ -36,7 +41,7 @@ async function getMultiple(page = 1, perPage, with_shape = false, list = {}){
   }
   const { where, params, orderBy } = buildListQuery(list, LIST_COLUMNS, 'name');
   const rows = await db.query(
-    `SELECT id, name, width_cm, allow_for_demo_customers${with_shape? ', data' : ''} FROM knives ${where} ${orderBy} ${subset}`,
+    `SELECT id, name, width_cm, allow_for_demo_customers, calculate_wings_by_crown, data FROM knives ${where} ${orderBy} ${subset}`,
     params
   );
   const total = await db.query(
@@ -45,7 +50,11 @@ async function getMultiple(page = 1, perPage, with_shape = false, list = {}){
   );
   const total_records = total[0].count;
   const total_pages = (perPage > 0)? Math.ceil(total_records / perPage) : 1;
-  const data = helper.emptyOrRows(rows);
+  // the length of the crown region of each knife (the wings' crown width); the drawings are for the ones who ask
+  const data = helper.emptyOrRows(rows).map(knife => {
+    const { data: shape, ...listed } = knife;
+    return { ...listed, crown_cm: crown_width_cm(shape), ...(with_shape ? { data: shape } : {}) };
+  });
   const meta = {page, total_records, total_pages};
 
   return {
@@ -69,10 +78,11 @@ async function save(knife, currentUserId, t = default_t){
   }
   // undefined (e.g. saved by the knife editor, which doesn't know it): an existing knife keeps its value
   const allow_for_demo_customers = (knife.allow_for_demo_customers === undefined)? null : (knife.allow_for_demo_customers ? 1 : 0);
+  const calculate_wings_by_crown = (knife.calculate_wings_by_crown === undefined)? null : (knife.calculate_wings_by_crown ? 1 : 0);
   const isNew = !(knife.id > 0);
 
   // name and width have their own columns; they (and any id/version) are not stored inside the JSON
-  const { name: _name, width_cm: _width_cm, allow_for_demo_customers: _allow, id: _id, version: _version, ...data } = knife.data;
+  const { name: _name, width_cm: _width_cm, allow_for_demo_customers: _allow, calculate_wings_by_crown: _calc, id: _id, version: _version, ...data } = knife.data;
 
   const same_name = helper.emptyOrSingle(await db.query(
     `SELECT id FROM knives WHERE name=(?) AND id<>(?)`,
@@ -86,15 +96,15 @@ async function save(knife, currentUserId, t = default_t){
   try {
     if(isNew){
       const result = await db.query(
-        `INSERT INTO knives (name, width_cm, allow_for_demo_customers, data, created_by, updated_by) VALUES ((?), (?), (?), (?), (?), (?))`,
-        [name, width_cm, allow_for_demo_customers ?? 0, JSON.stringify(data), currentUserId, currentUserId]
+        `INSERT INTO knives (name, width_cm, allow_for_demo_customers, calculate_wings_by_crown, data, created_by, updated_by) VALUES ((?), (?), (?), (?), (?), (?), (?))`,
+        [name, width_cm, allow_for_demo_customers ?? 0, calculate_wings_by_crown ?? 0, JSON.stringify(data), currentUserId, currentUserId]
       );
       knife_id = result.insertId;
     }
     else {
       const result = await db.query(
-        `UPDATE knives SET name=(?), width_cm=(?), allow_for_demo_customers=COALESCE((?), allow_for_demo_customers), data=(?), updated_by=(?) WHERE id=(?)`,
-        [name, width_cm, allow_for_demo_customers, JSON.stringify(data), currentUserId, knife.id]
+        `UPDATE knives SET name=(?), width_cm=(?), allow_for_demo_customers=COALESCE((?), allow_for_demo_customers), calculate_wings_by_crown=COALESCE((?), calculate_wings_by_crown), data=(?), updated_by=(?) WHERE id=(?)`,
+        [name, width_cm, allow_for_demo_customers, calculate_wings_by_crown, JSON.stringify(data), currentUserId, knife.id]
       );
       if(!result.affectedRows){
         throw i18n.translatable_error(404, 'knives:server.not_found', { id: knife.id });

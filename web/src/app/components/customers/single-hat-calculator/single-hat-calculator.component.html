@@ -41,8 +41,7 @@
         [crown_babies]="(this.customerHat.wing)? (this.customerHat.wing.babies | sortbabies | prefix: 'C'): []"
         (crown_babiesChanged)="onCrownBabiesChanged($event)"
         [wing_id]="(this.customerHat.wing)? (this.customerHat.wing.id): 0"
-        [crown_width]="(this.customerHat.wing)? (this.customerHat.wing.crown_width): 1"
-        (crown_widthChange)="onCrownWidthChanged($event)"
+        [crown_width]="this.customerHat.wing.crown_width"
     />  
 </app-modal-dialog>
 
@@ -548,7 +547,7 @@
       
       </div>
       <div style="font-size: 12px;">
-        {{ 'customers:calc.based_on' | t: { diameter: this.diameter_inches, crown: ('common:units.cm' | t: { value: this.customerHat.wing.crown_width }) } }}
+        {{ (wings_by_crown ? 'customers:calc.based_on' : 'customers:calc.based_on_default') | t: { diameter: this.diameter_inches, crown: ('common:units.cm' | t: { value: this.customerHat.wing.crown_width }) } }}
       </div>
     </div>
     <!--/Wing number picker -->

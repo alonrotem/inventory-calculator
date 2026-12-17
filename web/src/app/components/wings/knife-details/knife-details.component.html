@@ -54,6 +54,11 @@
         </div>
 
         <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="knife_calculate_wings_by_crown" name="calculate_wings_by_crown" [(ngModel)]="calculateWingsByCrown">
+            <label class="form-check-label" for="knife_calculate_wings_by_crown">{{ 'knives:calculate_wings_by_crown' | t }}</label>
+        </div>
+
+        <div class="form-check mb-2">
             <input class="form-check-input" type="checkbox" id="knife_show_babies" [ngModelOptions]="{ standalone: true }"
                 [(ngModel)]="showBabies" (ngModelChange)="draw()">
             <label class="form-check-label" for="knife_show_babies">{{ 'knives:details.preview_babies' | t }}</label>

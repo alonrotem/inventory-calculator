@@ -1305,27 +1305,27 @@ ON DUPLICATE KEY UPDATE
         -- Check if the table exists
         SET @table_exists = (SELECT COUNT(*) num FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'wings');
         -- Prepare the INSERT statement only if the table exists
-        SET @sql = IF(@table_exists > 0, "INSERT INTO `wings` (`id`, `name`, `knife`, `crown_width`, `split_l1`, `allow_shortening_babies_in_pairs`, `angled_crown`, `knife_id`) 
+        SET @sql = IF(@table_exists > 0, "INSERT INTO `wings` (`id`, `name`, `knife`, `split_l1`, `allow_shortening_babies_in_pairs`, `knife_id`) 
 VALUES
-(39, 'DM 159 1', 9.5, 2, 1, 0, 0, 2),
-(83, 'RT11515', 11.5, 2.5, 1, 0, 0, 2),
-(92, 'RT 7130 C9', 7, 2, 2, 0, 0, 2),
-(93, 'RT 8130', 0, 2, 1, 0, 0, 2),
-(96, 'H&M T10.5 C11', 10.5, 2.3, 3, 0, 0, 2),
-(99, 'H&M T10.5 C1120260413144747', 10.5, 2.3, 3, 0, 0, 2),
-(100, 'H&M T10.5 C1120260413145203', 10.5, 2.3, 3, 0, 0, 2),
-(101, 'DM 159 2', 9.5, 2, 1, 0, 0, 2),
-(102, 'DM 159 120260414165510', 9.5, 2, 1, 0, 0, 2),
-(103, 'DM 159 12026041416551020260414180700', 9.5, 2, 1, 0, 0, 2),
-(104, 'HM-3 95135 ', 9.5, 1.5, 1, 0, 0, 2),
-(105, 'HM-3 95135 20260519115950', 9.5, 1.5, 1, 0, 0, 2),
-(107, 'HM-3 95135 20260801160232', 9.5, 1.5, 1, 0, 0, 2),
-(113, 'DM 159 120260812191214', 9.5, 2, 1, 0, 0, 2),
-(114, 'test', 11.2, 2, 1, 0, 0, 2),
-(115, 'test2', 11.2, 2, 1, 0, 0, 3)
+(39, 'DM 159 1', 9.5, 1, 0, 2),
+(83, 'RT11515', 11.5, 1, 0, 2),
+(92, 'RT 7130 C9', 7, 2, 0, 2),
+(93, 'RT 8130', 0, 1, 0, 2),
+(96, 'H&M T10.5 C11', 10.5, 3, 0, 2),
+(99, 'H&M T10.5 C1120260413144747', 10.5, 3, 0, 2),
+(100, 'H&M T10.5 C1120260413145203', 10.5, 3, 0, 2),
+(101, 'DM 159 2', 9.5, 1, 0, 2),
+(102, 'DM 159 120260414165510', 9.5, 1, 0, 2),
+(103, 'DM 159 12026041416551020260414180700', 9.5, 1, 0, 2),
+(104, 'HM-3 95135 ', 9.5, 1, 0, 2),
+(105, 'HM-3 95135 20260519115950', 9.5, 1, 0, 2),
+(107, 'HM-3 95135 20260801160232', 9.5, 1, 0, 2),
+(113, 'DM 159 120260812191214', 9.5, 1, 0, 2),
+(114, 'test', 11.2, 1, 0, 2),
+(115, 'test2', 11.2, 1, 0, 3)
 as new_wings
 ON DUPLICATE KEY UPDATE
-`name`=new_wings.`name`, `knife`=new_wings.`knife`, `crown_width`=new_wings.`crown_width`, `split_l1`=new_wings.`split_l1`, `allow_shortening_babies_in_pairs`=new_wings.`allow_shortening_babies_in_pairs`, `angled_crown`=new_wings.`angled_crown`, `knife_id`=new_wings.`knife_id`;", 'SELECT \'Table wings does not exist\'');
+`name`=new_wings.`name`, `knife`=new_wings.`knife`, `split_l1`=new_wings.`split_l1`, `allow_shortening_babies_in_pairs`=new_wings.`allow_shortening_babies_in_pairs`, `knife_id`=new_wings.`knife_id`;", 'SELECT \'Table wings does not exist\'');
         -- Execute the prepared statement
         PREPARE stmt FROM @sql;
         EXECUTE stmt; #USING @value1, @value2;

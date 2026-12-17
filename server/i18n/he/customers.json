@@ -555,6 +555,7 @@
     "loading_wing": "טוען כנף",
     "demo_wing": "כנף לדוגמה",
     "choose_wing_first": "יש לבחור קודם כנף כדי לראות את התרשים שלה.",
+    "based_on_default": "מבוסס על ברירת המחדל / הערך שהוזן",
     "based_on": "מבוסס על קוטר {{diameter}}\" ורוחב כתר {{crown}}",
     "advanced_edit": "עריכה מתקדמת",
     "tweaks": "התאמות לכובע:",

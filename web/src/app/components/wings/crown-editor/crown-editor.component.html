@@ -1,10 +1,8 @@
 <fieldset>
 <div class="d-flex flex-row flex-nowrap align-items-center justify-content-start" style="margin-bottom: 20px;">
     <fa-icon [icon]="faRuler" style="margin-inline-end:5px;"></fa-icon> {{ 'wings:crown_editor.total_width' | t }}
-    <select class="crown-size" [(ngModel)]="crown_width" name="select_crown_width" class="cm" (change)="crown_widthChange.emit(crown_width)">
-        <option *ngFor="let i of this.crown_width_options" value={{i}}>{{ i  | number : '1.1-1' }}</option>
-    </select>
-    <div class="cm">{{ 'common:units.cm_symbol' | t }}</div>    
+    <!-- the size of the crown region of the wing's knife (set in the knife editor): not editable here -->
+    <span class="cm crown-size">{{ crown_width ? ('common:units.cm_1' | t: { value: crown_width }) : '-' }}</span>
 </div>
 
 <div class="crown-editor-row d-flex flex-column flex-nowrap align-items-start justify-content-start">

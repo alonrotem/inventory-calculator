@@ -111,6 +111,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
   private pivot: Vec = { x: 0, y: 0 };
 
   widthCm: number | null = null;
+  calculateWingsByCrown = false;     // the number of wings per hat is calculated from the crown width (otherwise: the default / the user's entry)
 
   // babies preview
   showBabies = false;
@@ -272,6 +273,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
     this.rotation = 0;
     this.flipped = false;
     this.widthCm = null;
+    this.calculateWingsByCrown = false;
     this.showBabies = false;
     this.undoStack = [];
     this.redoStack = [];
@@ -296,7 +298,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
 
   private snapshotState(): string {
     return JSON.stringify({
-      nodes: this.nodes, regions: this.regions, rotation: this.rotation, flipped: this.flipped, widthCm: this.widthCm, name: this.name
+      nodes: this.nodes, regions: this.regions, rotation: this.rotation, flipped: this.flipped, widthCm: this.widthCm, calculateWingsByCrown: this.calculateWingsByCrown, name: this.name
     });
   }
 
@@ -330,6 +332,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
     this.rotation = state.rotation;
     this.flipped = state.flipped;
     this.widthCm = state.widthCm;
+    this.calculateWingsByCrown = !!state.calculateWingsByCrown;
     this.name = state.name;
     this.selectedId = null;
     this.undoStack = [];
@@ -853,7 +856,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
     }
     const data = bakeShape(this.nodes, this.regions, this.toOriented, this.flipped, measured / this.widthCm);
     // all regions were checked above
-    return { id: this.knifeId ?? 0, name: this.name.trim(), width_cm: this.widthCm, data: data as Knife['data'] };
+    return { id: this.knifeId ?? 0, name: this.name.trim(), width_cm: this.widthCm, calculate_wings_by_crown: this.calculateWingsByCrown, data: data as Knife['data'] };
   }
 
   exportShape() {
@@ -1050,6 +1053,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
     this.regions = JSON.parse(JSON.stringify(shape.regions ?? {}));
     // older files kept the width inside the drawing
     this.widthCm = knife.width_cm ?? (shape as any).width_cm ?? null;
+    this.calculateWingsByCrown = !!knife.calculate_wings_by_crown;
     this.name = knife.name ?? '';
     this.source = null;
     this.pdfData = null;

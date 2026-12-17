@@ -94,11 +94,11 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
 
   @Input() wing: Wing = {
     id: 0, name: '', knife: 0, allow_shortening_babies_in_pairs: false,
-    crown_width: 0, split_l1: 1, angled_crown: false, babies: [], customers: []
+    crown_width: null, split_l1: 1, babies: [], customers: []
   };
   unedited_wing: Wing = {
     id: 0, name: '', knife: 0, allow_shortening_babies_in_pairs: false,
-    crown_width: 0, split_l1: 1, angled_crown: false, babies: [], customers: []
+    crown_width: null, split_l1: 1, babies: [], customers: []
   };
   /** The save button next to Reset (shown when the titles and buttons are off, i.e. in a dialog) was clicked: the dialog confirms and saves. */
   @Output() saveRequested = new EventEmitter<void>();
@@ -211,8 +211,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
         name: '',
         knife: 0,
         babies: [],
-        crown_width: 2,
-        angled_crown: false,
+        crown_width: null,
         split_l1: 1,
         allow_shortening_babies_in_pairs: false,
         customers: []
@@ -278,8 +277,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
         name: current_wing_name,
         knife: 0,
         babies: [],
-        crown_width: 2,
-        angled_crown: false,
+        crown_width: null,
         split_l1: 1,
         allow_shortening_babies_in_pairs: false,
         customers: []
@@ -592,6 +590,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
     if(this.wing && knife){
       this.wing.knife_id = knife.id;
       this.wing.knife = knife.width_cm;
+      this.wing.crown_width = knife.crown_cm ?? null;      // the crown region of the knife
       this.babies_length_clicked();
     }
   }

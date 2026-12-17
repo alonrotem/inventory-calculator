@@ -6,6 +6,7 @@
     "rights": "$t(common:shared.rights)",
     "crown": "$t(common:shared.crown)"
   },
+  "calculate_wings_by_crown": "Изчисляване на броя крила на шапка според ширината на короната",
   "width_label": "$t(common:shared.width_l1_crown)",
   "picker": {
     "add": "+ Добави нож",

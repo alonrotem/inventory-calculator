@@ -114,7 +114,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     shorten_crown_by: 0,
     wing: {
       id: 0, name: '', knife: 0, allow_shortening_babies_in_pairs: false,
-      crown_width: 0, split_l1: 1, angled_crown: false, babies: [], customers: []
+      crown_width: null, split_l1: 1, babies: [], customers: []
     },
     wall_allocation_id: 0,
     crown_allocation_id: 0,
@@ -140,14 +140,13 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   //the wing without customizations (shorten top or crown)
   wing_unchanged: Wing = {
     id: 0, name: '', knife: 0, allow_shortening_babies_in_pairs: false,
-    crown_width: 0, split_l1: 1, angled_crown: false, babies: [], customers: []
+    crown_width: null, split_l1: 1, babies: [], customers: []
   };
   //the original wing loaded (uncustomized at all, in order to revert all changes)
   wing_original: Wing = {
     id: 0, name: '', knife: 0, allow_shortening_babies_in_pairs: false,
-    crown_width: 0, split_l1: 1, angled_crown: false, babies: [], customers: []
+    crown_width: null, split_l1: 1, babies: [], customers: []
   }; //to track changes in the wing
-  crown_width_original : number | null = null;
   
   @ViewChild("wing_selector") wing_selector!: NgSelectComponent;
   @ViewChild("length_editor") length_editor!: BabyLengthModalComponent;
@@ -210,7 +209,12 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   wing_knife: number = 0;
 
   // the knives the wing can have: the customer's knives (a demo customer: the knives allowed for demo customers)
-  knife_options: {id: number, name: string, width_cm: number}[] = [];
+  knife_options: {id: number, name: string, width_cm: number, crown_cm: number | null, calculate_wings_by_crown: boolean}[] = [];
+
+  /** The number of wings per hat is calculated (from the diameter and the crown width) only with the knives which are set so. Otherwise it is the default, or what the user enters. */
+  get wings_by_crown(): boolean {
+    return !!this.knife_options.find(k => k.id == this.customerHat.wing?.knife_id)?.calculate_wings_by_crown;
+  }
   selected_knife_id: number | null = null;
   
   min_wing_total_height:number = 15;
@@ -466,7 +470,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
             next: (knives) => {
               this.knife_options = knives.data
                 .filter(k => !!k.allow_for_demo_customers)
-                .map(k => ({ id: k.id, name: k.name, width_cm: k.width_cm }));
+                .map(k => ({ id: k.id, name: k.name, width_cm: k.width_cm, crown_cm: k.crown_cm ?? null, calculate_wings_by_crown: !!k.calculate_wings_by_crown }));
               this.sync_knife_selector();
             },
             error: () => { this.knife_options = []; }
@@ -479,7 +483,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
               this.knife_options = customer.knives
                 .map(customer_knife => knives.data.find(k => k.id == customer_knife.id))
                 .filter((k): k is KnifeListItem => !!k)
-                .map(k => ({ id: k.id, name: k.name, width_cm: k.width_cm }));
+                .map(k => ({ id: k.id, name: k.name, width_cm: k.width_cm, crown_cm: k.crown_cm ?? null, calculate_wings_by_crown: !!k.calculate_wings_by_crown }));
               this.sync_knife_selector();
             },
             error: () => { this.knife_options = []; }
@@ -834,7 +838,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         this.customerHat.wing.name = this.generate_unique_hat_name();
         this.wing_original = (JSON.parse(JSON.stringify(w)));
         this.wing_unchanged = (JSON.parse(JSON.stringify(w)));
-        this.crown_width_original = w.crown_width;
         this.is_wing_customized = false;
         this.customerHat.original_wing_name = this.selected_wing_name;
         this.sync_knife_selector();
@@ -885,9 +888,8 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       name: '',
       knife: this.demo_wing_knife,
       allow_shortening_babies_in_pairs: false,
-      crown_width: 2,
+      crown_width: null,
       split_l1: 1,
-      angled_crown: false,
       babies: [],
       customers: []
     };
@@ -897,7 +899,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     this.customerHat.wing.name = this.generate_unique_hat_name();
     this.wing_original = JSON.parse(JSON.stringify(wing));
     this.wing_unchanged = JSON.parse(JSON.stringify(wing));
-    this.crown_width_original = wing.crown_width;
     this.is_wing_customized = false;
     this.customerHat.original_wing_name = this.selected_wing_name;
     this.sync_knife_selector();
@@ -937,7 +938,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   wing_cleared(){
     this.customerHat.wing = {
       id: 0, name: '', knife: 0, allow_shortening_babies_in_pairs: false,
-      crown_width: 0, split_l1: 1, angled_crown: false, babies: [], customers: []
+      crown_width: null, split_l1: 1, babies: [], customers: []
     };
     this.selected_knife_id = null;
     this.update_table_instructions();
@@ -962,6 +963,9 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     this.selected_knife_id = option.id;
     this.customerHat.wing.knife_id = option.id;
     this.customerHat.wing.knife = option.width_cm;
+    this.customerHat.wing.crown_width = option.crown_cm;      // the crown region of the knife
+    this.calculate_wings_per_hat();
+    this.aggregateHatBabiesAndMatchingAllocations();
     this.recalculate_hat_size();
   }
 
@@ -1145,15 +1149,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
   }
 
-  onCrownWidthChanged(new_width: number) {
-    if(this.customerHat && this.customerHat.wing){
-      this.customerHat.wing.crown_width = new_width;
-      this.check_for_wing_changes();
-      this.calculate_wings_per_hat();
-      this.aggregateHatBabiesAndMatchingAllocations();
-    }
-  }
-
   diagram_baby_clicked(baby_position:string){
     let baby = this.customerHat.wing?.babies.find(b => b.position.toUpperCase() == baby_position.toUpperCase());
     if(baby){
@@ -1309,9 +1304,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
           changed = true;
         }
       });      
-      if(!changed){
-        changed = ((this.crown_width_original != null) && (this.crown_width_original != this.customerHat.wing.crown_width));
-      }
     }
     this.is_wing_customized = changed;
     return changed;
@@ -1371,9 +1363,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       this.wing_unchanged = (JSON.parse(JSON.stringify(this.wing_original)));
       this.customerHat.shorten_top_by = 0;
       this.customerHat.shorten_crown_by = 0;
-      if(this.crown_width_original != null && this.customerHat.wing){
-        this.customerHat.wing.crown_width = this.crown_width_original;
-      }
       this.margins_changed();
       this.check_for_wing_changes();
       this.calculateVisibleCrown();
@@ -1440,9 +1429,11 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   }
 
   calculate_wings_per_hat(){
-    if(this.customerHat && this.customerHat.wing){
+    if(this.customerHat && this.customerHat.wing && this.wings_by_crown){
       let circomference_cm = (this.diameter_inches * this.inch_to_cm * Math.PI) - 1;
-      this.customerHat.wing_quantity = Math.floor(circomference_cm / this.customerHat.wing.crown_width);
+      // the wings which fit around the hat: by the crown width, which is the size of the crown region of the knife (none while it is not known)
+      const crown_width = this.customerHat.wing.crown_width ?? 0;
+      this.customerHat.wing_quantity = crown_width > 0 ? Math.floor(circomference_cm / crown_width) : 0;
     }
   }
 
@@ -1731,7 +1722,6 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     });
     this.wing_original = copy();
     this.wing_unchanged = copy();
-    this.crown_width_original = this.order_wing!.crown_width;
     this.is_wing_customized = false;
     this.selected_wing_id = order.wing_id!;
     this.selected_wing_name = order.wing_name;

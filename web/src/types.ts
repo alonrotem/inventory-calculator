@@ -204,14 +204,13 @@ export interface Wing {
     knife: number;              // the knife's width in cm
     knife_id?: number | null;   // the picked knife (knives table)
     allow_shortening_babies_in_pairs: boolean;
-    crown_width: number;
+    crown_width: number | null;   // the length of the crown region of the wing's knife, in cm (from the server, not editable)
     split_l1: number;
     top_tilt?: number;          // degrees the top baby leans to the right (negative: left); 0 (or none): straight
     top_opening?: number;       // degrees each side of the top baby opens outwards (a trapezoid); 0 (or none): a rectangle
     crown_tilt?: number;        // degrees the right edge of the crown is taken up (negative: down), up to 20; 0 (or none): straight
     left_tilt?: number;         // degrees the lefts lean to the right (negative: left), L1 kept put; 0 (or none): straight
     right_tilt?: number;        // the same for the rights, the crown kept put
-    angled_crown: boolean;
     babies: WingBaby[];
     customers: BasicCustomerInfo[];
 }
@@ -335,6 +334,7 @@ export class Point {
     name: string;
     width_cm: number;       // from L1 to the Crown
     allow_for_demo_customers?: boolean | number;   // demo customers can pick this knife (the server answers 0/1)
+    calculate_wings_by_crown?: boolean | number;   // the number of wings per hat is calculated from the diameter and the crown width (0/1)
     data: {
         size_cm: {
             width: number;
@@ -379,7 +379,9 @@ export class Point {
     id: number;
     name: string;
     width_cm: number;
+    crown_cm?: number | null;   // the length of its crown region, in cm (the crown width of the wings made with it)
     allow_for_demo_customers?: boolean | number;
+    calculate_wings_by_crown?: boolean | number;
     data?: Knife['data'];     // only when requested (with_shape)
   }
 
@@ -832,7 +834,7 @@ export interface ShortWingsInfo {
     l: number;          //baby length
     a_c: boolean;       //angled crown
     splt_l1: number;    //split L1 baby to 1-4 parts
-    cr_wdt: number;     //crown width
+    cr_wdt: number | null;     //crown width (the crown region of the wing's knife)
     t_tilt: number;     //top tilt, degrees
     t_open: number;     //top opening, degrees
     c_tilt?: number;    //crown tilt, degrees (none: 0)

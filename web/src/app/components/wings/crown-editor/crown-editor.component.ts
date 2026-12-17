@@ -23,13 +23,6 @@ import { TranslatePipe } from '../../../i18n/translate.pipe';
 })
 export class CrownEditorComponent implements OnChanges {
 
-  min_crown_width: number = 1; //1-2 are counted in halves (1.0, 1.5, 2.0)
-  mid_crown_width: number = 2; //2-3 are counted in 0.1 steps (2.0, 2.1, 2.2 ... 3.0)
-  max_crown_width: number = 3;
-  crown_width_options1 = Array((this.mid_crown_width - this.min_crown_width)*2+1).fill(0).map((_,i) => i/2 + this.min_crown_width);
-  crown_width_options2 = Array((this.max_crown_width - this.mid_crown_width)*10).fill(0).map((_,i) => i/10 + 0.1 + this.mid_crown_width);
-  crown_width_options = this.crown_width_options1.concat(this.crown_width_options2);
-  
   min_crown_length: number = 5;
   max_crown_length: number = 16;
   max_babies_in_crown = 5;
@@ -55,8 +48,8 @@ export class CrownEditorComponent implements OnChanges {
   @Input() num_of_crown_babies :number = 1;
   @Output() num_of_crown_babiesChanged: EventEmitter<number> = new EventEmitter<number>();
 
-  @Input() crown_width :number = 2;
-  @Output() crown_widthChange: EventEmitter<number> = new EventEmitter<number>();
+  /** The width of the crown, in cm: the size of the crown region of the wing's knife (not editable here). Null/0: not known. */
+  @Input() crown_width :number | null = null;
 
   @Input() crown_babies : WingBaby[] = [];
   @Output() crown_babiesChanged : EventEmitter<WingBaby[]> = new EventEmitter<WingBaby[]>();

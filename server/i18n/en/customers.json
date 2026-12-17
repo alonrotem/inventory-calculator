@@ -543,6 +543,7 @@
     "loading_wing": "Loading wing",
     "demo_wing": "Demo wing",
     "choose_wing_first": "Please choose a wing first, to see its diagram.",
+    "based_on_default": "Based on the default / the number entered",
     "based_on": "Based on diameter {{diameter}}\" and crown width {{crown}}",
     "advanced_edit": "Advanced edit",
     "tweaks": "Hat tweaks:",
