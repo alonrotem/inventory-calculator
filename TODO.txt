@@ -9,10 +9,8 @@
 ✅ Wings table: add net height column
 [ ] Allocation adjustment assistant - pop the how many tails
 [ ] Allocation adjustment assistant - filter wings in the selector
-[ ] Add default option for white hair
-[ ] HT Hair? Ask Avi
-✅ Users with no banks can still calculate and order (tentative)
 [ ] Handle tails overdraft in order
+✅ Users with no banks can still calculate and order (tentative)
 ❓ Bug: mayler width default not working?
 ❓ Failed to upload picture on a new customer
 ✅ Knife editor: show the lengths of each region in the regions list
@@ -26,6 +24,10 @@
     If checked: calculate like today
     IF not: use default num of wings, do not override with calculations
 
+
+[ ] Add default option for white hair
+[ ] HT Hair? Ask Avi
+[ ] Reports?
 [ ] הזמנה מהירה . הלקוח נותן מידת כתר גובה כללי וטופ לפי זה יוצאים סכינים שאפשר להשתמש
 [ ] Create a new order based on an existing
 

@@ -18,6 +18,16 @@ export class RuntimeService {
     
     //console.log('getCurrentPosition START', Date.now());
     
+    // Some browser extensions that wrap navigator.geolocation fail the first call, so retry once
+    const first = await this.requestPosition(options);
+    if (first) {
+      return first;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    return this.requestPosition(options);
+  }
+
+  private requestPosition(options?: PositionOptions): Promise<GeoCoordinates | null> {
     return new Promise<GeoCoordinates | null>((resolve) => {
       this.ngZone.runOutsideAngular(() => {
         navigator.geolocation.getCurrentPosition(
