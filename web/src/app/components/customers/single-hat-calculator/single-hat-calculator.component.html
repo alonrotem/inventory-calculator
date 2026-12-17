@@ -580,6 +580,7 @@
           [left_tilt]="(this.customerHat.wing)? (this.customerHat.wing.left_tilt ?? 0) : 0"
           [right_tilt]="(this.customerHat.wing)? (this.customerHat.wing.right_tilt ?? 0) : 0"
           [knife_id]="(this.customerHat.wing)? (this.customerHat.wing.knife_id ?? null) : null"
+          [hair_extensions]="hair_extensions_value"
           [editable]="true"
           (babyClicked)="diagram_baby_clicked($event)"
           (babyEdited)="diagram_baby_edited($event)"
@@ -644,6 +645,27 @@
           <textarea class="form-control" [placeholder]="'customers:calc.white_hair_notes' | t" id="textWhiteHairNotes" [(ngModel)]="customerHat.white_hair_notes" [disabled]="!customerHat.white_hair"></textarea>
           <label for="textWhiteHairNotes">{{ 'customers:calc.white_hair_notes' | t }}</label>
         </div>        
+      </div>
+
+      <div><hr></div>
+      <!-- hair extensions: added to the L babies from the one next to the top baby, each after the one before it -->
+      <div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" [ngModel]="hair_extensions_enabled" (ngModelChange)="hair_extensions_enabled_changed($event)" id="chkHairExtensions">
+          <label class="form-check-label" for="chkHairExtensions">{{ 'customers:calc.hair_extensions' | t }}</label>
+        </div>
+        <ng-container *ngIf="hair_extensions_enabled">
+          <div class="d-flex flex-row align-items-center">
+            <div style="min-width: 200px;"><label for="hair_extension_length">{{ 'customers:calc.hair_extension_length' | t }}</label> {{ 'common:units.cm_1' | t: { value: hair_extension_length } }}</div>
+            <div class="flex-grow-1" style="margin-inline-start: 15px;">
+              <input type="range" id="hair_extension_length" name="hair_extension_length" [(ngModel)]="hair_extension_length" min="0.5" max="3" step="0.5" (change)="hair_extensions_changed()" />
+            </div>
+          </div>
+          <div class="form-check" *ngFor="let choice of hair_extension_choices; let i = index; trackBy: track_by_index">
+            <input class="form-check-input" type="checkbox" [id]="'chkHairExtension' + i" [checked]="choice.checked" (change)="hair_extension_toggled(i, $any($event.target).checked)">
+            <label class="form-check-label" [for]="'chkHairExtension' + i">{{ 'customers:calc.hair_extension_baby' | t: { position: choice.position } }}</label>
+          </div>
+        </ng-container>
       </div>
 
     </div>

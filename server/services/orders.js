@@ -168,10 +168,11 @@ async function create(customerHat, currentUserId, active_connection=null){
             hl_width,
             crown_visible,
             crown_length,
+            hair_extensions,
             order_date
         )
         VALUES 
-        ((?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?)) as new_hats
+        ((?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?),(?)) as new_hats
         ON DUPLICATE KEY UPDATE
             id=new_hats.id,
             hat_material_id=new_hats.hat_material_id,
@@ -192,6 +193,7 @@ async function create(customerHat, currentUserId, active_connection=null){
             hl_width=new_hats.hl_width,
             crown_visible=new_hats.crown_visible,
             crown_length=new_hats.crown_length,
+            hair_extensions=new_hats.hair_extensions,
             order_date=new_hats.order_date`,
         [ 
             customerHat.id,
@@ -213,6 +215,7 @@ async function create(customerHat, currentUserId, active_connection=null){
             customerHat.hl_width,
             customerHat.crown_visible,
             customerHat.crown_length,
+            hair_extensions_json(customerHat.hair_extensions),
             customerHat.order_date
         ],
         active_connection
@@ -401,6 +404,27 @@ const EDITABLE_STATUSES = ['new', 'tentative'];
 const same_length = 'abs(length - (?)) < 0.001';
 
 // customer_hats.missing_babies: [{ segment: 'wall'|'crown', length, count, positions: ['L4', ...] }]
+// The hair extensions of a hat, as the JSON that is stored: {length, positions}, or null when there are none.
+// length: 0.5 to 3 cm in steps of 0.5; positions: L babies (L9, L8, ...).
+function hair_extensions_json(value){
+    if(!value){
+        return null;
+    }
+    const extensions = (typeof value === 'string') ? (() => { try { return JSON.parse(value); } catch(error) { return null; } })() : value;
+    const length = Math.round(Number(extensions?.length) * 2) / 2;
+    const positions = Array.isArray(extensions?.positions) ? [...new Set(extensions.positions.map(p => String(p).toUpperCase()))] : [];
+    if(!(length >= 0.5 && length <= 3) || positions.length == 0 || positions.some(p => !/^L\d{1,3}$/.test(p))){
+        return null;
+    }
+    return JSON.stringify({ length, positions });
+}
+
+// the hair extensions as the client gets them: {length, positions}, or null
+function hair_extensions_from_db(value){
+    const json = hair_extensions_json(value);
+    return json ? JSON.parse(json) : null;
+}
+
 function parse_missing(value){
     if(!value){
         return [];
@@ -441,7 +465,7 @@ async function give_order_own_hat(order_id, hat_id, conn){
     }
     const columns = `hat_material_id, crown_material_id, tails_material_id_r, tails_material_id_l, wing_id, original_wing_name, customer_id,
         shorten_top_by, shorten_crown_by, wall_allocation_id, crown_allocation_id, tails_allocation_id_r, tails_allocation_id_l,
-        mayler_width, hr_width, hl_width, crown_visible, crown_length, order_date, missing_babies, reserved_segments`;
+        mayler_width, hr_width, hl_width, crown_visible, crown_length, hair_extensions, order_date, missing_babies, reserved_segments`;
     const copy = await db.transaction_query(
         `insert into customer_hats (${columns}) select ${columns} from customer_hats where id=(?)`, [hat_id], conn);
     await db.transaction_query(`update orders set customer_hat_id=(?) where id=(?)`, [copy.insertId, order_id], conn);
@@ -604,10 +628,11 @@ async function update(order_id, changes, currentUserId){
 
         await db.transaction_query(
             `update customer_hats set wing_id=(?), shorten_top_by=(?), shorten_crown_by=(?), mayler_width=(?), hr_width=(?), hl_width=(?),
-                crown_visible=(?), crown_length=(?), missing_babies=(?)
+                crown_visible=(?), crown_length=(?), hair_extensions=(?), missing_babies=(?)
             where id=(?)`,
             [wing_id, changes.shorten_top_by ?? 0, changes.shorten_crown_by ?? 0, changes.mayler_width, changes.hr_width, changes.hl_width,
-                changes.crown_visible ?? 0, changes.crown_length ?? 0, missing.length ? JSON.stringify(missing) : null, hat_id], conn);
+                changes.crown_visible ?? 0, changes.crown_length ?? 0, hair_extensions_json(changes.hair_extensions),
+                missing.length ? JSON.stringify(missing) : null, hat_id], conn);
         await db.transaction_query(
             `update orders set wing_quantity=(?), kippa_size=(?), diameter_inches=(?), white_hair=(?), white_hair_notes=(?),
                 tails_overdraft_l=(?), tails_overdraft_r=(?)
@@ -930,6 +955,7 @@ async function get_order_details(order_id, currentUserId){
         ch.wing_id wing_id,
         ch.customer_id customer_id,
         ch.hat_material_id, ch.crown_material_id, ch.tails_material_id_l, ch.tails_material_id_r,
+        ch.hair_extensions,
         ch.missing_babies,
         ch.reserved_segments,
         o.num_of_hats,
@@ -971,6 +997,7 @@ async function get_order_details(order_id, currentUserId){
           `);
         const babies = helper.emptyOrRows(wing_babies);
         order_details.babies = babies;          
+        order_details.hair_extensions = hair_extensions_from_db(order_details.hair_extensions);
 
         // the missing babies, as the allocations are now
         order_details.missing_babies = await with_current_stock(parse_missing(order_details.missing_babies), order_details, db.query);

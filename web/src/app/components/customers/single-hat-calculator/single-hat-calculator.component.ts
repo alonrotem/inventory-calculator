@@ -2,7 +2,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, HostListener, Input, OnIni
 import { FormsModule } from '@angular/forms';
 import { NgSelectComponent, NgSelectModule } from '@ng-select/ng-select';
 import { WingsService } from '../../../services/wings.service';
-import { Bank_Allocation_Type, Customer, Customer_Bank_Baby_Allocation, CustomerHat, KnifeListItem, OrderDetails, OrderUpdate, RawMaterialBasicDetails, Status, Wing, WingBaby, WingsListItem } from '../../../../types';
+import { Bank_Allocation_Type, Customer, Customer_Bank_Baby_Allocation, CustomerHat, HairExtensions, KnifeListItem, OrderDetails, OrderUpdate, RawMaterialBasicDetails, Status, Wing, WingBaby, WingsListItem } from '../../../../types';
 import { DecimalPipe, formatDate, JsonPipe, NgClass, NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
 import { WingDiagramComponent } from '../../wings/wing-diagram/wing-diagram.component';
 import { WingBabyEdit, applyBabyEdit } from '../../wings/wing-diagram/wing-baby-edit';
@@ -127,6 +127,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     hr_width: 3.5,
     white_hair: false,
     white_hair_notes: '',
+    hair_extensions: null,
     order_date: null,
     isurgent: false,
     order_notes: '',
@@ -1524,6 +1525,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   placeOrderConfirmed() {
     this.placing_order = true;
     
+    this.hair_extensions_changed();
     this.ordersService.createOrder(this.customerHat).subscribe(
       {
         next:(data) => { 
@@ -1734,6 +1736,10 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       this.raw_material_names.find(m => m.id == order.hat_material_id)?.allow_shortening_babies_in_pairs ?? false;
     this.kippa_size = order.kippa_size;
     this.diameter_inches = order.diameter_inches;
+    this.hair_extensions_enabled = !!order.hair_extensions;
+    this.hair_extension_length = order.hair_extensions?.length ?? 1;
+    this.hair_extension_count = order.hair_extensions?.positions.length ?? 0;
+    this.hair_extensions_changed();
 
     this.sync_knife_selector();
     this.diagram?.setColors(this.globalsService.currentTheme());
@@ -1779,6 +1785,49 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     return missing;
   }
 
+  // ---- hair extensions: added to the L babies from the one next to the top baby (L9, L8, ...), each only after the one before it ----
+  hair_extensions_enabled = false;
+  hair_extension_length = 1;      // cm, 0.5 to 3
+  hair_extension_count = 0;       // how many L babies have it, from the rightmost
+
+  /** The positions of the L babies of the wing, the one next to the top baby first. */
+  private left_positions_right_to_left(): string[] {
+    return (this.customerHat.wing?.babies ?? [])
+      .map(b => b.position.toUpperCase())
+      .filter(p => /^L\d+$/.test(p))
+      .sort((a, b) => Number(b.substring(1)) - Number(a.substring(1)));
+  }
+
+  /** The babies which have an extension, then the next one which can get it (each appears only once the one before it is checked). */
+  get hair_extension_choices(): { position: string, checked: boolean }[] {
+    const positions = this.left_positions_right_to_left();
+    const count = Math.min(this.hair_extension_count, positions.length);
+    return positions.slice(0, count + 1).map((position, i) => ({ position, checked: i < count }));
+  }
+
+  get hair_extensions_value(): HairExtensions | null {
+    const positions = this.left_positions_right_to_left().slice(0, this.hair_extension_count);
+    return (this.hair_extensions_enabled && positions.length > 0) ? { length: Number(this.hair_extension_length), positions } : null;
+  }
+
+  /** The list is new on every change detection: its checkboxes must stay put, or a click lands on a checkbox that is replaced */
+  track_by_index = (index: number): number => index;
+
+  hair_extensions_enabled_changed(enabled: boolean) {
+    this.hair_extensions_enabled = enabled;
+    this.hair_extensions_changed();
+  }
+
+  /** Checking a baby adds it (the ones before it are there already); unchecking removes it and the ones to its left. */
+  hair_extension_toggled(index: number, checked: boolean) {
+    this.hair_extension_count = checked ? index + 1 : index;
+    this.hair_extensions_changed();
+  }
+
+  hair_extensions_changed() {
+    this.customerHat.hair_extensions = this.hair_extensions_value;
+  }
+
   private edit_changes(): OrderUpdate {
     const hat = this.customerHat;
     return {
@@ -1794,7 +1843,8 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       crown_visible: hat.crown_visible,
       crown_length: hat.crown_length,
       white_hair: !!hat.white_hair,
-      white_hair_notes: hat.white_hair_notes || ''
+      white_hair_notes: hat.white_hair_notes || '',
+      hair_extensions: this.hair_extensions_value
     };
   }
 

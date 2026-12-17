@@ -466,6 +466,8 @@ CALL add_column_if_not_exists('transaction_history', 'reverses_id', 'INT NULL');
 CALL add_column_if_not_exists('transaction_history', 'note', 'VARCHAR(255) NULL');
 -- babies an edited order needs and its allocations do not have
 CALL add_column_if_not_exists('customer_hats', 'missing_babies', 'JSON NULL');
+-- hair extensions of the L babies: {"length": 1.5, "positions": ["L9", "L8"]}
+CALL add_column_if_not_exists('customer_hats', 'hair_extensions', 'JSON NULL');
 
 CALL add_index_if_not_exists('transaction_history', 'idx_th_purchase', '`purchase_id`');
 CALL add_index_if_not_exists('transaction_history', 'idx_th_bank', '`customer_bank_id`');

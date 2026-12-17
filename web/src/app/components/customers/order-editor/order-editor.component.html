@@ -218,7 +218,7 @@
                         {{ baby.position }}
                     </td>
                     <td [class.missing-baby]="missing_by_position[baby.position]">
-                        {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ baby.length | number: '1.1-1' }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span>
+                        {{(baby.position == "L1")?(orderDetails.split_l1 + ' x '):''}} {{ hair_extension_for(baby.position) > 0 ? ('customers:order_editor.hair_extension_baby' | t: { length: (baby.length | number: '1.1-1'), extension: (hair_extension_for(baby.position) | number: '1.1-1') }) : (baby.length | number: '1.1-1') }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span>
                     </td>
                 </tr>
             </table>
@@ -245,6 +245,11 @@
             <div class="field-center" *ngFor="let baby of (orderDetails.babies | sortbabies | prefix: 'T' : false)">
                 <div>{{ baby.position }}</div>
                 <div [class.missing-baby]="missing_by_position[baby.position]">{{ baby.length | number: '1.1-1' }} <span *ngIf="missing_by_position[baby.position]">({{ 'customers:order_editor.missing_count' | t: { count: missing_by_position[baby.position] } }})</span></div>
+            </div>
+
+            <div class="field-center">
+                <div>{{ 'customers:order_editor.hair_extension' | t }}</div>
+                <div>{{ orderDetails.hair_extensions ? ('common:units.cm_1' | t: { value: (orderDetails.hair_extensions.length | number: '1.1-1') }) : ('common:actions.no' | t) }}</div>
             </div>
         </div>
         <div class="col-4">
@@ -337,7 +342,8 @@
                 [crown_tilt]="orderDetails.crown_tilt || 0"
                 [left_tilt]="orderDetails.left_tilt || 0"
                 [right_tilt]="orderDetails.right_tilt || 0"
-                [knife_id]="orderDetails.knife_id" />
+                [knife_id]="orderDetails.knife_id"
+                [hair_extensions]="orderDetails.hair_extensions ?? null" />
         </div>
 
         </div><!--details area-->

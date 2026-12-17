@@ -663,6 +663,7 @@ CREATE TABLE  IF NOT EXISTS `customer_hats`
 	`crown_length`	float not null default 0,
     
     `order_date`	DATE NULL,
+    `hair_extensions`	JSON NULL,	# {length, positions}: the hair extension (cm) added to the right edge of these L babies, e.g. {"length": 1.5, "positions": ["L9", "L8"]}
     `missing_babies`	JSON NULL,	# babies an edited order needs and its allocations do not have: [{segment, length, count, positions}]
     `reserved_segments`	JSON NULL,	# of an order which started as tentative: which of 'wall', 'crown' took their babies since
  

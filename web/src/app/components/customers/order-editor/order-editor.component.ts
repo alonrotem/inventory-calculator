@@ -216,6 +216,12 @@ export class OrderEditorComponent implements OnInit {
     return pending.length == 2 && this.orderDetails.hat_material_id == this.orderDetails.crown_material_id ? ['both'] : pending;
   }
 
+  /** The hair extension (cm) of an L baby, 0 when it has none. */
+  hair_extension_for(position: string): number {
+    const extensions = this.orderDetails.hair_extensions;
+    return extensions?.positions.includes(position.toUpperCase()) ? extensions.length : 0;
+  }
+
   get has_tails_overdraft(): boolean {
     return Number(this.orderDetails.tails_overdraft_l) > 0 || Number(this.orderDetails.tails_overdraft_r) > 0;
   }

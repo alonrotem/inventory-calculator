@@ -2,7 +2,7 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, Input, NgZone, OnCh
 import { Subscription } from 'rxjs';
 import { GlobalsService } from '../../../services/globals.service';
 import { KnivesService } from '../../../services/knives.service';
-import { Knife } from '../../../../types';
+import { HairExtensions, Knife } from '../../../../types';
 import { DEFAULT_GUIDE_CM, GUIDE_COLOR, GUIDE_GRAB_PX, MAX_GUIDE_CM, knifeLeftEdge, knifeMiddleY, snapGuideCm, KnifeRegion, KnifeShape, Vec, add, dist, isStraight, lerp, measureSpan, mul, norm, outlineSamples, segment, sub } from '../knife-editor/knife-shape';
 import { PreviewBaby, buildWingBabies, regionAnchor } from '../knife-editor/baby-preview';
 import { DEFAULT_KNIFE } from './default-knife';
@@ -86,6 +86,7 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() left_tilt = 0;                 // degrees the lefts lean to the right (negative: left), L1 kept put
   @Input() right_tilt = 0;                // the same for the rights, the crown kept put
   @Input() knife_id: number | null = null;
+  @Input() hair_extensions: HairExtensions | null = null;   // drawn as a line off the right edge of these L babies
   @Input() auto_fit = true;               // fit the container's width; otherwise drawn by `scale`
   @Input() scale = 1;                     // 1 = 15px per cm, when not auto fitting
   @Input() show_tooltips = true;
@@ -159,7 +160,7 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
     }
     // the hosts pass the babies through impure pipes, so new arrays arrive on every change detection
     const key = JSON.stringify([
-      this.lefts, this.rights, this.top_length, this.crown, this.split_l1, this.top_tilt, this.top_opening, this.crown_tilt, this.left_tilt, this.right_tilt, this.auto_fit, this.scale, this.show_texts,
+      this.lefts, this.rights, this.top_length, this.crown, this.split_l1, this.top_tilt, this.top_opening, this.crown_tilt, this.left_tilt, this.right_tilt, this.auto_fit, this.scale, this.show_texts, this.hair_extensions,
       this.editable, this.min_width, this.max_width, this.min_height, this.max_height
     ]);
     if (key != this.inputsKey) {
@@ -262,14 +263,15 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
 
   /** The bounds of the knife and its babies, in cm (the knife must be loaded). */
   private boundsCm(forGuide = false) {
-    const pts = [...outlineSamples(this.knife!.nodes), ...this.babies.flatMap(b => b.corners)];
+    const extensionPts = this.babies.flatMap(b => { const extension = this.extensionOf(b); return extension ? [extension.from, extension.to] : []; });
+    const pts = [...outlineSamples(this.knife!.nodes), ...this.babies.flatMap(b => b.corners), ...extensionPts];
     // on the screen there is room for the guide line, wherever it is dragged to
     if (forGuide) {
       pts.push({ x: knifeLeftEdge(this.knife!.nodes, p => p) - MAX_GUIDE_CM, y: pts[0].y });
     }
     const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
     const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
-    const babyYs = this.babies.flatMap(b => b.corners.map(p => p.y));
+    const babyYs = [...this.babies.flatMap(b => b.corners.map(p => p.y)), ...extensionPts.map(p => p.y)];
     return {
       minX, maxX, minY, maxY,
       width: (maxX - minX) || 1,
@@ -829,6 +831,50 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
     }
   }
 
+  /**
+   * The hair extension of an L baby, in cm: a line off its right edge (the one towards the top baby), carrying on in the direction of
+   * the edge, as long as the extension (1:1 with the rest of the diagram). null when the baby has none.
+   */
+  private extensionOf(baby: PreviewBaby): { from: Vec; to: Vec } | null {
+    const extensions = this.hair_extensions;
+    if (!extensions || !(extensions.length > 0) || !extensions.positions?.includes(baby.position)) {
+      return null;
+    }
+    const c = baby.corners;     // base: c[0], c[3]; outer: c[1], c[2]
+    const edges = [{ base: c[0], outer: c[1] }, { base: c[3], outer: c[2] }];
+    const right = edges[0].outer.x + edges[0].base.x >= edges[1].outer.x + edges[1].base.x ? edges[0] : edges[1];
+    const direction = norm(sub(right.outer, right.base));
+    return { from: right.outer, to: add(right.outer, mul(direction, extensions.length)) };
+  }
+
+  private drawHairExtensions(ctx: CanvasRenderingContext2D) {
+    this.babies.forEach(baby => {
+      const extension = this.extensionOf(baby);
+      if (!extension) {
+        return;
+      }
+      const from = this.toScreen(extension.from), to = this.toScreen(extension.to);
+      const direction = norm(sub(to, from));
+      ctx.save();
+      ctx.strokeStyle = this.color;
+      ctx.fillStyle = this.color;
+      ctx.lineWidth = this.lineWidth * 2;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      if (this.show_texts) {
+        ctx.font = FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const text = '+' + this.hair_extensions!.length.toFixed(1);
+        const labelPos = add(to, mul(direction, 10 + this.outlineExtra));
+        ctx.fillText(text, labelPos.x, labelPos.y);
+      }
+      ctx.restore();
+    });
+  }
+
   private drawBabies(ctx: CanvasRenderingContext2D) {
     ctx.font = FONT;
     ctx.textAlign = 'center';
@@ -896,6 +942,8 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
       ctx.fillText(text, x, pos.y);
       ctx.textAlign = 'center';
     }
+
+    this.drawHairExtensions(ctx);
 
     // the remove button of the hovered baby
     if (this.hovered >= 0 && this.canDelete(this.hovered)) {

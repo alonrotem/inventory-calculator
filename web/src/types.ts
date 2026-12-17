@@ -606,6 +606,7 @@ export interface CustomerHat {
     hr_width: number;
     white_hair: boolean;
     white_hair_notes: string;
+    hair_extensions?: HairExtensions | null;
     order_date: Date | null;
     isurgent: boolean;
     order_notes: string;
@@ -694,6 +695,7 @@ export interface OrderDetails {
     missing_babies?: MissingBabies[];  // babies the order needs and its allocations did not have when it was edited
     babies_reserved?: boolean;         // false: a tentative order, which takes no babies from the allocations
     can_edit?: boolean;                // new or tentative, and the user may place orders for the customer
+    hair_extensions?: HairExtensions | null;
 }
 
 /** Babies of one length which are missing for an order. */
@@ -754,6 +756,12 @@ export interface TailsOptions {
     materials: TailsOptionMaterial[];
 }
 
+/** Hair extensions: `length` cm added to the right edge of the L babies in `positions` (the ones next to the top baby first, e.g. L9, L8). */
+export interface HairExtensions {
+    length: number;
+    positions: string[];
+}
+
 /** What can be changed in an order which is still new or tentative. */
 export interface OrderUpdate {
     wing: Wing;
@@ -769,6 +777,7 @@ export interface OrderUpdate {
     crown_length: number;
     white_hair: boolean;
     white_hair_notes: string;
+    hair_extensions: HairExtensions | null;
 }
 
 // in the order of the orders list
