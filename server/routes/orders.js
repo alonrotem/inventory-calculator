@@ -143,6 +143,44 @@ const { auth_request } = require('../middleware/auth_request');
       }
     });
 
+  // picking the tails allocations (HL / HR) of a tentative order with a tails overdraft
+  router.get('/:id/tails_options',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`get /orders/${req.params.id}/tails_options`);
+      try {
+        res.json(await orders.get_tails_options(req.params.id, req["auth_token"].id));
+      }
+      catch (err) {
+        logger.error(`Error getting the tails allocations for order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
+  router.post('/:id/tails',
+    auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]),
+    async function(req, res, next) {
+      logger.info(`post /orders/${req.params.id}/tails`);
+      try {
+        logger.debug(`Body: ${ JSON.stringify(req.body) }`)
+        res.json(await orders.pick_tails(req.params.id, req.body, req["auth_token"].id));
+      }
+      catch (err) {
+        logger.error(`Error picking tails allocations for order ${ req.params.id }: ${err.message}`);
+        if(err.status){
+          res.status(err.status).json(i18n.error_body(req, err));
+        }
+        else {
+          next(err);
+        }
+      }
+    });
+
   router.get('/:id', 
     auth_request([{requiredArea:'orders', requiredPermission:'R'}, {requiredArea:'orders_resources_by_customer_id', requiredPermission:'R'}]), 
     async function(req, res, next) {

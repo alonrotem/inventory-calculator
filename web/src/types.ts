@@ -722,6 +722,38 @@ export interface AllocationOptionBank {
     allocations: AllocationOption[];
 }
 
+/** A tails allocation of the customer, which can be picked for the tails overdraft of a tentative order. */
+export interface TailsOptionAllocation {
+    id: number;
+    tails_quantity: number;
+}
+
+export interface TailsOptionBank {
+    id: number;
+    purchase_id: number;
+    allocations: TailsOptionAllocation[];
+}
+
+/** The material of tails allocations, with its banks. */
+export interface TailsOptionMaterial {
+    id: number;
+    name: string;
+    color: string;
+    banks: TailsOptionBank[];
+}
+
+/** A side (L or R) of a tentative order which has a tails overdraft and needs an allocation (material_id > 0: its material is picked already). */
+export interface TailsOptionSide {
+    side: 'l' | 'r';
+    overdraft: number;
+    material_id: number;
+}
+
+export interface TailsOptions {
+    sides: TailsOptionSide[];
+    materials: TailsOptionMaterial[];
+}
+
 /** What can be changed in an order which is still new or tentative. */
 export interface OrderUpdate {
     wing: Wing;

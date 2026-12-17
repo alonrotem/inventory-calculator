@@ -341,6 +341,7 @@ CREATE TABLE  IF NOT EXISTS `raw_materials`
   `updated_by`	 	int null,
   `allow_shortening_babies_in_pairs` boolean default false,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_raw_materials_name_color` (`name`, `color`),
   CONSTRAINT fk_raw_material_color
   FOREIGN KEY (`color`) REFERENCES material_colors(`color`) ON DELETE CASCADE
 );

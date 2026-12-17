@@ -1507,6 +1507,131 @@ async function pick_allocation(order_id, choice, allocation_id, currentUserId){
     }
 }
 
+// The tails overdraft of a tentative order: the sides (l, r) with an overdraft and no tails allocation yet (a side whose allocation
+// covers only part of it is left as it is). `query` reads either on its own or inside a transaction.
+async function tails_pick_context(order_id, currentUserId, query){
+    const order = helper.emptyOrSingle(await query(
+        `select o.id, o.tails_overdraft_l, o.tails_overdraft_r, ch.id hat_id, ch.customer_id,
+            ch.tails_material_id_l, ch.tails_material_id_r, ch.tails_allocation_id_l, ch.tails_allocation_id_r,
+            ch.missing_babies, ch.reserved_segments
+        from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
+        where o.id=(?)`, [order_id]));
+    if(helper.isEmptyObj(order)){
+        throw i18n.translatable_error(404, 'server:orders.invalid_order');
+    }
+    if(!await can_user_access_customer_orders(currentUserId, order.customer_id, "C")){
+        throw i18n.translatable_error(403, 'server:orders.not_allowed_update');
+    }
+    const statuses = helper.emptyOrRows(await query(
+        `select order_status from orders_status where order_id=(?) order by date asc, id asc`, [order_id]));
+    const sides = ['l', 'r']
+        .filter(side => Number(order['tails_overdraft_' + side]) > 0 && !(Number(order['tails_allocation_id_' + side]) > 0))
+        .map(side => ({ side, overdraft: Number(order['tails_overdraft_' + side]), material_id: Number(order['tails_material_id_' + side]) || 0 }));
+    if(statuses.length === 0 || statuses[0].order_status !== 'tentative' || statuses[statuses.length - 1].order_status !== 'tentative' ||
+        sides.length === 0){
+        throw i18n.translatable_error(409, 'server:orders.pick_not_allowed');
+    }
+    return { order, sides };
+}
+
+// The tails allocations the customer has, by material and bank, and the sides of the order which need one.
+// A side whose material was picked already has it locked (material_id > 0).
+async function get_tails_options(order_id, currentUserId){
+    const { order, sides } = await tails_pick_context(order_id, currentUserId, db.query);
+    const rows = helper.emptyOrRows(await db.query(
+        `select rm.id material_id, rm.name material_name, rm.color material_color,
+            cb.id bank_id, cb.raw_material_purchase_id purchase_id, a.id allocation_id, a.tails_quantity
+        from customer_banks cb
+            inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
+            inner join raw_materials rm on rm.id = rmp.raw_material_id
+            inner join customer_banks_allocations a on a.customer_bank_id = cb.id and a.allocation_type = 'tails'
+        where cb.customer_id=(?)
+        order by rm.name, rm.color, rm.id, cb.id, a.id`,
+        [order.customer_id]));
+    const materials = [];
+    for(const row of rows){
+        let material = materials.find(m => m.id === row.material_id);
+        if(!material){
+            materials.push(material = { id: row.material_id, name: row.material_name, color: row.material_color, banks: [] });
+        }
+        let bank = material.banks.find(b => b.id === row.bank_id);
+        if(!bank){
+            material.banks.push(bank = { id: row.bank_id, purchase_id: row.purchase_id, allocations: [] });
+        }
+        bank.allocations.push({ id: row.allocation_id, tails_quantity: Number(row.tails_quantity) || 0 });
+    }
+    return { sides, materials };
+}
+
+// Picks the tails allocation(s) of a tentative order for the sides (l, r) with an overdraft: picks = { l: allocation id, r: allocation id }
+// (the same allocation for both when the user picked it so). The overdraft moves from the allocation to the order, and the order gets
+// the allocation and its material. When nothing else is pending (babies of the wall and crown picked), the order becomes new.
+async function pick_tails(order_id, picks, currentUserId){
+    const conn = await db.trasnaction_start();
+    try {
+        await db.transaction_query(`select id from orders where id=(?) for update`, [order_id], conn);
+        const query = (sql, values) => db.transaction_query(sql, values, conn);
+        const { order, sides } = await tails_pick_context(order_id, currentUserId, query);
+
+        // every side with an overdraft needs an allocation of the customer (of the picked material, when there is one)
+        const chosen = [];
+        for(const { side, overdraft, material_id } of sides){
+            const allocation = helper.emptyOrSingle(await query(
+                `select a.id, a.tails_quantity, rmp.raw_material_id material_id
+                from customer_banks_allocations a
+                    inner join customer_banks cb on cb.id = a.customer_bank_id
+                    inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
+                where a.id=(?) and a.allocation_type='tails' and cb.customer_id=(?)
+                for update`,
+                [Number(picks?.[side]) || 0, order.customer_id]));
+            if(helper.isEmptyObj(allocation) || (material_id > 0 && material_id !== allocation.material_id)){
+                throw i18n.translatable_error(400, 'server:orders.pick_not_allowed');
+            }
+            chosen.push({ side, overdraft, allocation });
+        }
+        // an allocation which both sides use must have the tails of both
+        for(const { allocation } of chosen){
+            const needed = chosen.filter(c => c.allocation.id === allocation.id).reduce((sum, c) => sum + c.overdraft, 0);
+            if((Number(allocation.tails_quantity) || 0) < needed){
+                throw i18n.translatable_error(409, 'server:orders.pick_tails_insufficient');
+            }
+        }
+
+        const hat_id = await give_order_own_hat(order_id, order.hat_id, conn);
+        for(const { side, overdraft, allocation } of chosen){
+            const left = await customers.moveTailsToOrder(allocation.id, overdraft, conn);
+            if(left > 0){
+                throw i18n.translatable_error(409, 'server:orders.pick_tails_insufficient');     // what was moved is rolled back
+            }
+            await transaction_history.track_tails_to_order(conn, {
+                allocation_id: allocation.id, customer_hat_id: hat_id, count: overdraft, user: currentUserId, side
+            });
+            await query(`update customer_hats set tails_allocation_id_${side}=(?), tails_material_id_${side}=(?) where id=(?)`,
+                [allocation.id, allocation.material_id, hat_id]);
+            await query(`update orders set tails_overdraft_${side}=0 where id=(?)`, [order_id]);
+        }
+
+        // the order is new when nothing else is pending: the babies reserved, none missing, and no overdraft left
+        const overdraft_left = ['l', 'r'].some(side => !chosen.some(c => c.side === side) && Number(order['tails_overdraft_' + side]) > 0);
+        let order_status = 'tentative';
+        if(parse_missing(order.reserved_segments).length === SEGMENTS.length && parse_missing(order.missing_babies).length === 0 && !overdraft_left){
+            order_status = 'new';
+            await query(`insert into orders_status (order_id, date, order_status, notes, updated_by) values ((?),(?),(?),(?),(?))`,
+                [order_id, new Date(), order_status, i18n.tr('server:orders.tails_picked'), currentUserId]);
+        }
+        await db.transaction_commit(conn);
+        return { message: i18n.tr('server:orders.tails_picked'), order_status };
+    }
+    catch(error){
+        logger.error(error.message);
+        await db.transaction_rollback(conn);
+        throw(error);
+    }
+    finally {
+        await db.transaction_release(conn);
+    }
+}
+
 // Changes the status of an order: a new record in orders_status (the latest record is the current status).
 // The change must be one the current status allows (STATUS_TRANSITIONS).
 async function change_order_status(order_id, new_status, notes, currentUserId, active_connection=null){
@@ -1615,6 +1740,8 @@ async function delete_customer_orders(customer_id, currentUserId, conn){
 module.exports = {
     get_allocation_options,
     pick_allocation,
+    get_tails_options,
+    pick_tails,
     create,
     update,
     delete_customer_orders,

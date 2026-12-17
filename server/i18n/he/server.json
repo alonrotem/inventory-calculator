@@ -29,6 +29,8 @@
     "allocation_in_orders_other": "לא ניתן למחוק בנק או הקצאה: בשימוש ב־{{count, number}} הזמנות",
     "pick_not_allowed": "לא ניתן לבחור את ההקצאה הזו להזמנה",
     "pick_insufficient": "בהקצאה אין מספיק בייביז להזמנה זו",
+    "pick_tails_insufficient": "בהקצאה אין מספיק זנבות להזמנה זו",
+    "tails_picked": "הקצאות הזנבות נבחרו",
     "allocations_picked": "ההקצאות נבחרו",
     "no_create": "למשתמש אין הרשאה ליצור הזמנות ללקוח הזה",
     "not_allowed_access": "למשתמש אסור לגשת להזמנות של הלקוח הזה",

@@ -565,4 +565,26 @@ WHERE th.balance_after IS NULL AND th.from_type IS NOT NULL
   AND (th.cur_raw_material_quantity IS NOT NULL OR th.cur_customer_bank_quantity IS NOT NULL);
 -- =========/ TRANSACTION HISTORY AS A MATERIAL LEDGER ==================
 
+-- A material is unique by its name and color. The index is added only when there are no duplicates yet
+-- (otherwise it would fail): merge them first (see maintenance/fix_raw_material_duplicates.sql), the index is added on the next start.
+DROP PROCEDURE IF EXISTS add_raw_materials_unique_index_if_possible;
+DELIMITER $$
+CREATE PROCEDURE add_raw_materials_unique_index_if_possible()
+BEGIN
+    DECLARE duplicates INT DEFAULT 0;
+    SELECT COUNT(*) INTO duplicates FROM (
+        SELECT 1 FROM raw_materials GROUP BY TRIM(name), color HAVING COUNT(*) > 1
+    ) d;
+    IF duplicates = 0 THEN
+        -- names are stored without extra spaces
+        UPDATE raw_materials SET name = TRIM(name) WHERE name <> TRIM(name);
+        CALL add_index_if_not_exists('raw_materials', 'uq_raw_materials_name_color', '`name`, `color`');
+    ELSE
+        SELECT CONCAT('WARNING: ', duplicates, ' duplicated raw materials (same name and color): unique index not added') AS message;
+    END IF;
+END$$
+DELIMITER ;
+CALL add_raw_materials_unique_index_if_possible();
+DROP PROCEDURE add_raw_materials_unique_index_if_possible;
+
 select "Migrations done", CURRENT_TIMESTAMP;

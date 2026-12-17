@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
-import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource, OrderUpdate, AllocationOptionBank, PickSegments } from '../../types';
+import { CustomerHat, Order, OrderDetails, OrderListItem, OrdersList, ListParams, OrderStatusHistoryRecord, OrderMaterialSource, OrderUpdate, AllocationOptionBank, PickSegments, TailsOptions } from '../../types';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -44,6 +44,17 @@ export class OrdersService {
 
   pickAllocation(order_id: number, segments: PickSegments, allocation_id: number): Observable<{ message: string, order_status: string }> {
     return this.apiService.post(`${environment.serverUrl}/orders/${order_id}/allocation`, { segments, allocation_id }, { });
+  }
+
+  getTailsOptions(order_id: number): Observable<TailsOptions> {
+    return this.apiService.get(`${environment.serverUrl}/orders/${order_id}/tails_options`, {
+      responseType: 'json'
+    });
+  }
+
+  /** picks: the tails allocation of each side which has an overdraft (the same one for both when the user chose so) */
+  pickTails(order_id: number, picks: { l?: number, r?: number }): Observable<{ message: string, order_status: string }> {
+    return this.apiService.post(`${environment.serverUrl}/orders/${order_id}/tails`, picks, { });
   }
 
   getOrderStatusHistory(order_id: number): Observable<OrderStatusHistoryRecord[]> {

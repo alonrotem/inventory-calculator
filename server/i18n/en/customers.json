@@ -329,7 +329,21 @@
       "col_babies": "Babies in the allocation",
       "col_required": "Required for this order",
       "pick": "Pick this allocation",
-      "insufficient": "This allocation does not have sufficient babies for this order"
+      "insufficient": "This allocation does not have sufficient babies for this order",
+      "pick_tails": "Pick HL / HR tails allocation",
+      "tails": {
+        "title": "Pick the tails allocation",
+        "no_allocation": "The customer has no tails allocation to cover the overdraft",
+        "hl": "HL tails",
+        "hr": "HR tails",
+        "overdraft": "Overdraft: {{count, number}} tails",
+        "material": "Material",
+        "pick_material": "Select a material",
+        "same_as_l": "Use the same allocation as the L tails",
+        "available": "{{count, number}} tails in the allocation",
+        "insufficient": "This allocation does not have enough tails to cover the overdraft",
+        "confirm": "Pick"
+      }
     },
     "print": "Print",
     "pdf": "PDF",

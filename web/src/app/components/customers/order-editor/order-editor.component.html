@@ -44,12 +44,14 @@
             <div class="fs-5">
                 <fa-icon [icon]="faTriangleExclamation" class="me-2"></fa-icon>{{ 'customers:order_editor.tentative.message' | t }}
             </div>
-            <div *ngIf="orderDetails.can_pick_allocations && pick_links.length > 0" class="d-flex flex-wrap gap-3 mt-2">
+            <div *ngIf="orderDetails.can_pick_allocations && (pick_links.length > 0 || can_pick_tails)" class="d-flex flex-wrap gap-3 mt-2">
                 <button type="button" class="btn btn-link alert-link p-0" *ngFor="let link of pick_links" (click)="open_pick(link)">{{ pick_keys[link] | t }}</button>
+                <button type="button" class="btn btn-link alert-link p-0" *ngIf="can_pick_tails" (click)="open_pick_tails()">{{ 'customers:order_editor.tentative.pick_tails' | t }}</button>
             </div>
             <div *ngIf="!orderDetails.pending_segments?.length && has_tails_overdraft" class="mt-2">{{ 'customers:order_editor.tentative.overdraft' | t }}</div>
         </div>
         <app-pick-allocation-dialog #pick_allocation_dialog (picked)="getOrder(orderDetails.id)" />
+        <app-pick-tails-dialog #pick_tails_dialog (picked)="getOrder(orderDetails.id)" />
 
         <div class="printable-content" #printSection [class.scope-sheet]="print_scope == 'sheet'" [class.scope-diagram]="print_scope == 'diagram'">
         <div class="sheet-page">

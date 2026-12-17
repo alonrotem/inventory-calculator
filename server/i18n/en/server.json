@@ -28,6 +28,8 @@
     "allocation_in_orders_other": "A bank or allocation cannot be deleted: it is used in {{count, number}} orders",
     "pick_not_allowed": "This allocation cannot be picked for the order",
     "pick_insufficient": "The allocation does not have sufficient babies for this order",
+    "pick_tails_insufficient": "The allocation does not have sufficient tails for this order",
+    "tails_picked": "The tails allocations were picked",
     "allocations_picked": "The allocations were picked",
     "no_create": "User has no permissions to create orders for this customer",
     "not_allowed_access": "User is not allowed to access orders from this customer",

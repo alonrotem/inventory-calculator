@@ -33,10 +33,13 @@
                                     </thead>
                                     <tbody>
                                         @for (baby of allocation.babies; track baby.length) {
-                                            <tr [class.table-danger]="baby.quantity < baby.required">
-                                                <td [class.text-danger]="baby.quantity < baby.required">{{ 'common:units.cm_1' | t: { value: baby.length } }} &times; {{ baby.quantity | number: '1.0-0' }}</td>
-                                                <td [class.text-danger]="baby.quantity < baby.required" [class.fw-bold]="baby.quantity < baby.required">{{ baby.required ? (baby.required | number: '1.0-0') : '' }}</td>
-                                            </tr>
+                                            <!-- only the babies the order needs -->
+                                            @if (baby.required) {
+                                                <tr [class.table-danger]="baby.quantity < baby.required">
+                                                    <td [class.text-danger]="baby.quantity < baby.required">{{ 'common:units.cm_1' | t: { value: baby.length } }} &times; {{ baby.quantity | number: '1.0-0' }}</td>
+                                                    <td [class.text-danger]="baby.quantity < baby.required" [class.fw-bold]="baby.quantity < baby.required">{{ baby.required | number: '1.0-0' }}</td>
+                                                </tr>
+                                            }
                                         }
                                     </tbody>
                                 </table>

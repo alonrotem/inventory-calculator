@@ -332,7 +332,21 @@
       "col_babies": "בייביז בהקצאה",
       "col_required": "נדרש להזמנה זו",
       "pick": "בחירת הקצאה זו",
-      "insufficient": "בהקצאה זו אין מספיק בייביז להזמנה זו"
+      "insufficient": "בהקצאה זו אין מספיק בייביז להזמנה זו",
+      "pick_tails": "בחירת הקצאת זנבות HL / HR",
+      "tails": {
+        "title": "בחירת הקצאת זנבות",
+        "no_allocation": "ללקוח אין הקצאת זנבות שמכסה את החריגה",
+        "hl": "זנבות HL",
+        "hr": "זנבות HR",
+        "overdraft": "חריגה: {{count, number}} זנבות",
+        "material": "חומר",
+        "pick_material": "בחירת חומר",
+        "same_as_l": "שימוש באותה הקצאה כמו זנבות L",
+        "available": "{{count, number}} זנבות בהקצאה",
+        "insufficient": "בהקצאה זו אין מספיק זנבות לכיסוי החריגה",
+        "confirm": "בחירה"
+      }
     },
     "print": "הדפסה",
     "pdf": "PDF",

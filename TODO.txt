@@ -8,12 +8,10 @@
 ✅ Bug: bad name of wing in order
 ✅ Wings table: add net height column
 ✅ Allocation adjustment assistant - pop the how many tails
-[ ] Allocation adjustment assistant - filter wings in the selector
-[ ] Handle tails overdraft in order
+✅ Allocation adjustment assistant - filter wings in the selector
+✅ Handle tails overdraft in order
 [ ] Hair extensions
 ✅ Users with no banks can still calculate and order (tentative)
-❓ Bug: mayler width default not working?
-❓ Failed to upload picture on a new customer
 ✅ Knife editor: show the lengths of each region in the regions list
 ✅ Knife editor: 
     Horizontal from the L1 location to the crown position
@@ -24,10 +22,12 @@
     Add a new knife property  [ ] Calculate num of wings per hat based on crown width.
     If checked: calculate like today
     IF not: use default num of wings, do not override with calculations
+❓ Bug: mayler width default not working?
+❓ Failed to upload picture on a new customer
 
 
 [ ] Add default option for white hair
-[ ] Reports?
+[ ] Reports / work sheets for employees?
 [ ] הזמנה מהירה . הלקוח נותן מידת כתר גובה כללי וטופ לפי זה יוצאים סכינים שאפשר להשתמש
 [ ] Create a new order based on an existing
 

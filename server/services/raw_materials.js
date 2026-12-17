@@ -419,12 +419,19 @@ async function save_material(rawMaterial, currentUserId, active_connection=null)
   try {
     // names which differ only by spaces (or case) are the same material
     rawMaterial.name = clean_name(rawMaterial.name);
-    const materials_of_the_color = helper.emptyOrRows(await db.query(
-      `select id, name from raw_materials where color=(?)`, 
-      [rawMaterial.color]));
-    if(materials_of_the_color.some(m => m.id != rawMaterial.id && 
-       clean_name(m.name).toUpperCase() == rawMaterial.name.toUpperCase())){
-      throw i18n.fail('server:raw.exists', { name: rawMaterial.name, color: rawMaterial.color });
+    rawMaterial.color = (rawMaterial.color == null)? rawMaterial.color : String(rawMaterial.color).trim();
+    // only a new material, or a changed name or color, has to be unique: saving other changes (purchases, banks)
+    // of a material must not fail because of another material that already looked the same
+    const stored = (rawMaterial.id > 0)? helper.emptyOrSingle(await db.query(`select name, color from raw_materials where id=(?)`, [rawMaterial.id])) : null;
+    const identity_changed = !stored || !stored.name || stored.color != rawMaterial.color || clean_name(stored.name) != rawMaterial.name;
+    if(identity_changed){
+      const materials_of_the_color = helper.emptyOrRows(await db.query(
+        `select id, name from raw_materials where color=(?)`, 
+        [rawMaterial.color]));
+      if(materials_of_the_color.some(m => m.id != rawMaterial.id && 
+         clean_name(m.name).toUpperCase() == rawMaterial.name.toUpperCase())){
+        throw i18n.fail('server:raw.exists', { name: rawMaterial.name, color: rawMaterial.color });
+      }
     }
 
     const isNew = rawMaterial.id <= 0;
@@ -486,6 +493,10 @@ async function save_material(rawMaterial, currentUserId, active_connection=null)
   catch(error){
     if(self_executing) {
       await db.transaction_rollback(active_connection);
+    }
+    // the unique index on name+color caught what the check above missed (two saves at the same time)
+    if(error && error.code == 'ER_DUP_ENTRY' && String(error.message).includes('uq_raw_materials_name_color')){
+      throw i18n.fail('server:raw.exists', { name: rawMaterial.name, color: rawMaterial.color });
     }
     throw(error);
   }

@@ -9,6 +9,7 @@ import { UsersService } from '../../../services/users.service';
 import { firstValueFrom } from 'rxjs';
 import { TranslationKey } from '../../../i18n/translation-keys';
 import { PickAllocationDialogComponent } from '../pick-allocation-dialog/pick-allocation-dialog.component';
+import { PickTailsDialogComponent } from '../pick-tails-dialog/pick-tails-dialog.component';
 import { OrderDetails, PickSegments, OrderMaterialSource, OrderStatusHistoryRecord, Status, STATUS_TRANSITIONS } from '../../../../types';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft, faArrowRight, faArrowsRotate, faPencil, faSave, faSitemap, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
@@ -28,7 +29,7 @@ import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.com
 @Component({
   selector: 'app-order-editor',
   standalone: true,
-  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe, SingleHatCalculatorComponent, PickAllocationDialogComponent],
+  imports: [TranslatePipe, TranslateEnumPipe, FormsModule, ModalDialogComponent, WingDiagramComponent, FaIconComponent, DateStrPipe, NgFor, SortBabiesPipe, PrefixPipe, NgIf, PageLoadingComponent, DecimalPipe, SingleHatCalculatorComponent, PickAllocationDialogComponent, PickTailsDialogComponent],
   templateUrl: './order-editor.component.html',
   styleUrl: './order-editor.component.scss'
 })
@@ -201,6 +202,7 @@ export class OrderEditorComponent implements OnInit {
   }
 
   @ViewChild('pick_allocation_dialog') pick_allocation_dialog!: PickAllocationDialogComponent;
+  @ViewChild('pick_tails_dialog') pick_tails_dialog!: PickTailsDialogComponent;
 
   readonly pick_keys: Record<PickSegments, TranslationKey> = {
     wall: 'customers:order_editor.tentative.pick_wall',
@@ -216,6 +218,17 @@ export class OrderEditorComponent implements OnInit {
 
   get has_tails_overdraft(): boolean {
     return Number(this.orderDetails.tails_overdraft_l) > 0 || Number(this.orderDetails.tails_overdraft_r) > 0;
+  }
+
+  /** A side (HL, HR) has a tails overdraft and no tails allocation: one can be picked for it. */
+  get can_pick_tails(): boolean {
+    const d = this.orderDetails;
+    return (Number(d.tails_overdraft_l) > 0 && !(Number(d.tails_allocation_id_l) > 0)) ||
+      (Number(d.tails_overdraft_r) > 0 && !(Number(d.tails_allocation_id_r) > 0));
+  }
+
+  open_pick_tails() {
+    this.pick_tails_dialog.open(this.orderDetails.id);
   }
 
   open_pick(segments: PickSegments) {

@@ -1,0 +1,75 @@
+<app-modal-dialog #pick_dialog [modalSize]="'lg'" [canClose]="can_confirm"
+    [btnSaveText]="'customers:order_editor.tentative.tails.confirm' | t"
+    [btnSaveClass]="(!loading && materials.length > 0) ? 'btn-success' : 'd-none'"
+    (confirm)="confirm()">
+    <div>
+        @if (loading) {
+            <div class="text-center my-4"><span class="spinner-border" role="status"></span></div>
+        } @else if (materials.length == 0) {
+            <div class="alert alert-warning">{{ 'customers:order_editor.tentative.tails.no_allocation' | t }}</div>
+        } @else {
+            <!-- HL (above) and HR (below) -->
+            @if (show_section('l')) {
+                <ng-container *ngTemplateOutlet="side_section; context: { side: 'l' }"></ng-container>
+                @if (can_choose_same) {
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="tails_same_allocation"
+                            [checked]="shared" [disabled]="materials_differ"
+                            (change)="same_changed($any($event.target).checked)">
+                        <label class="form-check-label" for="tails_same_allocation">{{ 'customers:order_editor.tentative.tails.same_as_l' | t }}</label>
+                    </div>
+                }
+            }
+            @if (show_section('r')) {
+                <ng-container *ngTemplateOutlet="side_section; context: { side: 'r' }"></ng-container>
+            }
+        }
+    </div>
+</app-modal-dialog>
+
+<ng-template #side_section let-side="side">
+    <div class="border rounded p-3 mb-3">
+        <h6>
+            {{ (side == 'l' ? 'customers:order_editor.tentative.tails.hl' : 'customers:order_editor.tentative.tails.hr') | t }}
+            <span class="text-danger fw-normal ms-2">{{ 'customers:order_editor.tentative.tails.overdraft' | t: { count: overdraft_of(side) + (side == 'l' && shared ? overdraft_of('r') : 0) } }}</span>
+        </h6>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span>{{ 'customers:order_editor.tentative.tails.material' | t }}</span>
+            @if (locked_material(side) > 0) {
+                <!-- the order has its material already -->
+                <strong>{{ selected_material(side)?.name }} - {{ selected_material(side)?.color | tenum: 'common:colors.' }}</strong>
+            } @else {
+                <select class="form-select w-auto" [value]="picked_material_id(side)" (change)="material_changed(side, +$any($event.target).value)">
+                    <option value="0">{{ 'customers:order_editor.tentative.tails.pick_material' | t }}</option>
+                    @for (material of materials; track material.id) {
+                        <option [value]="material.id">{{ material.name }} - {{ material.color | tenum: 'common:colors.' }}</option>
+                    }
+                </select>
+            }
+        </div>
+        @if (selected_material_id(side) > 0) {
+            @if (banks_of(side).length == 0) {
+                <div class="alert alert-warning mt-2 mb-0">{{ 'customers:order_editor.tentative.tails.no_allocation' | t }}</div>
+            }
+            @for (bank of banks_of(side); track bank.id) {
+                <div class="border-top mt-3 pt-2">
+                    <div class="fw-bold">{{ 'customers:bank.purchase_id' | t: { id: bank.purchase_id } }}</div>
+                    @for (allocation of bank.allocations; track allocation.id) {
+                        <div class="form-check mt-1">
+                            <input class="form-check-input" type="radio" [name]="'tails_allocation_' + side" [id]="'tails_allocation_' + side + '_' + allocation.id"
+                                [checked]="picked_allocation_id(side) == allocation.id" [disabled]="!enough(side, allocation)"
+                                (change)="allocation_picked(side, allocation.id)">
+                            <label class="form-check-label" [for]="'tails_allocation_' + side + '_' + allocation.id" [class.text-muted]="!enough(side, allocation)">
+                                <strong>{{ 'customers:order_editor.tentative.allocation' | t: { id: allocation.id } }}</strong>
+                                - {{ 'customers:order_editor.tentative.tails.available' | t: { count: allocation.tails_quantity } }}
+                            </label>
+                            @if (!enough(side, allocation)) {
+                                <div class="text-danger small">{{ 'customers:order_editor.tentative.tails.insufficient' | t }}</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</ng-template>
