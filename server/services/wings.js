@@ -394,8 +394,22 @@ async function remove(id, active_connection=null){
   }  
 }
 
+// The wings of orders (each order has a wing of its own, named after the wing it was made from) which no hat uses anymore
+// are deleted: the lists show every wing which a hat does not use. A wing which a hat still uses stays.
+async function remove_unused(wing_ids, active_connection){
+  const ids = [...new Set((wing_ids || []).map(Number).filter(id => id > 0))];
+  if(ids.length == 0){
+    return 0;
+  }
+  const result = await db.transaction_query(
+    `DELETE FROM wings WHERE id IN (?) AND NOT EXISTS (SELECT 1 FROM customer_hats ch WHERE ch.wing_id = wings.id)`,
+    [ids], active_connection);
+  return result.affectedRows;
+}
+
 module.exports = {
   save,
+  remove_unused,
   getSingle,
   getSingleWingByName,
   getMultiple,

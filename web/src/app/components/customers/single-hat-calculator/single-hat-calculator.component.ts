@@ -803,10 +803,11 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
   }
 
-  generate_unique_hat_name(){
+  /** The name of the wing of an order: the name of the wing it was made from + the time. (base: that name, when the wing already carries a time) */
+  generate_unique_hat_name(base: string | null = null){
     let timestamp = new Date();
     if(this.customerHat && this.customerHat.wing) {
-      return this.customerHat.wing.name + 
+      return (base ?? this.customerHat.wing.name) + 
         timestamp.getFullYear() + 
         timestamp.getMonth().toString().padStart(2, "0") +  
         timestamp.getDate().toString().padStart(2, "0") +
@@ -1598,7 +1599,8 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
         if(this.customerHat && this.customerHat.wing){
             //this.customerHat.wing.id = 0;
-            this.customerHat.wing.name = this.generate_unique_hat_name();
+            // the next order is named after the wing it is made from again (not after the name that this order saved)
+            this.customerHat.wing.name = this.generate_unique_hat_name(this.selected_wing_name);
             //this.wing_selected(this.customerHat.wing.id);
           }
           this.placing_order = false;

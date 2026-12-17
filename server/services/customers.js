@@ -3,6 +3,7 @@ const db = require('./db');
 const helper = require('../helper');
 const transaction_history = require('./transaction_history');
 const users = require('./users');
+const wings = require('./wings');
 const { raw } = require('mysql2');
 const { logger } = require('../logger');
 const { buildListQuery } = require('./list-query');
@@ -1136,7 +1137,9 @@ async function remove(id, currentUserId, active_connection=null){
     const order_id_select = `select id from orders where customer_hat_id in (${customer_hat_ids_select})`;
     const del_order_statuses = await db.transaction_query(`delete from orders_status where order_id in (${order_id_select})`, [], active_connection);
     const del_orders  = await db.transaction_query(`delete from orders where customer_hat_id in (${customer_hat_ids_select})`, [], active_connection);
+    const hat_wing_ids = helper.emptyOrRows(await db.transaction_query(`select distinct wing_id ${customer_hat_id_selector}`, [], active_connection)).map(hat => hat.wing_id);
     const del_customer_hats  = await db.transaction_query(`delete ${customer_hat_id_selector}`,  [], active_connection);
+    await wings.remove_unused(hat_wing_ids, active_connection);      // the wings of the orders go with them
 
     // the material ledger keeps its records: the customer's banks give their material back to their purchases
     await transaction_history.release_banks_where(active_connection, `where customer_id = ${id}`, currentUserId);

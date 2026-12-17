@@ -5,6 +5,7 @@
 ✅ Fix: material should not be deleted if it includes orders
 ✅ Fix: Duplicate material name+color (trimmed)
 ✅ Fix: Single hat calculator shows 0 hats on tentative order
+[ ] Bug: bad name of wing in order
 [ ] Wings table: add net height column
 [ ] Bug: mayler width default not working?
 [ ] Allocation adjustment assistant - pop the how many tails

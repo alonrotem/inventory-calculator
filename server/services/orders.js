@@ -115,7 +115,9 @@ async function create(customerHat, currentUserId, active_connection=null){
         }
 
         // set the wing id to 0 before saving, to add it to the current order only
+        // (not assigned to customers: the wing it was made from is the one which the customers choose from)
         customerHat.wing.id = 0;
+        customerHat.wing.customers = [];
         let wing_info =  await wings.save(customerHat.wing, active_connection);
         wing_id = wing_info.wing_id;
 
@@ -549,7 +551,7 @@ async function update(order_id, changes, currentUserId){
             throw i18n.translatable_error(409, 'server:orders.edit_not_allowed');
         }
         const read_order = async () => helper.emptyOrSingle(await db.transaction_query(
-            `select o.num_of_hats, ch.id hat_id, ch.wing_id, ch.wall_allocation_id, ch.crown_allocation_id,
+            `select o.num_of_hats, ch.id hat_id, ch.wing_id, ch.original_wing_name, ch.wall_allocation_id, ch.crown_allocation_id,
                 ch.tails_allocation_id_l, ch.tails_allocation_id_r, ch.reserved_segments
             from orders o inner join customer_hats ch on ch.id = o.customer_hat_id
             where o.id=(?)`,
@@ -570,7 +572,8 @@ async function update(order_id, changes, currentUserId){
         // the changed wing is saved as a new one, which belongs to this order only
         const saved_wing = await wings.save({
             ...wing, id: 0, customers: [],
-            name: `${String(wing.name || 'order').substring(0, 200)} #${order_id}-${Date.now()}`,
+            // named after the wing the order was made from, and not after the name of its current wing (which has its own postfix)
+            name: `${String(before.original_wing_name || wing.name || 'order').substring(0, 200)} #${order_id}-${Date.now()}`,
             babies: babies.map(b => ({ ...b }))
         }, conn);
         const wing_id = saved_wing.wing_id;
@@ -612,11 +615,7 @@ async function update(order_id, changes, currentUserId){
             [wing_quantity, changes.kippa_size, changes.diameter_inches, helper.var_to_bool(changes.white_hair), changes.white_hair_notes ?? null,
                 overdraft_l, overdraft_r, order_id], conn);
         // the previous wing is not needed anymore, unless another hat still has it
-        await db.transaction_query(
-            `delete from wings where id=(?)
-                and not exists (select 1 from customer_hats where wing_id=(?))
-                and not exists (select 1 from wings_customers where wing_id=(?))`,
-            [before.wing_id, before.wing_id, before.wing_id], conn);
+        await wings.remove_unused([before.wing_id], conn);
 
         // a tentative order which still has an allocation to pick stays tentative, so that it can be picked
         const order_status = (missing.length && !(current.order_status === 'tentative' && reserved.length < SEGMENTS.length)) ?
@@ -1597,6 +1596,8 @@ async function delete_customer_orders(customer_id, currentUserId, conn){
             await return_order_material(order.id, currentUserId, conn);
         }
     }
+    const hat_wing_ids = helper.emptyOrRows(await db.transaction_query(
+        `select distinct wing_id from customer_hats where customer_id=(?)`, [customer_id], conn)).map(hat => hat.wing_id);
     await db.transaction_query(
         `delete from orders_status where order_id in
             (select o.id from orders o inner join customer_hats ch on ch.id = o.customer_hat_id where ch.customer_id=(?))`,
@@ -1605,6 +1606,7 @@ async function delete_customer_orders(customer_id, currentUserId, conn){
         `delete from orders where customer_hat_id in (select id from customer_hats where customer_id=(?))`,
         [customer_id], conn);
     await db.transaction_query(`delete from customer_hats where customer_id=(?)`, [customer_id], conn);
+    await wings.remove_unused(hat_wing_ids, conn);      // the wings of the orders go with them
     // no orders are left, so the numbering starts again
     await db.transaction_query(`update customers set order_seq_number=1 where id=(?)`, [customer_id], conn);
     return customer_orders.length;
