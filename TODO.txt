@@ -16,7 +16,7 @@
 ❓ Bug: mayler width default not working?
 ❓ Failed to upload picture on a new customer
 ✅ Knife editor: show the lengths of each region in the regions list
-[ ] Knife editor: 
+✅ Knife editor: 
     Horizontal from the L1 location to the crown position
     Vertical: in the center of the knife
 [ ] Move crown width from wing to the knife properties. 

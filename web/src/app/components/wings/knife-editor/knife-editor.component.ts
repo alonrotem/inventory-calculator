@@ -18,7 +18,7 @@ import { ToastService } from '../../../services/toast.service';
 import { Knife, nameIdPair } from '../../../../types';
 import { ConfirmationDialogComponent } from '../../common/confirmation-dialog/confirmation-dialog.component';
 import {
-  MAX_TOP_WIDTH_CM, pointAlong, cloneNodes, KnifeNode, KnifeRegion, KnifeRegions, REGION_INFO, REGION_KEYS, RegionKey, Vec,
+  GUIDE_COLOR, MAX_TOP_WIDTH_CM, pointAlong, cloneNodes, KnifeNode, KnifeRegion, KnifeRegions, REGION_INFO, REGION_KEYS, RegionKey, Vec,
   add, bakeShape, bezierPoint, dist, indexOfId, isStraight, len, lerp, measureSpan, mul, norm,
   outlineSamples, regionLength, regionSegments, sampleRegion, segment, shortestRegion, splitSegment, sub
 } from './knife-shape';
@@ -1468,6 +1468,7 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
       const babies = this.previewBabies();
       this.drawBabies(babies);
       this.drawRegions(!babies.length);
+      this.drawGuides(babies);
       this.drawWidth();
       this.drawNodes();
     }
@@ -1555,6 +1556,52 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.fillText(text, pos.x, pos.y);
+  }
+
+  /**
+   * Two dashed guide lines over the knife: a vertical one in the middle of the knife, and a horizontal one from the L1 region to the Crown
+   * region. The horizontal one is at a height where both regions are (the middle of where they overlap); when they do not overlap, it is
+   * in the middle between them, and then it can't touch both.
+   * The lines reach a little beyond the knife on all sides, and beyond the babies when they are previewed.
+   */
+  private drawGuides(babies: PreviewBaby[]) {
+    const outline = outlineSamples(this.nodes).map(this.toOriented);
+    if (outline.length < 3) return;
+    const ctx = this.ctx;
+    const toPx = (p: Vec): Vec => ({ x: this.pan.x + p.x * this.zoom, y: this.pan.y + p.y * this.zoom });
+    ctx.save();
+    ctx.strokeStyle = GUIDE_COLOR;
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+
+    const xs = outline.map(p => p.x), ys = outline.map(p => p.y);
+    const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+    // how far the lines reach: the knife and the babies, and a bit more
+    const reached = outline.concat(babies.flatMap(baby => baby.corners.map(this.toOriented)));
+    const extra = 24 / this.zoom;
+    const left = Math.min(...reached.map(p => p.x)) - extra, right = Math.max(...reached.map(p => p.x)) + extra;
+    const above = Math.min(...reached.map(p => p.y)) - extra, below = Math.max(...reached.map(p => p.y)) + extra;
+    const top = toPx({ x: centerX, y: above }), bottom = toPx({ x: centerX, y: below });
+    ctx.moveTo(top.x, top.y);
+    ctx.lineTo(bottom.x, bottom.y);
+
+    if (this.regions.l1 && this.regions.crown) {
+      const l1 = sampleRegion(this.nodes, this.regions.l1).map(this.toOriented);
+      const crown = sampleRegion(this.nodes, this.regions.crown).map(this.toOriented);
+      if (l1.length && crown.length) {
+        const range = (pts: Vec[]) => ({ min: Math.min(...pts.map(p => p.y)), max: Math.max(...pts.map(p => p.y)) });
+        const a = range(l1), b = range(crown);
+        const low = Math.max(a.min, b.min), high = Math.min(a.max, b.max);
+        const y = low <= high ? (low + high) / 2 : (a.max < b.min ? (a.max + b.min) / 2 : (b.max + a.min) / 2);
+        const from = toPx({ x: left, y });
+        const to = toPx({ x: right, y });
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** Dimension line under the shape, from L1 to the Crown. */
