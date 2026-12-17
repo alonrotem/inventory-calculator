@@ -810,6 +810,13 @@ export class KnifeEditorComponent implements OnInit, AfterViewInit, OnDestroy, H
     return this.fileDpi ? this.fileDpi / 2.54 : null;
   }
 
+  /** The length of a marked region along the outline, in cm (null: the region is not marked, or the size in cm is not known yet). */
+  regionCm(key: RegionKey): number | null {
+    const region = this.regions[key];
+    const unitsPerCm = this.unitsPerCm();
+    return region && unitsPerCm ? regionLength(this.nodes, region) / unitsPerCm : null;
+  }
+
   /** The width according to the scan resolution, as a hint for the user. */
   widthFromDpi(): number | null {
     const measured = this.measuredWidth();

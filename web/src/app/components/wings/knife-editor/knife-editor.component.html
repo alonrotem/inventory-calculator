@@ -201,6 +201,9 @@
                             <span class="region_swatch" [style.background]="regionInfo[key].color"></span>
                             <span class="flex-grow-1">{{ regionLabel(key) }}</span>
                             @if (regions[key]) {
+                                @if (regionCm(key); as cm) {
+                                    <span class="small text-body-secondary text-nowrap">{{ 'common:units.cm_1' | t: { value: cm } }}</span>
+                                }
                                 <span class="small text-success">✓</span>
                                 <button class="btn btn-sm btn-link text-danger p-0" (click)="clearRegion(key)" [attr.title]="'knives:editor.regions.clear' | t">✕</button>
                             }
