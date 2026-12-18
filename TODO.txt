@@ -10,7 +10,7 @@
 ✅ Allocation adjustment assistant - pop the how many tails
 ✅ Allocation adjustment assistant - filter wings in the selector
 ✅ Handle tails overdraft in order
-[ ] Hair extensions
+✅ Hair extensions
 ✅ Users with no banks can still calculate and order (tentative)
 ✅ Knife editor: show the lengths of each region in the regions list
 ✅ Knife editor: 
