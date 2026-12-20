@@ -177,6 +177,7 @@
       "date": "תאריך",
       "allocation": "הקצאה מס'",
       "material": "חומר",
+      "purchase": "רכישה מס'",
       "length": "אורך",
       "count": "כמות",
       "tails_remaining": "מספר הזנבות שנותרו",

@@ -176,6 +176,7 @@
       "date": "Дата",
       "allocation": "Разпределение №",
       "material": "Материал",
+      "purchase": "Покупка №",
       "length": "Дължина",
       "count": "Брой",
       "tails_remaining": "Брой оставащи опашки",

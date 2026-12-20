@@ -176,6 +176,7 @@
       "date": "Date",
       "allocation": "Allocation #",
       "material": "Material",
+      "purchase": "Purchase #",
       "length": "Length",
       "count": "Count",
       "tails_remaining": "Number of tails remaining",

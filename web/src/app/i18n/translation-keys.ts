@@ -341,6 +341,7 @@ export type TranslationKey =
   | 'customers:bank.worksheet.material'
   | 'customers:bank.worksheet.print'
   | 'customers:bank.worksheet.print_title'
+  | 'customers:bank.worksheet.purchase'
   | 'customers:bank.worksheet.tails_remaining'
   | 'customers:bank.worksheet.title'
   | 'customers:bank.worksheet.total_tails'
