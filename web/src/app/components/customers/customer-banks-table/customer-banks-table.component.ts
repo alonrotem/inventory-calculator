@@ -27,6 +27,7 @@ import { tap } from 'rxjs';
 import { SettingsService } from '../../../services/settings.service';
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
+import html2pdf from 'html2pdf.js';
 
 @Component({
   selector: 'app-customer-banks-table',
@@ -285,6 +286,101 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
    */
   allocation_cut(allocation: Customer_Bank_Baby_Allocation): number {
     return Math.max(0, (Number(allocation.quantity) || 0) - (Number(allocation.remaining_quantity) || 0));
+  }
+
+  /** The blank worksheet (A4, in the language in use) for the worker who cuts the babies of a babies allocation: only the allocation and the material are filled. */
+  private build_worksheet(allocation: Customer_Bank_Baby_Allocation): HTMLElement {
+    const t = (key: Parameters<TranslationService['t']>[0], params?: Record<string, unknown>) => this.translation.t(key, params);
+    const color = this.translation.enumLabel('common:colors.', this.bank.raw_material_color);
+    const material = [this.bank.raw_material_name, color].filter(x => !!x).join(' ');
+    const allocation_label = allocation.id > 0 ? String(allocation.id) : '';
+
+    const sheet = document.createElement('div');
+    sheet.dir = this.translation.dir;
+    sheet.style.cssText = 'width:186mm; height:258mm; display:flex; flex-direction:column; justify-content:center; background:#fff; color:#000; font-family:Arial, sans-serif; font-size:11pt; box-sizing:border-box;';
+    const add = (parent: HTMLElement, tag: string, text = '', style = '') => {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      element.style.cssText = style;
+      parent.appendChild(element);
+      return element;
+    };
+    const field = (parent: HTMLElement, label: string, value: string, width: string) => {
+      const cell = add(parent, 'div', '', `width:${width}; display:flex; align-items:flex-end; gap:2mm;`);
+      add(cell, 'span', label, 'white-space:nowrap; height:1.4em; line-height:1.4em;');
+      add(cell, 'span', value, 'flex:1; border-bottom:1px solid #000; height:1.4em; line-height:1.4em; padding-inline:1mm; box-sizing:border-box; overflow:hidden; white-space:nowrap;');
+    };
+    const header_row = () => add(sheet, 'div', '', 'display:flex; justify-content:space-between; gap:10mm; margin-bottom:14mm;');
+    const header1 = header_row();
+    field(header1, t('customers:bank.worksheet.worker'), '', '48%');
+    field(header1, t('customers:bank.worksheet.date'), '', '48%');
+    const header2 = header_row();
+    field(header2, t('customers:bank.worksheet.allocation'), allocation_label, '48%');
+    field(header2, t('customers:bank.worksheet.material'), material, '48%');
+    const header3 = header_row();
+    field(header3, t('customers:bank.worksheet.total_tails'), '', '48%');
+
+    // two tables side by side: 5.0 - 10.5 and 11.0 - 16.0 (the lengths which are not round numbers are in light grey)
+    const tables = add(sheet, 'div', '', 'display:flex; justify-content:space-between; gap:12mm; margin-bottom:22mm;');
+    const cell = 'border:1px solid #000; padding:0 2mm; height:11.5mm;';
+    for (const [from, to] of [[5, 10.5], [11, 16]]) {
+      const table = add(tables, 'table', '', 'flex:1; border-collapse:collapse; table-layout:fixed;');
+      const head = add(table, 'tr');
+      add(head, 'th', t('customers:bank.worksheet.length'), cell + 'width:22%; text-align:start; font-weight:bold;');
+      for (let i = 0; i < 3; i++) {
+        add(head, 'th', t('customers:bank.worksheet.count'), cell + 'width:26%; text-align:start; font-weight:bold;');
+      }
+      for (let length = from; length <= to; length += 0.5) {
+        const grey = Number.isInteger(length) ? '' : 'background:#e6e6e6;';
+        const row = add(table, 'tr');
+        add(row, 'td', length.toFixed(1), cell + grey);
+        for (let i = 0; i < 3; i++) {
+          add(row, 'td', '', cell + grey);
+        }
+      }
+    }
+    const footer = add(sheet, 'div', '', 'display:flex;');
+    field(footer, t('customers:bank.worksheet.tails_remaining'), '', '60%');
+    return sheet;
+  }
+
+  async download_worksheet(allocation: Customer_Bank_Baby_Allocation) {
+    const sheet = this.build_worksheet(allocation);
+    const allocation_label = allocation.id > 0 ? String(allocation.id) : '';
+    // (html2pdf draws a copy of the sheet in its own overlay: it is not added to the page here)
+    try {
+      await html2pdf().from(sheet).set({
+        margin: [12, 12, 12, 12],
+        filename: `${this.translation.t('customers:bank.worksheet.filename')}${allocation_label ? '_' + allocation_label : ''}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).save();
+    }
+    catch {
+      this.toastService.showError(this.translation.t('common:shared.error'));
+    }
+  }
+
+  /** Sends the worksheet to the printer (the print dialog of the browser) without downloading it: it is printed from a hidden frame. */
+  print_worksheet(allocation: Customer_Bank_Baby_Allocation) {
+    const sheet = this.build_worksheet(allocation);
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed; width:0; height:0; border:0; visibility:hidden;';
+    frame.onload = () => {
+      const win = frame.contentWindow;
+      if (!win) { frame.remove(); return; }
+      win.addEventListener('afterprint', () => frame.remove());
+      win.focus();
+      win.print();
+      setTimeout(() => frame.remove(), 120000);   // when the browser does not tell that the printing is over
+    };
+    frame.srcdoc = `<!doctype html><html dir="${this.translation.dir}" lang="${this.translation.language}"><head><meta charset="utf-8"><style>
+      @page { size: A4; margin: 12mm; }
+      html, body { margin: 0; padding: 0; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    </style></head><body>${sheet.outerHTML}</body></html>`;
+    document.body.appendChild(frame);
   }
 
   save_customer(){

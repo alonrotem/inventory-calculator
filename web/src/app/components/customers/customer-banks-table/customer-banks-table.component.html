@@ -129,6 +129,15 @@
           </button>
         </div>
 
+        <div class="allocation-action-buttons"> <!-- blank worksheet for the worker -->
+          <button *ngIf="bank_allocation.id > 0" type="button" class="btn btn-outline-secondary" (click)="download_worksheet(bank_allocation)" [attr.title]="'customers:bank.worksheet.title' | t">
+            <span class="icon-file-pdf"></span> {{ 'customers:bank.worksheet.button' | t }}
+          </button>
+          <button *ngIf="bank_allocation.id > 0" type="button" class="btn btn-outline-secondary" style="margin-inline-start: 10px;" (click)="print_worksheet(bank_allocation)" [attr.title]="'customers:bank.worksheet.print_title' | t">
+            <span class="icon-print"></span> {{ 'customers:bank.worksheet.print' | t }}
+          </button>
+        </div>
+
         <div class="allocation-action-buttons"> <!-- show/hide babies button -->
           <button
             *ngIf="(babies | filter: 'allocation_id' : bank_allocation.id).length > 0"

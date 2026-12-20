@@ -170,6 +170,21 @@
     "tails_update": "עדכון זנבות",
     "tails_staff_only": "את הזנבות קובעים רק משתמשים שמנהלים בייביז",
     "tails_in_orders": "בהזמנות: {{count, number(maximumFractionDigits: 0)}}",
+    "worksheet": {
+      "button": "גיליון עבודה (PDF)",
+      "title": "הורדת גיליון עבודה ריק להקצאה זו (PDF)",
+      "worker": "שם העובד",
+      "date": "תאריך",
+      "allocation": "הקצאה מס'",
+      "material": "חומר",
+      "length": "אורך",
+      "count": "כמות",
+      "tails_remaining": "מספר הזנבות שנותרו",
+      "total_tails": "סך הזנבות",
+      "print": "הדפסת גיליון עבודה",
+      "print_title": "הדפסת גיליון העבודה ישירות (ללא הורדה)",
+      "filename": "worksheet"
+    },
     "none_allocated": "לא הוקצה חומר לעבודה בבנק הזה.",
     "add_some": "אפשר להוסיף בלחיצה על הכפתור הזה:",
     "dialogs": {

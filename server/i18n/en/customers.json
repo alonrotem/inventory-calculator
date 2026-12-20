@@ -169,6 +169,21 @@
     "tails_update": "Update tails",
     "tails_staff_only": "The tails are set only by users who manage babies",
     "tails_in_orders": "In orders: {{count, number(maximumFractionDigits: 0)}}",
+    "worksheet": {
+      "button": "Worksheet (PDF)",
+      "title": "Download a blank worksheet for this allocation (PDF)",
+      "worker": "Worker name",
+      "date": "Date",
+      "allocation": "Allocation #",
+      "material": "Material",
+      "length": "Length",
+      "count": "Count",
+      "tails_remaining": "Number of tails remaining",
+      "total_tails": "Total tails",
+      "print": "Print worksheet",
+      "print_title": "Print this worksheet directly (without downloading it)",
+      "filename": "worksheet"
+    },
     "none_allocated": "No material allocated for work in this bank.",
     "add_some": "Add some by clicking this button:",
     "dialogs": {
