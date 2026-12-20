@@ -435,7 +435,7 @@
       <div *ngIf="customerHat.tails_material_id_l">
         <div>
           <div *ngIf="tails_allocation_l" class="text-success">
-            {{ 'customers:calc.tails_allocation_line' | t: { id: tails_allocation_l.id, quantity: tails_allocation_l.tails_quantity, units: (tails_allocation_units | tenum: 'common:quantity_units.'), tails: tails_allocation_l.tails_quantity } }}
+            {{ 'customers:calc.tails_allocation_line' | t: { id: tails_allocation_l.id, quantity: tails_allocation_l.remaining_quantity, units: (tails_allocation_units | tenum: 'common:quantity_units.'), tails: tails_allocation_l.remaining_quantity } }}
           </div>
           <div *ngIf="!tails_allocation_l">
             <span class="text-warning">{{ 'customers:calc.choose_allocation_optional' | t }}</span>
@@ -509,7 +509,7 @@
       <div *ngIf="customerHat.tails_material_id_r">
         <div>
           <div *ngIf="tails_allocation_r" class="text-success">
-            {{ 'customers:calc.tails_allocation_line' | t: { id: tails_allocation_r.id, quantity: tails_allocation_r.tails_quantity, units: (tails_allocation_units | tenum: 'common:quantity_units.'), tails: tails_allocation_r.tails_quantity } }}
+            {{ 'customers:calc.tails_allocation_line' | t: { id: tails_allocation_r.id, quantity: tails_allocation_r.remaining_quantity, units: (tails_allocation_units | tenum: 'common:quantity_units.'), tails: tails_allocation_r.remaining_quantity } }}
           </div>
           <div *ngIf="!tails_allocation_r">
             <span class="text-warning">{{ 'customers:calc.choose_allocation_optional' | t }}</span>
@@ -1051,8 +1051,8 @@
        <div *ngIf="tails_allocation_l != null && tails_allocation_r != null && tails_allocation_l.id == tails_allocation_r.id">
         {{ 'customers:calc.h.same_allocation' | t }}<br/>
             {{ 'customers:calc.h.required' | t: { wings: customerHat.wing_quantity, hats: order_amount, tails: customerHat.wing_quantity * order_amount } }}<br/>
-        {{ 'customers:calc.h.in_allocation' | t: { count: tails_allocation_l.tails_quantity } }}<br/>
-        {{ 'customers:calc.h.overdraft' | t: { count: (tails_allocation_l.tails_quantity >= (customerHat.wing_quantity * order_amount)) ? 0 : (customerHat.wing_quantity * order_amount) - tails_allocation_l.tails_quantity } }}
+        {{ 'customers:calc.h.in_allocation' | t: { count: tails_allocation_l.remaining_quantity } }}<br/>
+        {{ 'customers:calc.h.overdraft' | t: { count: (tails_allocation_l.remaining_quantity >= (customerHat.wing_quantity * order_amount)) ? 0 : (customerHat.wing_quantity * order_amount) - tails_allocation_l.remaining_quantity } }}
        </div>
     </div>
 
@@ -1072,8 +1072,8 @@
           <div *ngIf="tails_allocation_l && tails_allocation_l.id > 0">
             {{ 'customers:calc.h.allocation_selected' | t }}<br/>
           {{ 'customers:calc.h.side_required_left' | t: { wings: customerHat.wing_quantity, hats: order_amount, tails: (customerHat.wing_quantity * order_amount) / 2 } }}<br/>
-            {{ 'customers:calc.h.in_allocation' | t: { count: tails_allocation_l.tails_quantity } }}<br/>
-            {{ 'customers:calc.h.overdraft' | t: { count: (tails_allocation_l.tails_quantity >= (customerHat.wing_quantity * order_amount)/2) ? 0 : (customerHat.wing_quantity * order_amount) / 2 - tails_allocation_l.tails_quantity } }}
+            {{ 'customers:calc.h.in_allocation' | t: { count: tails_allocation_l.remaining_quantity } }}<br/>
+            {{ 'customers:calc.h.overdraft' | t: { count: (tails_allocation_l.remaining_quantity >= (customerHat.wing_quantity * order_amount)/2) ? 0 : (customerHat.wing_quantity * order_amount) / 2 - tails_allocation_l.remaining_quantity } }}
           </div>
         </div>
         
@@ -1086,8 +1086,8 @@
           <div *ngIf="tails_allocation_r && tails_allocation_r.id > 0">
             {{ 'customers:calc.h.allocation_selected' | t }}<br/>
           {{ 'customers:calc.h.side_required_right' | t: { wings: customerHat.wing_quantity, hats: order_amount, tails: (customerHat.wing_quantity * order_amount) / 2 } }}<br/>
-            {{ 'customers:calc.h.in_allocation' | t: { count: tails_allocation_r.tails_quantity } }}<br/>
-            {{ 'customers:calc.h.overdraft' | t: { count: (tails_allocation_r.tails_quantity >= (customerHat.wing_quantity * order_amount)/2) ? 0 : (customerHat.wing_quantity * order_amount) / 2 - tails_allocation_r.tails_quantity } }}
+            {{ 'customers:calc.h.in_allocation' | t: { count: tails_allocation_r.remaining_quantity } }}<br/>
+            {{ 'customers:calc.h.overdraft' | t: { count: (tails_allocation_r.remaining_quantity >= (customerHat.wing_quantity * order_amount)/2) ? 0 : (customerHat.wing_quantity * order_amount) / 2 - tails_allocation_r.remaining_quantity } }}
           </div>
         </div>
       </div>

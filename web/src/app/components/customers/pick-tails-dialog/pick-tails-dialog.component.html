@@ -61,7 +61,7 @@
                                 (change)="allocation_picked(side, allocation.id)">
                             <label class="form-check-label" [for]="'tails_allocation_' + side + '_' + allocation.id" [class.text-muted]="!enough(side, allocation)">
                                 <strong>{{ 'customers:order_editor.tentative.allocation' | t: { id: allocation.id } }}</strong>
-                                - {{ 'customers:order_editor.tentative.tails.available' | t: { count: allocation.tails_quantity } }}
+                                - {{ 'customers:order_editor.tentative.tails.available' | t: { count: allocation.remaining_quantity } }}
                             </label>
                             @if (!enough(side, allocation)) {
                                 <div class="text-danger small">{{ 'customers:order_editor.tentative.tails.insufficient' | t }}</div>

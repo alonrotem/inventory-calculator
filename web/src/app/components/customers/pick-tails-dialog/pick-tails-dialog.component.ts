@@ -128,7 +128,7 @@ export class PickTailsDialogComponent {
   }
 
   enough(side: Side, allocation: TailsOptionAllocation): boolean {
-    return allocation.tails_quantity >= this.required_for(side, allocation.id);
+    return allocation.remaining_quantity >= this.required_for(side, allocation.id);
   }
 
   picked_material_id(side: Side): number {

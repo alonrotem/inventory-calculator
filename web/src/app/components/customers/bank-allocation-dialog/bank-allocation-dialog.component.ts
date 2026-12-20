@@ -68,7 +68,6 @@ export class BankAllocationDialogComponent implements ModalContentDirective, Mod
     quantity: 0,
     remaining_quantity: 0,
     allocation_type: Bank_Allocation_Type.babies,
-    tails_quantity: 0,
     tails_in_orders: 0
   };
   

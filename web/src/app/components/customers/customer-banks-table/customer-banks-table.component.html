@@ -12,8 +12,6 @@
 
 <app-remaining-tails-dialog #remaining_dialog />
 
-<app-tails-quantity-dialog #tails_dialog />
-
 <app-raw-material-history-dialog 
   #history_dialog 
 />
@@ -226,8 +224,6 @@
  <div class="allocation-area" [class.allocation-selected]="selectable_allocatoin && bank_allocation.id == selected_allocation_id">
       <div>
         <strong><span class="icon-tails" style="margin-inline-end:10px;"></span>{{ 'customers:bank.tails_allocation' | t: { label: (bank_allocation.id <= 0 ? ('customers:bank.unsaved_allocation' | t) : ('#' + bank_allocation.id)) } }}</strong>
-        {{ 'customers:bank.quantity_units' | t: { quantity: bank_allocation.quantity, units: (raw_material_quantity_units | tenum: 'common:quantity_units.') } }}
-        <div>{{ 'customers:bank.available' | t: { count: bank_allocation.remaining_quantity } }}</div>
         <div>
           <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="openAllocationHistoryDialog(bank_allocation.id)" [attr.title]="'customers:bank.history' | t">
             <span class="icon-history"></span>
@@ -266,32 +262,17 @@
         </div>
 
       </div>
-        <!-- Tails editor -->
+        <!-- Tails in orders -->
         <div class="d-flex flex-column tails_editor">
-          <div>
-            {{ 'customers:bank.tails_instructions' | t }}
-          </div>
-          <div class="d-flex flex-row align-items-center tails_editor_form">
-            <div class="form-floating">
-              <input 
-                type="text" 
-                appNumericInput
-                inputmode="decimal"
-                class="form-control tails_quantity" 
-                [id]="'tails_quantity' + bank_allocation.id"  
-                [ngModel]="bank_allocation.tails_quantity" [disabled]="true" [attr.title]="can_manage_tails ? null : ('customers:bank.tails_staff_only' | t)">
-              <label [for]="'tails_quantity' + bank_allocation.id">{{ 'customers:bank.tails_label' | t }}</label>
-            </div>
-            <button type="button" *ngIf="can_manage_tails" class="btn btn-primary btn-update-tails" (click)="open_tails_dialog(bank_allocation.id)">
-              <fa-icon [icon]="faPencil"></fa-icon>
-              {{ 'customers:bank.tails_update' | t }}
-            </button>
+          <div class="d-flex flex-column tails_editor_form">
+            <div>{{ 'customers:bank.quantity_units' | t: { quantity: bank_allocation.quantity, units: (raw_material_quantity_units | tenum: 'common:quantity_units.') } }}</div>
+            <div>{{ 'customers:bank.available' | t: { count: bank_allocation.remaining_quantity } }}</div>
             <div>
               {{ 'customers:bank.tails_in_orders' | t: { count: bank_allocation.tails_in_orders } }}
             </div>
           </div>
         </div>
-        <!--/Tails editor -->
+        <!--/Tails in orders -->
 
             <!--from
       <div 

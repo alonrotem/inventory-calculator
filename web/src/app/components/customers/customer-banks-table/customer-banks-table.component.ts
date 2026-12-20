@@ -27,7 +27,6 @@ import { tap } from 'rxjs';
 import { SettingsService } from '../../../services/settings.service';
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
-import { TailsQuantityDialogComponent } from '../tails-quantity-dialog/tails-quantity-dialog.component';
 
 @Component({
   selector: 'app-customer-banks-table',
@@ -35,7 +34,7 @@ import { TailsQuantityDialogComponent } from '../tails-quantity-dialog/tails-qua
   imports: [TranslatePipe, TranslateEnumPipe, RouterModule, NgFor, FilterPipe, NgIf, FaIconComponent, NgClass,
     DecimalPipe, ConfirmationDialogComponent, BankAllocationDialogComponent,
     BabyEditorDialogComponent, RemainingTailsDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
-    SumPipe, OrderAdvisorComponent, TailsQuantityDialogComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
+    SumPipe, OrderAdvisorComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
   templateUrl: './customer-banks-table.component.html',
   styleUrl: './customer-banks-table.component.scss'
 })
@@ -90,12 +89,6 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     return !this.customer.is_demo_customer && this.usersService.is_babies_only_user(this.userInfo ?? this.usersService.currentUserValue);
   }
 
-  /** The tails (H material) that were cut from a tails allocation are set by users who manage babies (and in demo customers); others only create and resize the allocations. */
-  get can_manage_tails(): boolean {
-    return this.customer.is_demo_customer || !!this.userInfo?.is_demo_customer ||
-      this.usersService.does_user_have_access_to_area(this.userInfo ?? this.usersService.currentUserValue, [{ area: 'bank_baby_management', permission: 'U' }]);
-  }
-
   //Saving the original data in order to be able to reset changes
   unchanged_bank: Customer_Bank = {
     raw_material_name: '', raw_material_quantity_units: '', id: 0, pre_save_id: 0,
@@ -131,7 +124,6 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   @ViewChild('babies_picker') babies_picker!: BabyEditorDialogComponent;
   @ViewChild('remaining_dialog') remaining_dialog!: RemainingTailsDialogComponent;
   @ViewChild('history_dialog') history_dialog! : RawMaterialHistoryDialogComponent;
-  @ViewChild('tails_dialog') tails_dialog!: TailsQuantityDialogComponent;
   @ViewChild('allocation_picker') allocation_picker! : AllocationPickerComponent;
   @ViewChildren('order_advisor') order_advisors!: QueryList<OrderAdvisorComponent>;
   faTriangleExclamation: IconDefinition = faTriangleExclamation;
@@ -225,10 +217,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
         }
       }
     });
-    this.tails_dialog.dialogWrapper.confirm.subscribe(() => {
-      this.tails_quantity_changed(this.tails_dialog.allocation_id, this.tails_dialog.new_quantity);
-    });
-    // the only place where the user says how many tails are left (in babies and tails allocations)
+    // the only place where the user says how many babies are left in a babies allocation
     this.remaining_dialog.dialogWrapper.confirm.subscribe(() => {
       const allocation = this.banks_baby_allocations.find(a => a.id == this.remaining_dialog.allocation_id);
       if(allocation && this.remaining_dialog.remaining !== null) {
@@ -291,15 +280,11 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   }
 
   /**
-   * What was used of an allocation, a tail for each: what is not left in it (the user says how many are left), and for a tails
-   * allocation not less than its tails (in stock and in orders). It is the minimum that the allocation can be reduced to (the red part of the bar).
+   * What was used of an allocation, a tail for each: what is not left in it (for a babies allocation the user says how many are left; for a tails allocation
+   * it is the tails in orders). It is the minimum that the allocation can be reduced to (the red part of the bar).
    */
   allocation_cut(allocation: Customer_Bank_Baby_Allocation): number {
-    const used = Math.max(0, (Number(allocation.quantity) || 0) - (Number(allocation.remaining_quantity) || 0));
-    if(allocation.allocation_type == Bank_Allocation_Type.tails) {
-      return Math.max(used, (Number(allocation.tails_quantity) || 0) + (Number(allocation.tails_in_orders) || 0));
-    }
-    return used;
+    return Math.max(0, (Number(allocation.quantity) || 0) - (Number(allocation.remaining_quantity) || 0));
   }
 
   save_customer(){
@@ -451,7 +436,6 @@ recalculateBank(){
         quantity: currentQuantity,
         remaining_quantity: currentQuantity,
         allocation_type: allocationType,
-        tails_quantity: 0,
         tails_in_orders: 0
       });
       this.newAllocationIdCounter--;
@@ -491,28 +475,6 @@ recalculateBank(){
       button.classList.remove("collapsed");
       button.setAttribute("aria-expanded", "true");
       table.classList.add("show");
-    }
-  }
-
-  open_tails_dialog(bank_allocation_id: number){
-    const allocation = this.banks_baby_allocations.find(a => a.id == bank_allocation_id);
-    if(allocation) {
-      this.tails_dialog.open(allocation.id, allocation.tails_quantity, allocation.quantity, allocation.remaining_quantity);
-    }
-  }
-
-  tails_quantity_changed(bank_allocation_id: number, tails_quantity: number){
-    const allocation = this.banks_baby_allocations.find(a => a.id == bank_allocation_id);
-    const difference = tails_quantity - (Number(allocation?.tails_quantity) || 0);
-    if(!allocation || difference == 0) {
-      return;
-    }
-    allocation.tails_quantity = tails_quantity;
-    // what is left follows the change, unless the user says otherwise (asked after this dialog is gone)
-    allocation.remaining_quantity = Math.min(allocation.quantity, Math.max(0, (Number(allocation.remaining_quantity) || 0) - difference));
-    this.unsaved_changes = true;
-    if(!this.customer.is_demo_customer) {
-      setTimeout(() => this.remaining_dialog.open(allocation.id, allocation.remaining_quantity, allocation.quantity), 0);
     }
   }
 

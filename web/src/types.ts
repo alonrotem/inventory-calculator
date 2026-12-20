@@ -478,7 +478,6 @@ export interface Customer_Bank_Baby_Allocation {
     allocation_type: Bank_Allocation_Type;
 
     // For allocations of type "tails" only
-    tails_quantity: number;
     tails_in_orders: number;
 }
 
@@ -727,7 +726,7 @@ export interface AllocationOptionBank {
 /** A tails allocation of the customer, which can be picked for the tails overdraft of a tentative order. */
 export interface TailsOptionAllocation {
     id: number;
-    tails_quantity: number;
+    remaining_quantity: number;
 }
 
 export interface TailsOptionBank {

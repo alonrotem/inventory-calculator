@@ -153,8 +153,28 @@ update customer_hats set hr_width = 0.17
 	where hr_width is null or hr_width = 0;
 
 -- Tails allocation now counting half-tails...
-call convert_column_type('customer_banks_allocations', 'tails_quantity', 'float not null default 0');
 call convert_column_type('customer_banks_allocations', 'tails_in_orders', 'float not null default 0');
+
+-- Tails allocations: the tails are usable in orders as soon as they are added to the allocation, so the remaining_quantity is the tails that
+-- can be used (quantity = remaining_quantity + tails_in_orders). The middle step (tails_quantity) is gone: its tails are added to the remaining_quantity
+-- (never above what the allocation has beyond the tails in orders), once, and the column is dropped. It runs only while the column still exists.
+DROP PROCEDURE IF EXISTS consolidate_tails_quantity_and_drop;
+DELIMITER $$
+CREATE PROCEDURE consolidate_tails_quantity_and_drop()
+BEGIN
+    DECLARE column_exists INT DEFAULT 0;
+    SELECT COUNT(*) INTO column_exists FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'customer_banks_allocations' AND column_name = 'tails_quantity';
+    IF column_exists > 0 THEN
+        UPDATE customer_banks_allocations
+            SET remaining_quantity = GREATEST(0, LEAST(remaining_quantity + tails_quantity, quantity - tails_in_orders))
+            WHERE allocation_type = 'tails';
+        ALTER TABLE customer_banks_allocations DROP COLUMN tails_quantity;
+    END IF;
+END$$
+DELIMITER ;
+CALL consolidate_tails_quantity_and_drop();
+DROP PROCEDURE consolidate_tails_quantity_and_drop;
 
 -- Single order overdrafts (r/l)
 CALL rename_column('orders', 'tails_overdraft', 'tails_overdraft_r');

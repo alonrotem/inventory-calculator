@@ -135,7 +135,7 @@ async function create(customerHat, currentUserId, active_connection=null){
     }
 
     // The tails: half of the wings on each side. This is independent of the order being tentative (which is only about the wall/crown banks):
-    // whatever tails the allocation has move from tails_quantity to tails_in_orders, and what is missing is the overdraft (shared out between the orders below).
+    // whatever tails the allocation has move from the remaining quantity to tails_in_orders, and what is missing is the overdraft (shared out between the orders below).
     const tails_per_side = total_num_of_wings/2;
     const overdraft_r = await customers.moveTailsToOrder(
         customerHat.tails_allocation_id_r,
@@ -1192,8 +1192,8 @@ async function return_order_material(order_id, currentUserId, conn){
             return 0;
         }
         const insert = await db.transaction_query(
-            `insert into customer_banks_allocations (customer_bank_id, quantity, remaining_quantity, allocation_type, tails_quantity, tails_in_orders)
-            values ((?), 0, 0, (?), 0, 0)`,
+            `insert into customer_banks_allocations (customer_bank_id, quantity, remaining_quantity, allocation_type, tails_in_orders)
+            values ((?), 0, 0, (?), 0)`,
             [bank.id, type], conn);
         const new_id = insert.insertId;
         // the hat points to the new allocation instead of the deleted one
@@ -1265,8 +1265,9 @@ async function return_order_material(order_id, currentUserId, conn){
         }
         await db.transaction_query(
             `update customer_banks_allocations set
-                tails_quantity = tails_quantity + (?),
-                tails_in_orders = greatest(tails_in_orders - (?), 0)
+                remaining_quantity = remaining_quantity + (?),
+                tails_in_orders = greatest(tails_in_orders - (?), 0),
+                quantity = greatest(quantity, remaining_quantity + tails_in_orders)
             where id=(?)`,
             [count, count, target], conn);
         summary.tails[side] = count;
@@ -1567,7 +1568,7 @@ async function get_tails_options(order_id, currentUserId){
     const { order, sides } = await tails_pick_context(order_id, currentUserId, db.query);
     const rows = helper.emptyOrRows(await db.query(
         `select rm.id material_id, rm.name material_name, rm.color material_color,
-            cb.id bank_id, cb.raw_material_purchase_id purchase_id, a.id allocation_id, a.tails_quantity
+            cb.id bank_id, cb.raw_material_purchase_id purchase_id, a.id allocation_id, a.remaining_quantity
         from customer_banks cb
             inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
             inner join raw_materials rm on rm.id = rmp.raw_material_id
@@ -1585,7 +1586,7 @@ async function get_tails_options(order_id, currentUserId){
         if(!bank){
             material.banks.push(bank = { id: row.bank_id, purchase_id: row.purchase_id, allocations: [] });
         }
-        bank.allocations.push({ id: row.allocation_id, tails_quantity: Number(row.tails_quantity) || 0 });
+        bank.allocations.push({ id: row.allocation_id, remaining_quantity: Number(row.remaining_quantity) || 0 });
     }
     return { sides, materials };
 }
@@ -1604,7 +1605,7 @@ async function pick_tails(order_id, picks, currentUserId){
         const chosen = [];
         for(const { side, overdraft, material_id } of sides){
             const allocation = helper.emptyOrSingle(await query(
-                `select a.id, a.tails_quantity, rmp.raw_material_id material_id
+                `select a.id, a.remaining_quantity, rmp.raw_material_id material_id
                 from customer_banks_allocations a
                     inner join customer_banks cb on cb.id = a.customer_bank_id
                     inner join raw_material_purchases rmp on rmp.id = cb.raw_material_purchase_id
@@ -1619,7 +1620,7 @@ async function pick_tails(order_id, picks, currentUserId){
         // an allocation which both sides use must have the tails of both
         for(const { allocation } of chosen){
             const needed = chosen.filter(c => c.allocation.id === allocation.id).reduce((sum, c) => sum + c.overdraft, 0);
-            if((Number(allocation.tails_quantity) || 0) < needed){
+            if((Number(allocation.remaining_quantity) || 0) < needed){
                 throw i18n.translatable_error(409, 'server:orders.pick_tails_insufficient');
             }
         }

@@ -50,7 +50,7 @@ async function getSingle(id, currentUserId, active_connection = null){
 
     const customer_banks_allocations_recs =  await db.query(
       `select 
-        cbb.id, cbb.customer_bank_id, cbb.quantity, cbb.remaining_quantity, cbb.allocation_type, cbb.tails_quantity, cbb.tails_in_orders
+        cbb.id, cbb.customer_bank_id, cbb.quantity, cbb.remaining_quantity, cbb.allocation_type, cbb.tails_in_orders
       from customer_banks_allocations cbb 
       where cbb.customer_bank_id in (select cb.id from customer_banks cb where cb.customer_id=(?));`, [id]);
     const customer_banks_allocations = helper.emptyOrRows(customer_banks_allocations_recs);
@@ -730,27 +730,7 @@ async function delete_all_customer_banks(where_rule, force=false, active_connect
   }
 }
 
-// May the user set the tails (H material) that were cut from the tails allocations? Users who manage babies (bank_baby_management), and demo customers' users.
-// Other users (e.g. customers) can create and resize tails allocations, but the tails inside them are not theirs to set.
-async function canUserManageTails(userId){
-  if(!userId){
-    return false;
-  }
-  const user = helper.emptyOrSingle(await db.query(`select is_demo_customer from users where id=(?);`, [userId]));
-  if(user && !helper.isEmptyObj(user) && user["is_demo_customer"] == 1){
-    return true;
-  }
-  const rows = helper.emptyOrRows(await db.query(
-    `select rp.permissions
-      from users u
-      inner join user_roles ur on u.id=ur.user_id
-      inner join role_permissions rp on rp.role_id=ur.role_id
-      where u.id=(?) and rp.area='bank_baby_management'`,
-    [userId]));
-  return rows.some(r => (r["permissions"] ?? '').indexOf('U') >= 0);
-}
-
-async function save_customer_bank (customer, bank_id, active_connection, user_id=null, can_manage_tails=false){
+async function save_customer_bank (customer, bank_id, active_connection, user_id=null){
   //check if there is an active connection called from another function, or this call is a standalone
 
   let pre_save_bank_id = {
@@ -901,36 +881,34 @@ async function save_customer_bank (customer, bank_id, active_connection, user_id
         allocation.remaining_quantity = Math.max(0, Math.min(quantity, Math.round(Number(allocation.remaining_quantity) || 0)));
       }
 
-      // the tails of a tails allocation are set only by who manages babies: for others they stay as they are (none, in a new allocation)
-      if(!can_manage_tails && allocation.allocation_type == 'tails'){
+      // a tails allocation: its remaining quantity is the tails that can still be used in orders (what was used is in tails_in_orders, which only orders change)
+      if(allocation.allocation_type == 'tails'){
         const stored = (allocation.id > 0)
           ? helper.emptyOrSingle(await db.transaction_query(
-              `select quantity, remaining_quantity, tails_quantity, tails_in_orders from customer_banks_allocations where id=(?)`, [allocation.id], active_connection))
+              `select quantity, remaining_quantity, allocation_type, tails_in_orders from customer_banks_allocations where id=(?)`, [allocation.id], active_connection))
           : null;
-        allocation.tails_quantity = Number(stored?.tails_quantity ?? 0);
         allocation.tails_in_orders = Number(stored?.tails_in_orders ?? 0);
         const quantity = Number(allocation.quantity);
-        const not_cut = quantity - allocation.tails_quantity - allocation.tails_in_orders;
-        if(not_cut < 0){
+        const max_remaining = quantity - allocation.tails_in_orders;
+        if(max_remaining < 0){
           throw i18n.translatable_error(400, 'server:customers.allocation_below_cut', { allocation: allocation.id });
         }
-        // what is left follows the change of the quantity (a manager may have said it is less than what was not cut)
-        allocation.remaining_quantity = (stored?.remaining_quantity === undefined || stored.remaining_quantity === null) ? not_cut :
-          Math.max(0, Math.min(quantity, Number(stored.remaining_quantity) + quantity - Number(stored.quantity)));
+        // what is left follows the change of the quantity (a new allocation, or one that was not a tails allocation: all of it)
+        allocation.remaining_quantity = (!stored || stored.allocation_type != 'tails') ? max_remaining :
+          Math.max(0, Math.min(max_remaining, Number(stored.remaining_quantity) + quantity - Number(stored.quantity)));
       }
 
       // create/update the allocation
       const allocation_result = await db.transaction_query(
-        `insert into customer_banks_allocations (id, customer_bank_id, quantity, remaining_quantity, allocation_type, tails_quantity, tails_in_orders)
+        `insert into customer_banks_allocations (id, customer_bank_id, quantity, remaining_quantity, allocation_type, tails_in_orders)
         VALUES
-        ((?),(?),(?),(?),(?),(?),(?))
+        ((?),(?),(?),(?),(?),(?))
         as new_customer_banks_allocations
         ON DUPLICATE KEY UPDATE
         customer_bank_id=new_customer_banks_allocations.customer_bank_id,
         quantity=new_customer_banks_allocations.quantity,
         remaining_quantity=new_customer_banks_allocations.remaining_quantity,
         allocation_type=new_customer_banks_allocations.allocation_type,
-        tails_quantity=new_customer_banks_allocations.tails_quantity,
         tails_in_orders=new_customer_banks_allocations.tails_in_orders
         `,
       [
@@ -939,7 +917,6 @@ async function save_customer_bank (customer, bank_id, active_connection, user_id
         allocation.quantity,
         allocation.remaining_quantity,
         allocation.allocation_type,
-        allocation.tails_quantity,
         allocation.tails_in_orders
       ],
       active_connection);
@@ -1020,7 +997,6 @@ async function sync_customer_banks(customer, active_connection, user_id=null){
 
     let existing_banks = customer.banks.filter(bank => bank.id > 0);
     let new_banks = customer.banks.filter(bank => bank.id <= 0);
-    const can_manage_tails = await canUserManageTails(user_id);
 
     //Make sure to remove all banks which are not relevant anymore
     if(existing_banks.length > 0) {
@@ -1062,7 +1038,7 @@ async function sync_customer_banks(customer, active_connection, user_id=null){
           active_connection);
           bank.raw_material_purchase_id = purchase.insertId;
       }
-      let ids_info = await save_customer_bank(customer, bank.id, active_connection, user_id, can_manage_tails);
+      let ids_info = await save_customer_bank(customer, bank.id, active_connection, user_id);
       if(ids_info) {
         if(ids_info.bank_ids){
           bank_save_ids.bank_ids.push(ids_info.bank_ids);
@@ -1531,7 +1507,7 @@ async function moveTailsToOrder(
       // read inside the transaction, and lock the allocation: when the left and the right tails use the same allocation,
       // the second move must see what the first one moved (a read on another connection would not)
       const current_tails_allocation = await db.transaction_query(`
-        select tails_quantity, tails_in_orders
+        select remaining_quantity, tails_in_orders
         from customer_banks_allocations
         where id=(?) for update;`,
         [Number(tails_allocation_id)],
@@ -1540,7 +1516,7 @@ async function moveTailsToOrder(
       const allocation = helper.emptyOrSingle(current_tails_allocation);
       if(!helper.isEmptyObj(allocation)) {
         // the tails are counted in halves (float columns)
-        const tails_quantity_in_allocation = Number(allocation["tails_quantity"]) || 0;
+        const tails_quantity_in_allocation = Number(allocation["remaining_quantity"]) || 0;
         const tails_quantity_in_orders = Number(allocation["tails_in_orders"]) || 0;
         let adjusted_tails_quantity_in_allocation = tails_quantity_in_allocation;
         let adjusted_tails_in_orders_in_allocation = tails_quantity_in_orders;
@@ -1560,7 +1536,7 @@ async function moveTailsToOrder(
         await db.transaction_query(`
           UPDATE customer_banks_allocations 
           SET 
-            tails_quantity = ${ adjusted_tails_quantity_in_allocation }, 
+            remaining_quantity = ${ adjusted_tails_quantity_in_allocation }, 
             tails_in_orders = ${ adjusted_tails_in_orders_in_allocation } 
           where id=${ tails_allocation_id };`,
           [],
@@ -1600,8 +1576,8 @@ async function canUserManageBabies(userId, customerId){
 }
 
 // Saves only the babies of the allocations of a customer (for users who may manage babies, but not the customer, its banks and allocations).
-// customer: { id, babies: [{ id, allocation_id, length, quantity }], banks_baby_allocations: [{ id, tails_quantity }] } (the other fields are ignored).
-// A baby with id <= 0 is new. The tails of tails allocations are the only thing taken from the allocations.
+// customer: { id, babies: [{ id, allocation_id, length, quantity }], banks_baby_allocations: [{ id, remaining_quantity }] } (the other fields are ignored).
+// A baby with id <= 0 is new. Only the remaining quantity of babies allocations is taken from the allocations.
 // What this does NOT accept from the client: the allocations and banks themselves, the babies' quantity in orders (it is only changed by orders),
 // moving babies to another allocation, and deleting babies that are in orders.
 // The remaining quantity of each babies allocation is calculated here: its quantity - all its babies (in stock and in orders).
@@ -1618,13 +1594,12 @@ async function save_babies(customer, currentUserId){
   try {
     // the babies allocations of this customer (locked, so two saves cannot both start from the same state)
     const all_allocations = helper.emptyOrRows(await db.transaction_query(
-      `select a.id, a.quantity, a.allocation_type, a.tails_in_orders
+      `select a.id, a.quantity, a.allocation_type
          from customer_banks_allocations a
          inner join customer_banks cb on cb.id = a.customer_bank_id
         where cb.customer_id=(?) for update`,
       [customer_id], active_connection));
     const allocations = all_allocations.filter(a => a.allocation_type == 'babies');
-    const tails_allocations = all_allocations.filter(a => a.allocation_type == 'tails');
     const allocation_ids = allocations.map(a => a.id);
 
     const existing = allocation_ids.length == 0 ? [] : helper.emptyOrRows(await db.transaction_query(
@@ -1690,29 +1665,6 @@ async function save_babies(customer, currentUserId){
       await db.transaction_query(
         `update customer_banks_allocations set remaining_quantity=(?) where id=(?)`,
         [remaining, allocation.id], active_connection);
-    }
-
-    // the tails that were cut from the tails allocations (users who manage babies set them, see canUserManageTails).
-    // Only the number of tails is taken from the client: the tails in orders are the database's, and so is the allocation itself.
-    // The remaining quantity is what the user says. When it is not sent, it is the quantity - the tails in stock - the tails in orders.
-    for(const allocation of tails_allocations){
-      const sent = (Array.isArray(customer.banks_baby_allocations) ? customer.banks_baby_allocations : [])
-        .find(a => Number(a.id) == Number(allocation.id));
-      if(!sent || sent.tails_quantity === undefined || sent.tails_quantity === null){
-        continue;     // not sent: stays as it is
-      }
-      const tails_quantity = Number(sent.tails_quantity);
-      if(!Number.isFinite(tails_quantity) || tails_quantity < 0){
-        throw i18n.translatable_error(400, 'server:customers.babies_invalid_request');
-      }
-      const quantity = Number(allocation.quantity);
-      const said = sent.remaining_quantity === undefined || sent.remaining_quantity === null ? NaN : Number(sent.remaining_quantity);
-      const remaining = Number.isFinite(said) ? Math.max(0, Math.min(quantity, said)) :
-        quantity - tails_quantity - Number(allocation.tails_in_orders);
-      await db.transaction_query(
-        `update customer_banks_allocations set tails_quantity=(?), remaining_quantity=(?) where id=(?)`,
-        [tails_quantity, remaining, allocation.id],
-        active_connection);
     }
 
     await db.transaction_commit(active_connection);

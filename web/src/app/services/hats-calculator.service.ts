@@ -92,7 +92,7 @@ export class HatsCalculatorService {
       }
     }
     if(tails_allocation){
-      max_num_of_wings_with_given_allocations = Math.min(tails_allocation.tails_quantity, max_num_of_wings_with_given_allocations);
+      max_num_of_wings_with_given_allocations = Math.min(tails_allocation.remaining_quantity, max_num_of_wings_with_given_allocations);
     }
 
     console.log("returning: ", max_num_of_wings_with_given_allocations);
@@ -185,25 +185,25 @@ export class HatsCalculatorService {
     //if l and r are the same allocation, count the tails by 1 * wing_quantity
     if(tails_allocation_l && tails_allocation_r && tails_allocation_l.id == tails_allocation_r.id) {
       if(!allow_overdraft_of_tails){
-        hats.max_num_of_hats_with_tails = Math.floor(tails_allocation_l.tails_quantity / wing_quantity_in_hat);
+        hats.max_num_of_hats_with_tails = Math.floor(tails_allocation_l.remaining_quantity / wing_quantity_in_hat);
         hats.total_num_of_possible_hats = Math.min(hats.total_num_of_possible_hats, hats.max_num_of_hats_with_tails);
         hats.max_num_of_hats_with_tails = hats.total_num_of_possible_hats;
         hats.tails_used_l = hats.max_num_of_hats_with_tails * wing_quantity_in_hat;
-        hats.tails_remaining_l = tails_allocation_l.tails_quantity - hats.tails_used_l;
+        hats.tails_remaining_l = tails_allocation_l.remaining_quantity - hats.tails_used_l;
       }
       else {
         //overdraft is allowed, the number of tails in the allocation does not affect the number of hats,
         //but customer can be overdrafting tails for later.
         let wings_in_all_hats = wing_quantity_in_hat * hats.total_num_of_possible_hats;
-        if(tails_allocation_l.tails_quantity >= wings_in_all_hats){
+        if(tails_allocation_l.remaining_quantity >= wings_in_all_hats){
           hats.tails_used_l = wings_in_all_hats;
-          hats.tails_remaining_l = tails_allocation_l.tails_quantity - wings_in_all_hats;
+          hats.tails_remaining_l = tails_allocation_l.remaining_quantity - wings_in_all_hats;
           hats.tails_overdraft_l = 0;
         }
         else {
-          hats.tails_used_l = tails_allocation_l.tails_quantity;
+          hats.tails_used_l = tails_allocation_l.remaining_quantity;
           hats.tails_remaining_l = 0;
-          hats.tails_overdraft_l = wings_in_all_hats - tails_allocation_l.tails_quantity;
+          hats.tails_overdraft_l = wings_in_all_hats - tails_allocation_l.remaining_quantity;
         }
       }
     }
@@ -212,50 +212,50 @@ export class HatsCalculatorService {
     else {
       if(tails_allocation_l) {
         if(!allow_overdraft_of_tails){
-          hats.max_num_of_hats_with_tails = Math.floor(tails_allocation_l.tails_quantity / (wing_quantity_in_hat / 2));
+          hats.max_num_of_hats_with_tails = Math.floor(tails_allocation_l.remaining_quantity / (wing_quantity_in_hat / 2));
           hats.total_num_of_possible_hats = Math.min(hats.total_num_of_possible_hats, hats.max_num_of_hats_with_tails);
           hats.max_num_of_hats_with_tails = hats.total_num_of_possible_hats;
           hats.tails_used_l = hats.max_num_of_hats_with_tails * (wing_quantity_in_hat /2);
-          hats.tails_remaining_l = tails_allocation_l.tails_quantity - hats.tails_used_l;
+          hats.tails_remaining_l = tails_allocation_l.remaining_quantity - hats.tails_used_l;
         }
         else {
           //overdraft is allowed, the number of tails in the allocation does not affect the number of hats,
           //but customer can be overdrafting tails for later.
           let wings_in_all_hats = wing_quantity_in_hat * num_of_hats_to_order;//hats.total_num_of_possible_hats;
-          if(tails_allocation_l.tails_quantity >= (wings_in_all_hats /2)){
+          if(tails_allocation_l.remaining_quantity >= (wings_in_all_hats /2)){
             hats.tails_used_l = (wings_in_all_hats /2);
-            hats.tails_remaining_l = tails_allocation_l.tails_quantity - (wings_in_all_hats /2);
+            hats.tails_remaining_l = tails_allocation_l.remaining_quantity - (wings_in_all_hats /2);
             hats.tails_overdraft_l = 0;
           }
           else {
-            hats.tails_used_l = tails_allocation_l.tails_quantity;
+            hats.tails_used_l = tails_allocation_l.remaining_quantity;
             hats.tails_remaining_l = 0;
-            hats.tails_overdraft_l = (wings_in_all_hats /2) - tails_allocation_l.tails_quantity;
+            hats.tails_overdraft_l = (wings_in_all_hats /2) - tails_allocation_l.remaining_quantity;
           }
         }
       }
 
       if(tails_allocation_r ) {
         if(!allow_overdraft_of_tails){
-          hats.max_num_of_hats_with_tails = Math.floor(tails_allocation_r .tails_quantity / (wing_quantity_in_hat / 2));
+          hats.max_num_of_hats_with_tails = Math.floor(tails_allocation_r .remaining_quantity / (wing_quantity_in_hat / 2));
           hats.total_num_of_possible_hats = Math.min(hats.total_num_of_possible_hats, hats.max_num_of_hats_with_tails);
           hats.max_num_of_hats_with_tails = hats.total_num_of_possible_hats;
           hats.tails_used_r  = hats.max_num_of_hats_with_tails * (wing_quantity_in_hat /2);
-          hats.tails_remaining_r  = tails_allocation_r .tails_quantity - hats.tails_used_r ;
+          hats.tails_remaining_r  = tails_allocation_r .remaining_quantity - hats.tails_used_r ;
         }
         else {
           //overdraft is allowed, the number of tails in the allocation does not affect the number of hats,
           //but customer can be overdrafting tails for later.
           let wings_in_all_hats = wing_quantity_in_hat * num_of_hats_to_order;//hats.total_num_of_possible_hats;
-          if(tails_allocation_r .tails_quantity >= (wings_in_all_hats /2)){
+          if(tails_allocation_r .remaining_quantity >= (wings_in_all_hats /2)){
             hats.tails_used_r  = (wings_in_all_hats /2);
-            hats.tails_remaining_r  = tails_allocation_r .tails_quantity - (wings_in_all_hats /2);
+            hats.tails_remaining_r  = tails_allocation_r .remaining_quantity - (wings_in_all_hats /2);
             hats.tails_overdraft_r  = 0;
           }
           else {
-            hats.tails_used_r  = tails_allocation_r .tails_quantity;
+            hats.tails_used_r  = tails_allocation_r .remaining_quantity;
             hats.tails_remaining_r  = 0;
-            hats.tails_overdraft_r  = (wings_in_all_hats /2) - tails_allocation_r .tails_quantity;
+            hats.tails_overdraft_r  = (wings_in_all_hats /2) - tails_allocation_r .remaining_quantity;
           }
         }
       }      

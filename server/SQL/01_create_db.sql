@@ -452,7 +452,6 @@ CREATE TABLE  IF NOT EXISTS `customer_banks_allocations` (
     `allocation_type`			ENUM('babies', 'tails') DEFAULT 'babies',
     
     # For allocations of type "tails"
-	`tails_quantity` float not null default 0,
     `tails_in_orders` float not null default 0,
     
     PRIMARY KEY (`id`),

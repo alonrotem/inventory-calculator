@@ -1571,17 +1571,17 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
           }
 
           // The tails are independent of the order being tentative (which is only about the wall/crown banks).
-          // Half of the wings on each side: the tails in the allocation move from tails_quantity to tails_in_orders,
+          // Half of the wings on each side: the tails in the allocation move from remaining_quantity to tails_in_orders,
           // and the ones it is missing are the overdraft, which the server shares out between the orders (first order first) when it saves them.
           const total_num_of_wings = this.customerHat.single_hat_orders
             .reduce((accumulator, currentItem) => accumulator + currentItem.wing_quantity, 0);
           const tails_per_side = total_num_of_wings / 2;
           // no allocation (no material, no bank or no allocation picked): everything is overdraft.
           // When the left and the right share an allocation, it is the same object, so the right sees what the left took.
-          const move_tails_to_orders = (allocation: { tails_quantity: number, tails_in_orders: number } | null) => {
+          const move_tails_to_orders = (allocation: { remaining_quantity: number, tails_in_orders: number } | null) => {
             if (allocation) {
-              const moved = Math.min(Math.max(allocation.tails_quantity, 0), tails_per_side);
-              allocation.tails_quantity -= moved;
+              const moved = Math.min(Math.max(allocation.remaining_quantity, 0), tails_per_side);
+              allocation.remaining_quantity -= moved;
               allocation.tails_in_orders += moved;
             }
           };
@@ -1677,10 +1677,10 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
 
     const wings = order.wing_quantity * this.order_hats;
     if (this.tails_allocation_l) {
-      this.tails_allocation_l.tails_quantity += wings / 2 - (order.tails_overdraft_l || 0);
+      this.tails_allocation_l.remaining_quantity += wings / 2 - (order.tails_overdraft_l || 0);
     }
     if (this.tails_allocation_r) {
-      this.tails_allocation_r.tails_quantity += wings / 2 - (order.tails_overdraft_r || 0);
+      this.tails_allocation_r.remaining_quantity += wings / 2 - (order.tails_overdraft_r || 0);
     }
     if (order.babies_reserved) {
       for (const segment of ['wall', 'crown'] as const) {

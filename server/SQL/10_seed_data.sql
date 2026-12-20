@@ -754,20 +754,20 @@ ON DUPLICATE KEY UPDATE
         -- Check if the table exists
         SET @table_exists = (SELECT COUNT(*) num FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'customer_banks_allocations');
         -- Prepare the INSERT statement only if the table exists
-        SET @sql = IF(@table_exists > 0, "INSERT INTO `customer_banks_allocations` (`id`, `customer_bank_id`, `quantity`, `remaining_quantity`, `allocation_type`, `tails_quantity`, `tails_in_orders`) 
+        SET @sql = IF(@table_exists > 0, "INSERT INTO `customer_banks_allocations` (`id`, `customer_bank_id`, `quantity`, `remaining_quantity`, `allocation_type`, `tails_in_orders`) 
 VALUES
-(2, 1, 200, 0, 'babies', 0, 0),
-(3, 2, 490, 0, 'tails', 0, 0),
-(5, 4, 500, 500, 'babies', 0, 0),
-(9, 10, 200, 200, 'babies', 0, 0),
-(12, 12, 500, 500, 'tails', 0, 0),
-(14, 13, 200, 200, 'tails', 0, 0),
-(15, 10, 31, 31, 'tails', 0, 0),
-(16, 15, 100, 100, 'babies', 0, 0),
-(20, 21, 638656, 638656, 'babies', 0, 0)
+(2, 1, 200, 0, 'babies', 0),
+(3, 2, 490, 0, 'tails', 0),
+(5, 4, 500, 500, 'babies', 0),
+(9, 10, 200, 200, 'babies', 0),
+(12, 12, 500, 500, 'tails', 0),
+(14, 13, 200, 200, 'tails', 0),
+(15, 10, 31, 31, 'tails', 0),
+(16, 15, 100, 100, 'babies', 0),
+(20, 21, 638656, 638656, 'babies', 0)
 as new_customer_banks_allocations
 ON DUPLICATE KEY UPDATE
-`customer_bank_id`=new_customer_banks_allocations.`customer_bank_id`, `quantity`=new_customer_banks_allocations.`quantity`, `remaining_quantity`=new_customer_banks_allocations.`remaining_quantity`, `allocation_type`=new_customer_banks_allocations.`allocation_type`, `tails_quantity`=new_customer_banks_allocations.`tails_quantity`, `tails_in_orders`=new_customer_banks_allocations.`tails_in_orders`;", 'SELECT \'Table customer_banks_allocations does not exist\'');
+`customer_bank_id`=new_customer_banks_allocations.`customer_bank_id`, `quantity`=new_customer_banks_allocations.`quantity`, `remaining_quantity`=new_customer_banks_allocations.`remaining_quantity`, `allocation_type`=new_customer_banks_allocations.`allocation_type`, `tails_in_orders`=new_customer_banks_allocations.`tails_in_orders`;", 'SELECT \'Table customer_banks_allocations does not exist\'');
         -- Execute the prepared statement
         PREPARE stmt FROM @sql;
         EXECUTE stmt; #USING @value1, @value2;
