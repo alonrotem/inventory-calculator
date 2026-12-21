@@ -427,19 +427,14 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
             this.raw_material_form.form.markAsPristine();
              this.customer_table.unsaved_changes = false;
             this.btn_save?.nativeElement.classList.remove("disabled");
-            if(navigate_after_save){
-              this.gotoMaterialsList(data['message'], false); 
+            // stays on the page (a new material gets its id in the address)
+            const was_new = !Number(this.activatedRoute.snapshot.queryParamMap.get('id'));
+            Object.assign(this.rawMaterialItem, data["material"]);
+            if(was_new && data["material"]?.id){
+              this.is_new_material = false;
+              this.title_key = 'raw_materials:editor.title_edit';
             }
-            else {
-              if(Number(this.activatedRoute.snapshot.queryParamMap.get('id'))){
-                this.reloadTheSamePageWithToastMessage(data["message"], false);
-              }
-              else {
-                this.reloadTheSamePageWithToastMessage(data["message"], false, { id: data["material"].id });
-                this.toastService.showSuccess(data["message"]);
-              }
-              Object.assign(this.rawMaterialItem, data["material"]);
-            }
+            this.stayOnPageWithToast(data["message"], false, was_new && data["material"]?.id ? { id: data["material"].id } : undefined);
           },
           error:(error) => { 
             this.btn_save?.nativeElement.classList.remove("disabled"); 
@@ -886,8 +881,13 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
     if(bankIndex >= 0){
       this.rawMaterialItem.customer_banks.splice(bankIndex, 1);
       // The deleted bank's material goes back to the purchase
-      if(bank.raw_material_purchase_id == this.editedPurchase.id){
-        this.editedPurchase.remaining_quantity += bank.quantity;
+      // (the purchase being edited, or else the purchase in the list: they may be the same object, which is then changed once)
+      const purchase = (bank.raw_material_purchase_id == this.editedPurchase.id) ?
+        this.editedPurchase :
+        this.rawMaterialItem.purchases.find(p => p.id == bank.raw_material_purchase_id);
+      if(purchase){
+        purchase.remaining_quantity += bank.quantity;
+        this.raw_material_form?.form.markAsDirty();
       }
     }
   }

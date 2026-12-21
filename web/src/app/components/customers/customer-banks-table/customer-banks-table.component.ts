@@ -318,8 +318,10 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     field(header2, t('customers:bank.worksheet.material'), material, '48%');
     field(header2, t('customers:bank.worksheet.purchase'), this.bank.raw_material_purchase_id > 0 ? String(this.bank.raw_material_purchase_id) : '', '48%');
     const header3 = header_row();
-    field(header3, t('customers:bank.worksheet.allocation'), allocation_label, '48%');
-    field(header3, t('customers:bank.worksheet.total_tails'), '', '48%');
+    const third = 'calc((100% - 20mm) / 3)';
+    field(header3, t('customers:editor.customer_code'), this.customer.customer_code ?? '', third);
+    field(header3, t('customers:bank.worksheet.allocation'), allocation_label, third);
+    field(header3, t('customers:bank.worksheet.total_tails'), '', third);
 
     // two tables side by side: 5.0 - 10.5 and 11.0 - 16.0 (the lengths which are not round numbers are in light grey)
     const tables = add(sheet, 'div', '', 'display:flex; justify-content:space-between; gap:12mm; margin-bottom:22mm;');

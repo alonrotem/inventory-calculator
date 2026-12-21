@@ -232,12 +232,8 @@ export class SettingsUserInviteDetailsComponent extends NavigatedMessageComponen
     this.usersService.updateInvitation(this.invitation).subscribe({
       next: (response: any) => {
         //this.toastService.showSuccess(this.translation.t('users:invite.updated'));
-        if(navigate_after_save){
-          this.navigateWithToastMessage('/settings/user_invites', this.translation.t('users:invite.updated'));
-        }
-        else {
-          this.reloadTheSamePageWithToastMessage("Saved successfully", false);
-        }        
+        // stays on the page
+        this.stayOnPageWithToast(this.translation.t('users:invite.updated'), false);
         this.saving = false;
       },
       error: (error: any) => {

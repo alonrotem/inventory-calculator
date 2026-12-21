@@ -458,22 +458,12 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
             this.gotoHatEditor(data['message'], wing.name ,false)
           }
           else {
-            if(goToWingsList){
-              this.gotoPreviousPage(data['message'], false);
-            }
-            else {
-              if (this.is_new_wing){
-                this.reloadTheSamePageWithToastMessage(data["message"], false, { id: data["wing_id"] });
-                this.toastService.showSuccess(data["message"]);
-              }
-              else {
-                this.reloadTheSamePageWithToastMessage(data["message"], false);
-              }
-              //this.getWing(data["wing_id"]);
-              this.is_new_wing = false;
-              this.wing.id = data["wing_id"];
-              this.unedited_wing = {...this.wing, babies: [...(this.wing && this.wing.babies ? this.wing.babies : []) ] };
-            }
+            // stays on the page (a new wing gets its id in the address, when the editor is a page of its own)
+            const was_new = this.is_new_wing;
+            this.is_new_wing = false;
+            this.wing.id = data["wing_id"];
+            this.unedited_wing = {...this.wing, babies: [...(this.wing && this.wing.babies ? this.wing.babies : []) ] };
+            this.stayOnPageWithToast(data["message"], false, was_new && this.show_titles_buttons ? { id: data["wing_id"] } : undefined);
           }
         },
         error:(error) => { 

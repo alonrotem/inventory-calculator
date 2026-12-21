@@ -396,19 +396,15 @@ export class CustomerEditorComponent extends NavigatedMessageComponent implement
         this.customer_form.form.markAsPristine();
         this.customer_banks_tables.forEach(b => { b.unsaved_changes = false });
         this.btn_save?.nativeElement.classList.remove("disabled"); 
-        if(!this.is_current_user_demo_customer && navigate_after_save){
-          this.gotoCustomersList(data['message'], false);
+        // stays on the page (a new customer gets its id in the address)
+        const was_new = !Number(this.activatedRoute.snapshot.queryParamMap.get('id'));
+        Object.assign(this.customerItem, data["customer"]);
+        if(was_new && data["customer"]?.id){
+          this.is_new_customer = false;
+          this.newCustomerMode = false;
+          this.title_key = 'customers:editor.title_edit';
         }
-        else {
-          if(Number(this.activatedRoute.snapshot.queryParamMap.get('id'))){
-            this.reloadTheSamePageWithToastMessage(data["message"], false);
-          }
-          else {
-            this.reloadTheSamePageWithToastMessage(data["message"], false, { id: data["customer"].id });
-            this.toastService.showSuccess(data["message"]);
-          }
-          Object.assign(this.customerItem, data["customer"]);
-        }
+        this.stayOnPageWithToast(data["message"], false, was_new && data["customer"]?.id ? { id: data["customer"].id } : undefined);
         this.new_banks_added = false;
       },//this.getRawMaterials(this.current_page); },
       error:(error) => { 

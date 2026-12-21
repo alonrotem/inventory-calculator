@@ -52,6 +52,21 @@ export abstract class NavigatedMessageComponent {
     this.navigateWithToastMessage(this.router.url, message, isError, queryParams);
   }
 
+  /**
+   * After a save: stays on the page as it is (no navigation to a list, no reload, no scrolling) and shows the message.
+   * A record that was just created gets its id in the address (replacing the entry, the page itself is not reloaded).
+   */
+  stayOnPageWithToast(message: string, isError: boolean = false, queryParams?: Record<string, any>) {
+    if (isError) {
+      this.toastService.showError(message);
+    } else {
+      this.toastService.showSuccess(message);
+    }
+    if (queryParams) {
+      this.router.navigate([], { relativeTo: this.activatedRoute, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
+
   performNavigation(destination: string, message: string, isError: boolean) {
     console.log(`performNavigation to ${destination} with message: ${message} and isError: ${isError}`);
     // Parse the URL to extract path and query params

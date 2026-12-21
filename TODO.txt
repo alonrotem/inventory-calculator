@@ -1,3 +1,23 @@
+✅ Stay on page after save
+✅ Add customer code to worksheet
+✅ Bug: deleting a bank should return the material to the purchase
+[ ] When feeding babies to an allocation
+        Start datetime
+        End datetime
+        Employee name
+        Customer code
+        Raw material
+        Purchase ID
+        Allocation ID
+        Allocation quantity
+        Number of babies
+        Remaining quantity
+
+[ ] Add default option for white hair
+[ ] Create a new order based on an existing
+
+------------------------------------------------------
+
 ✅ User and customer: add address fields, including country, city, state, street address and postal code
 ✅ In orders list: Crown -> Crown material
 ✅ Improved H material allocation handling - Edit/top-up tails allocations/ how many tails are left
@@ -26,9 +46,5 @@
 ❓ Failed to upload picture on a new customer
 
 
-[ ] Add default option for white hair
-[ ] Reports / work sheets for employees?
-[ ] הזמנה מהירה . הלקוח נותן מידת כתר גובה כללי וטופ לפי זה יוצאים סכינים שאפשר להשתמש
-[ ] Create a new order based on an existing
 
 

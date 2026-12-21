@@ -271,13 +271,9 @@ export class SettingsUserDetailsComponent extends NavigatedMessageComponent impl
       this.usersService.save(this.user, this.profile_photo.croppedImageBlob).subscribe({
         next: (value: any) => {
           this.unsaved_changes = false;
-          if(navigate_after_save){
-            this.navigateWithToastMessage("settings/users", this.translation.t('users:details.saved'), false);
-          }
-          else {
-            this.reloadTheSamePageWithToastMessage(this.translation.t('users:details.saved'), false);
-          }
-          
+          // stays on the page
+          this.stayOnPageWithToast(this.translation.t('users:details.saved'), false);
+
           //this.toastService.showSuccess("succcc");
           this.saving = false;
         },
