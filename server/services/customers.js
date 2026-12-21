@@ -2,6 +2,7 @@ const i18n = require('./i18n');
 const db = require('./db');
 const helper = require('../helper');
 const transaction_history = require('./transaction_history');
+const allocation_reports = require('./allocation_reports');
 const users = require('./users');
 const wings = require('./wings');
 const { raw } = require('mysql2');
@@ -928,6 +929,9 @@ async function save_customer_bank (customer, bank_id, active_connection, user_id
         active_connection, allocation_before, new_allocation_id,
         { quantity: allocation.quantity, remaining: allocation.remaining_quantity }, user_id);
 
+      // the baby cutting reports made since the last save (see the allocation_report table)
+      await allocation_reports.insert_reports(active_connection, new_allocation_id, allocation.cutting_reports, user_id);
+
       //find babies which are by the old (or new) allocation id and save them
       let babies_to_save = customer.babies.filter(b => b.allocation_id == original_allocation_id);
       if(babies_to_save.length > 0) {
@@ -1665,6 +1669,7 @@ async function save_babies(customer, currentUserId){
       await db.transaction_query(
         `update customer_banks_allocations set remaining_quantity=(?) where id=(?)`,
         [remaining, allocation.id], active_connection);
+      await allocation_reports.insert_reports(active_connection, allocation.id, sent.cutting_reports, currentUserId);
     }
 
     await db.transaction_commit(active_connection);
@@ -1701,6 +1706,7 @@ module.exports = {
     sync_banks_for_raw_material,
     moveBabiesToOrder,
     moveTailsToOrder,
+    canUserAccessThisCustomer,
     ADDRESS_FIELDS,
     address_value
 }

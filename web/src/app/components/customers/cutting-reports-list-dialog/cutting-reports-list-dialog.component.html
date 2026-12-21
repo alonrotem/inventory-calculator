@@ -1,0 +1,29 @@
+<app-modal-dialog
+    #reports_dialog
+    [btnSaveClass]="'d-none'"
+    [btnCancelClass]="'btn-primary m-auto'"
+    [btnCancelText]="'common:actions.close' | t"
+    [modalSize]="'lg'">
+    <div *ngIf="loading" class="text-center my-4"></div>
+    <div *ngIf="!loading && reports.length == 0" class="text-center my-4">
+        {{ 'customers:bank.report.reports_empty' | t }}
+    </div>
+    <table *ngIf="!loading && reports.length > 0" class="table table-striped">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'customers:bank.report.col_start' | t }}</th>
+                <th scope="col">{{ 'customers:bank.report.col_end' | t }}</th>
+                <th scope="col">{{ 'customers:bank.report.col_employee' | t }}</th>
+                <th scope="col" class="text-center">{{ 'customers:bank.report.col_cut' | t }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let report of reports">
+                <td>{{ show(report.start_date) }}</td>
+                <td>{{ show(report.end_date) }}</td>
+                <td>{{ report.employee_name }}</td>
+                <td class="text-center">{{ report.babies_cut }}</td>
+            </tr>
+        </tbody>
+    </table>
+</app-modal-dialog>

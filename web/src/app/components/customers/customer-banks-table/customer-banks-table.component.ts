@@ -3,12 +3,13 @@ import { Baby, Customer, Allocation_Baby, Customer_Bank, Customer_Bank_Baby_Allo
 import { RouterModule } from '@angular/router';
 import { AsyncPipe, DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { FilterPipe } from '../../../utils/pipes/filter-pipe';
-import { faChartPie, faCheck, faCodeMerge, faPencil, faSave, faTrashCan, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { faChartPie, faCheck, faClipboardList, faCodeMerge, faPencil, faSave, faTrashCan, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ConfirmationDialogComponent } from '../../common/confirmation-dialog/confirmation-dialog.component';
 import { BankAllocationDialogComponent } from '../bank-allocation-dialog/bank-allocation-dialog.component';
 import { BabyEditorDialogComponent } from '../../babies/baby-editor-dialog/baby-editor-dialog.component';
-import { RemainingTailsDialogComponent } from '../remaining-tails-dialog/remaining-tails-dialog.component';
+import { CuttingReportDialogComponent } from '../cutting-report-dialog/cutting-report-dialog.component';
+import { CuttingReportsListDialogComponent } from '../cutting-reports-list-dialog/cutting-reports-list-dialog.component';
 import { SortPipe } from '../../../utils/pipes/sort-pipe';
 import { RawMaterialHistoryDialogComponent } from '../../raw-material/raw-material-history-dialog/raw-material-history-dialog.component';
 import { WingsService } from '../../../services/wings.service';
@@ -34,7 +35,7 @@ import html2pdf from 'html2pdf.js';
   standalone: true,
   imports: [TranslatePipe, TranslateEnumPipe, RouterModule, NgFor, FilterPipe, NgIf, FaIconComponent, NgClass,
     DecimalPipe, ConfirmationDialogComponent, BankAllocationDialogComponent,
-    BabyEditorDialogComponent, RemainingTailsDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
+    BabyEditorDialogComponent, CuttingReportDialogComponent, CuttingReportsListDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
     SumPipe, OrderAdvisorComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
   templateUrl: './customer-banks-table.component.html',
   styleUrl: './customer-banks-table.component.scss'
@@ -74,6 +75,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   @Output() bank_deleted = new EventEmitter<number>();
   tails_allocation_in_this_bank: Customer_Bank_Baby_Allocation | undefined = undefined;
   Bank_Allocation_Type = Bank_Allocation_Type; //for the template
+  faClipboardList = faClipboardList;
   
   userInfo: BasicUserInfoStatus | null = null;
   selectedCar: number=1;
@@ -123,7 +125,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   //@ViewChild('save_before_select') save_before_select!: ConfirmationDialogComponent;
   @ViewChild('allocation_dialog') allocation_dialog!: BankAllocationDialogComponent;
   @ViewChild('babies_picker') babies_picker!: BabyEditorDialogComponent;
-  @ViewChild('remaining_dialog') remaining_dialog!: RemainingTailsDialogComponent;
+  @ViewChild('cutting_report_dialog') cutting_report_dialog!: CuttingReportDialogComponent;
   @ViewChild('history_dialog') history_dialog! : RawMaterialHistoryDialogComponent;
   @ViewChild('allocation_picker') allocation_picker! : AllocationPickerComponent;
   @ViewChildren('order_advisor') order_advisors!: QueryList<OrderAdvisorComponent>;
@@ -193,6 +195,12 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
       b.allocation_id == bank_allocation_id && b.length == baby_length
     );*/
       if(babies_info.changes_made) {
+        // the babies that were cut: what was added to each length (by typing the quantity or by topping up)
+        let babies_cut = 0;
+        babies_info.babies.forEach(baby_info => { 
+          const before = this.babies.find(b => b.allocation_id == this.pendingBabyAppendAllocation && b.length == baby_info.length)?.quantity ?? 0;
+          babies_cut += Math.max(0, (Number(baby_info.quantity) || 0) - before);
+        });
         babies_info.babies.forEach(baby_info => { 
           const baby_to_update = this.babies.find(b => b.allocation_id == this.pendingBabyAppendAllocation && b.length == baby_info.length);
           if(baby_to_update) {
@@ -211,18 +219,20 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
         this.babies_updated.emit(this.babies);
         this.unsaved_changes = true;
 
-        // the babies do not change the remaining tails of the allocation: the user says how many are left (after this dialog is gone)
+        // the babies do not change the remaining tails of the allocation: the user reports on the cutting (after this dialog is gone)
         const edited_allocation = this.banks_baby_allocations.find(a => a.id == this.pendingBabyAppendAllocation);
-        if(edited_allocation && !this.customer.is_demo_customer) {
-          setTimeout(() => this.remaining_dialog.open(edited_allocation.id, edited_allocation.remaining_quantity, edited_allocation.quantity), 0);
+        if(edited_allocation) {
+          this.open_cutting_report(edited_allocation, babies_cut);
         }
       }
     });
-    // the only place where the user says how many babies are left in a babies allocation
-    this.remaining_dialog.dialogWrapper.confirm.subscribe(() => {
-      const allocation = this.banks_baby_allocations.find(a => a.id == this.remaining_dialog.allocation_id);
-      if(allocation && this.remaining_dialog.remaining !== null) {
-        allocation.remaining_quantity = this.remaining_dialog.remaining;
+    // the only place where the user says how many babies are left in a babies allocation. The report is saved with the customer.
+    this.cutting_report_dialog.dialogWrapper.confirm.subscribe(() => {
+      const allocation = this.banks_baby_allocations.find(a => a.id == this.cutting_report_dialog.allocation_id);
+      if(allocation) {
+        const report = this.cutting_report_dialog.report;
+        allocation.remaining_quantity = report.remaining_quantity;
+        allocation.cutting_reports = [...(allocation.cutting_reports ?? []), report];
         this.unsaved_changes = true;
       }
     });
@@ -384,6 +394,21 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </style></head><body>${sheet.outerHTML}</body></html>`;
     document.body.appendChild(frame);
+  }
+
+  /** The baby cutting report of an allocation whose babies were just edited (not for demo customers). */
+  open_cutting_report(allocation: Customer_Bank_Baby_Allocation, babies_cut: number) {
+    if(this.customer.is_demo_customer) {
+      return;
+    }
+    setTimeout(() => this.cutting_report_dialog.open({
+      allocation_id: allocation.id,
+      customer_code: this.customer.customer_code,
+      purchase_id: this.bank.raw_material_purchase_id,
+      allocation_quantity: allocation.quantity,
+      current_remaining: allocation.remaining_quantity,
+      babies_cut
+    }), 0);
   }
 
   save_customer(){
@@ -796,10 +821,11 @@ recalculateBank(){
       this.babies_updated.emit(this.babies);
       this.unsaved_changes = true;
 
-      // as after adding babies by hand: the user says how many tails are left in the allocation (after the advisor dialog is gone)
+      // as after adding babies by hand: the cutting report (after the advisor dialog is gone)
       const edited_allocation = this.banks_baby_allocations.find(a => a.id == aggregatedBabies.hat_alloc_id);
-      if(edited_allocation && !this.customer.is_demo_customer) {
-        setTimeout(() => this.remaining_dialog.open(edited_allocation.id, edited_allocation.remaining_quantity, edited_allocation.quantity), 0);
+      if(edited_allocation) {
+        const babies_cut = (aggregatedBabies.hat as aggregated_babies[]).reduce((sum, b) => sum + Math.max(0, Number(b.remaining) || 0), 0);
+        this.open_cutting_report(edited_allocation, babies_cut);
       }
     }
   }

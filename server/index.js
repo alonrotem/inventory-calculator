@@ -61,6 +61,7 @@ app.use("/wings", require("./routes/wings"));
 app.use("/knives", require("./routes/knives"));
 app.use("/orders", require("./routes/orders"));
 app.use("/customers", require("./routes/customers"));
+app.use("/allocation_reports", require("./routes/allocation_reports"));
 app.use("/transaction_history", require("./routes/transaction_history"));
 app.use("/backup", require("./routes/backup"));
 app.use("/settings", require("./routes/settings"));

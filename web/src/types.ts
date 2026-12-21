@@ -479,6 +479,34 @@ export interface Customer_Bank_Baby_Allocation {
 
     // For allocations of type "tails" only
     tails_in_orders: number;
+
+    /** The baby cutting reports made since the last save: they are saved together with the customer (the server clears them). */
+    cutting_reports?: CuttingReport[];
+}
+
+/** A baby cutting report (see the allocation_report table): the employee is an existing one (employee_id) or a name that is added. */
+export interface CuttingReport {
+    employee_id: number;
+    employee_name: string;
+    start_date: string | null;
+    end_date: string | null;
+    babies_cut: number;
+    allocation_quantity: number;
+    remaining_quantity: number;
+}
+
+/** A row of the list of the baby cutting reports of an allocation. */
+export interface CuttingReportRow {
+    id: number;
+    employee_name: string;
+    babies_cut: number;
+    start_date: string | null;
+    end_date: string | null;
+}
+
+export interface Employee {
+    id: number;
+    name: string;
 }
 
 export interface Allocation_Baby {

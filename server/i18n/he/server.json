@@ -154,5 +154,12 @@
     "no_refresh_token_denied": "אין אסימון רענון, ההרשאה נדחתה",
     "wrong_profile": "סופק מזהה משתמש שגוי לפרופיל",
     "logged_out": "התנתקתם בהצלחה"
+  },
+  "allocation_reports": {
+    "invalid": "הדוח אינו תקין",
+    "employee": "נדרש שם עובד",
+    "allocation": "ההקצאה לא נמצאה",
+    "date": "תאריך הסיום מוקדם מתאריך ההתחלה",
+    "dates_required": "נדרשים תאריכי התחלה וסיום"
   }
 }

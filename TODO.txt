@@ -1,7 +1,7 @@
 ✅ Stay on page after save
 ✅ Add customer code to worksheet
 ✅ Bug: deleting a bank should return the material to the purchase
-[ ] When feeding babies to an allocation
+✅ When feeding babies to an allocation
         Start datetime
         End datetime
         Employee name
@@ -42,7 +42,7 @@
     Add a new knife property  [ ] Calculate num of wings per hat based on crown width.
     If checked: calculate like today
     IF not: use default num of wings, do not override with calculations
-❓ Bug: mayler width default not working?
+✅ Bug: mayler width default not working?
 ❓ Failed to upload picture on a new customer
 
 

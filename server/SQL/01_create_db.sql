@@ -471,6 +471,33 @@ CREATE TABLE  IF NOT EXISTS `allocation_babies`
   FOREIGN KEY (`allocation_id`) REFERENCES customer_banks_allocations(`id`) ON DELETE CASCADE
 );
 
+-- Employees who cut babies (the names offered in the baby cutting report), and the baby cutting reports.
+-- A report is a record of work on an allocation. The customer, the bank and the purchase are those of the allocation (allocation_id).
+-- allocation_id is not a foreign key on purpose: the reports stay when an allocation is deleted (e.g. by a customer clean up).
+CREATE TABLE IF NOT EXISTS `employees` (
+	`id`		INT NOT NULL auto_increment,
+	`name`	VARCHAR(255) NOT NULL,
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uq_employees_name` (`name`)
+);
+
+CREATE TABLE IF NOT EXISTS `allocation_report` (
+	`id`					INT NOT NULL auto_increment,
+	`employee_id`			INT NOT NULL,
+	`start_date`			DATETIME NULL,
+	`end_date`				DATETIME NULL,
+	`allocation_id`		INT NULL,
+	`babies_cut`			INT NOT NULL DEFAULT 0,
+	`allocation_quantity`	DECIMAL(15,2) NOT NULL DEFAULT 0,
+	`remaining_quantity`	DECIMAL(15,2) NOT NULL DEFAULT 0,
+	`created_by`			INT NULL,
+	`created_at`			TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (`id`),
+	KEY `idx_allocation_report_employee` (`employee_id`),
+	KEY `idx_allocation_report_allocation` (`allocation_id`),
+	CONSTRAINT `fk_allocation_report_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees`(`id`)
+);
+
 # The material ledger: every row is ONE movement of material from a source to a destination.
 # purchase <-> bank <-> allocation -> hat_order (babies/tails), and external <-> purchase (bought/removed).
 # Written by the server (services/transaction_history.js) when the material changes. Rows are never deleted,

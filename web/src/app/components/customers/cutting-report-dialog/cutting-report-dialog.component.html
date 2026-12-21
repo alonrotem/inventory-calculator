@@ -1,0 +1,82 @@
+<app-modal-dialog #cutting_report_dialog [preventDismiss]="true" [modalSize]="'lg'">
+    <div modalContent>
+        <div class="row mb-3">
+            <div class="col-12 col-md-6 mb-3 mb-md-0">
+                <div class="form-floating">
+                    <input type="date" class="form-control" id="report_start_date" name="report_start_date" placeholder="" [(ngModel)]="start_date" required>
+                    <label for="report_start_date">{{ 'customers:bank.report.start_date' | t }}</label>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="form-floating">
+                    <input type="date" class="form-control" id="report_end_date" name="report_end_date" placeholder="" [(ngModel)]="end_date" [min]="start_date || null" required>
+                    <label for="report_end_date">{{ 'customers:bank.report.end_date' | t }}</label>
+                </div>
+            </div>
+            <div class="col-12 text-danger mt-1" *ngIf="attemptedClose && !dates_filled">{{ 'customers:bank.report.dates_required' | t }}</div>
+            <div class="col-12 text-danger mt-1" *ngIf="!dates_ok">{{ 'customers:bank.report.dates_invalid' | t }}</div>
+        </div>
+
+        <div class="mb-3">
+            <div class="ng-autocomplete-wrapper">
+                <ng-autocomplete
+                    [data]="employees"
+                    [placeholder]="'customers:bank.report.employee' | t"
+                    [itemTemplate]="employeeTemplate"
+                    [ngModel]="employee_name" (ngModelChange)="onEmployeeChange($event)"
+                    name="employee_name"
+                    [searchKeyword]="'name'"
+                    [required]="true" />
+                <ng-template #employeeTemplate let-item>
+                    <a [innerHTML]="item.name"></a>
+                </ng-template>
+            </div>
+            <div class="text-danger mt-1" *ngIf="attemptedClose && !employee_ok">{{ 'customers:bank.report.employee_required' | t }}</div>
+            <div class="small text-secondary mt-1">{{ 'customers:bank.report.employee_hint' | t }}</div>
+        </div>
+
+        <!-- what the report is about: shown as text, not editable -->
+        <div class="row mb-3">
+            <div class="col-12 col-md-6 mb-2">
+                <span class="fw-bold">{{ 'customers:editor.customer_code' | t }}:</span> {{ customer_code || '-' }}
+            </div>
+            <div class="col-12 col-md-6 mb-2">
+                <span class="fw-bold">{{ 'customers:bank.report.purchase_id' | t }}:</span> {{ purchase_id > 0 ? purchase_id : '-' }}
+            </div>
+            <div class="col-12 col-md-6 mb-2">
+                <span class="fw-bold">{{ 'customers:bank.report.allocation_id' | t }}:</span> {{ allocation_id > 0 ? allocation_id : ('customers:bank.report.new_allocation' | t) }}
+            </div>
+            <div class="col-12 col-md-6 mb-2">
+                <span class="fw-bold">{{ 'customers:bank.report.allocation_quantity' | t }}:</span> {{ allocation_quantity | number: '1.0-2' }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 col-md-6 mb-3 mb-md-0">
+                <div class="form-floating">
+                    <input type="text" [appNumericInput]="cut_options" inputmode="numeric" class="form-control" id="report_babies_cut" name="report_babies_cut" placeholder="0" [(ngModel)]="babies_cut" required (focus)="$any($event.target).select()">
+                    <label for="report_babies_cut">{{ 'customers:bank.report.babies_cut' | t }}</label>
+                </div>
+                <div class="text-danger mt-1" *ngIf="attemptedClose && !cut_ok">{{ 'customers:bank.report.cut_invalid' | t }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="form-floating">
+                    <input
+                        #remainingInput
+                        type="text"
+                        [appNumericInput]="remaining_options"
+                        inputmode="numeric"
+                        class="form-control"
+                        id="report_remaining"
+                        name="report_remaining"
+                        placeholder="0"
+                        [(ngModel)]="remaining"
+                        required="true"
+                        (focus)="$any($event.target).select()">
+                    <label for="report_remaining">{{ 'customers:bank.report.remaining' | t }}</label>
+                </div>
+                <div class="text-danger mt-1" *ngIf="attemptedClose && !remaining_ok">{{ 'customers:bank.dialogs.remaining_invalid' | t: { max: max } }}</div>
+            </div>
+        </div>
+    </div>
+</app-modal-dialog>

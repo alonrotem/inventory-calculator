@@ -1,0 +1,25 @@
+// The employee name autocomplete looks like the ones of the raw material editor
+.ng-autocomplete, ::ng-deep .ng-autocomplete {
+    width: 100% !important;
+}
+
+.ng-autocomplete-wrapper {
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    height: 58px;
+    display: flex;
+    align-items: center;
+}
+
+::ng-deep .autocomplete-container {
+    box-shadow: none !important;
+}
+
+::ng-deep .autocomplete-container .input-container .x i {
+    color: var(--bs-body-color) !important;
+}
+
+::ng-deep .autocomplete-container .not-found {
+    color: var(--bs-body-bg) !important;
+    background-color: var(--bs-body-color) !important;
+}

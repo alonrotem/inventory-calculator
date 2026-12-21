@@ -10,7 +10,9 @@
   #babies_picker
 />
 
-<app-remaining-tails-dialog #remaining_dialog />
+<app-cutting-report-dialog #cutting_report_dialog />
+
+<app-cutting-reports-list-dialog #cutting_reports_list />
 
 <app-raw-material-history-dialog 
   #history_dialog 
@@ -96,6 +98,9 @@
         <div class="allocation-action-buttons">
           <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="openAllocationHistoryDialog(bank_allocation.id)" [attr.title]="'customers:bank.history' | t">
             <span class="icon-history"></span>
+          </button>
+          <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="cutting_reports_list.open(bank_allocation.id)" [attr.title]="'customers:bank.report.reports_button' | t">
+            <fa-icon [icon]="faClipboardList"></fa-icon>
           </button>
           <button *ngIf="!babies_only_mode" class="btn btn-warning" (click)="open_allocation_dialog(bank_allocation.id)">
             <fa-icon [icon]="faPencil"></fa-icon>

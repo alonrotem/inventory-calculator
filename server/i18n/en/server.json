@@ -146,5 +146,12 @@
     "no_refresh_token_denied": "No refresh token, authorization denied",
     "wrong_profile": "Wrong profile user ID provided",
     "logged_out": "Successfully logged out"
+  },
+  "allocation_reports": {
+    "invalid": "The report is not valid",
+    "employee": "Employee name is required",
+    "allocation": "The allocation was not found",
+    "date": "The end date is before the start date",
+    "dates_required": "Start and end dates are required"
   }
 }
