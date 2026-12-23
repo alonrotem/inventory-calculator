@@ -126,6 +126,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   @ViewChild('allocation_dialog') allocation_dialog!: BankAllocationDialogComponent;
   @ViewChild('babies_picker') babies_picker!: BabyEditorDialogComponent;
   @ViewChild('cutting_report_dialog') cutting_report_dialog!: CuttingReportDialogComponent;
+  @ViewChild('cutting_reports_list') cutting_reports_list!: CuttingReportsListDialogComponent;
   @ViewChild('history_dialog') history_dialog! : RawMaterialHistoryDialogComponent;
   @ViewChild('allocation_picker') allocation_picker! : AllocationPickerComponent;
   @ViewChildren('order_advisor') order_advisors!: QueryList<OrderAdvisorComponent>;
@@ -394,6 +395,17 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </style></head><body>${sheet.outerHTML}</body></html>`;
     document.body.appendChild(frame);
+  }
+
+  /** The list of the baby cutting reports of an allocation, with what they are about. */
+  open_cutting_reports(allocation: Customer_Bank_Baby_Allocation) {
+    this.cutting_reports_list.open({
+      allocation_id: allocation.id,
+      material: [this.bank.raw_material_name, this.translation.enumLabel('common:colors.', this.bank.raw_material_color)].filter(x => !!x).join(' '),
+      purchase_id: this.bank.raw_material_purchase_id,
+      allocation_quantity: allocation.quantity,
+      remaining_quantity: allocation.remaining_quantity
+    });
   }
 
   /** The baby cutting report of an allocation whose babies were just edited (not for demo customers). */

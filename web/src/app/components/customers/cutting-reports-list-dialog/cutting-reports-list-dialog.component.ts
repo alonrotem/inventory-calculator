@@ -1,5 +1,5 @@
 import { Component, ViewChild } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
+import { DecimalPipe, NgFor, NgIf } from '@angular/common';
 import { CuttingReportRow } from '../../../../types';
 import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
@@ -11,18 +11,30 @@ import { ToastService } from '../../../services/toast.service';
 @Component({
   selector: 'app-cutting-reports-list-dialog',
   standalone: true,
-  imports: [TranslatePipe, NgIf, NgFor, ModalDialogComponent],
+  imports: [TranslatePipe, NgIf, NgFor, DecimalPipe, ModalDialogComponent],
   templateUrl: './cutting-reports-list-dialog.component.html'
 })
 export class CuttingReportsListDialogComponent {
   @ViewChild('reports_dialog') dialogWrapper!: ModalDialogComponent;
 
+  /** What the reports are about (shown above the list). */
+  material = '';
+  purchase_id = 0;
+  allocation_id = 0;
+  allocation_quantity = 0;
+  remaining_quantity = 0;
   reports: CuttingReportRow[] = [];
   loading = false;
 
   constructor(private translation: TranslationService, private reportsService: AllocationReportsService, private toastService: ToastService) { }
 
-  open(allocation_id: number) {
+  open(info: { allocation_id: number, material: string, purchase_id: number, allocation_quantity: number, remaining_quantity: number }) {
+    const allocation_id = info.allocation_id;
+    this.allocation_id = allocation_id;
+    this.material = info.material;
+    this.purchase_id = info.purchase_id;
+    this.allocation_quantity = Number(info.allocation_quantity) || 0;
+    this.remaining_quantity = Number(info.remaining_quantity) || 0;
     this.reports = [];
     this.loading = true;
     this.dialogWrapper.modalTitle = this.translation.t('customers:bank.report.reports_title') + ' #' + allocation_id;

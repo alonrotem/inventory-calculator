@@ -4,6 +4,18 @@
     [btnCancelClass]="'btn-primary m-auto'"
     [btnCancelText]="'common:actions.close' | t"
     [modalSize]="'lg'">
+    <!-- what the reports are about: the label and its value on the same line -->
+    <div class="border rounded p-3 mb-4">
+      <div class="row g-2">
+        <div class="col-12 col-md-4"><span class="text-secondary me-2">{{ 'customers:bank.worksheet.material' | t }}:</span> <span class="fw-semibold">{{ material || '-' }}</span></div>
+        <div class="col-12 col-md-4"><span class="text-secondary me-2">{{ 'customers:bank.report.purchase_id' | t }}:</span> <span class="fw-semibold">{{ purchase_id > 0 ? purchase_id : '-' }}</span></div>
+        <div class="col-12 col-md-4"><span class="text-secondary me-2">{{ 'customers:bank.report.allocation_id' | t }}:</span> <span class="fw-semibold">{{ allocation_id }}</span></div>
+      </div>
+      <div class="row g-2 mt-1">
+        <div class="col-12 col-md-4"><span class="text-secondary me-2">{{ 'customers:bank.report.tails' | t }}:</span> <span class="fw-semibold">{{ allocation_quantity | number: '1.0-2' }}</span></div>
+        <div class="col-12 col-md-4"><span class="text-secondary me-2">{{ 'customers:bank.report.remaining_short' | t }}:</span> <span class="fw-semibold">{{ remaining_quantity | number: '1.0-2' }}</span></div>
+      </div>
+    </div>
     <div *ngIf="loading" class="text-center my-4"></div>
     <div *ngIf="!loading && reports.length == 0" class="text-center my-4">
         {{ 'customers:bank.report.reports_empty' | t }}

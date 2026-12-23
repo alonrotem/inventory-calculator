@@ -180,6 +180,8 @@
       "dates_required": "Start and end dates are required",
       "reports_button": "Baby cutting reports",
       "reports_title": "Baby cutting reports",
+      "tails": "Tails",
+      "remaining_short": "Remaining tails",
       "reports_empty": "No baby cutting reports for this allocation yet.",
       "col_start": "Start date",
       "col_end": "End date",
