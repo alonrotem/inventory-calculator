@@ -138,7 +138,7 @@
             
                 <div class="form-floating">
                     <input type="text" 
-                        appNumericInput
+                        [appNumericInput]="{ decimalPlaces: 2 }"
                         inputmode="decimal" id="materialWeight" class="form-control" placeholder="0" [(ngModel)]="editedPurchase.price" name="price" #price="ngModel">
                     <label for="materialWeight">{{ 'raw_materials:editor.price' | t }}</label>
                 </div>
