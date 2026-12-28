@@ -36,3 +36,25 @@ export function applyBabyEdit(babies: WingBaby[], edit: WingBabyEdit, wing_id: n
     }
   }
 }
+
+/** The shortest length a baby gets when the sides follow the top. */
+export const MIN_FOLLOW_LENGTH = 5.5;
+const FOLLOW_STEP = 0.5;
+
+/**
+ * Sets the lengths of the babies on both sides of the top, each 0.5 cm shorter than the one before it (never under 5.5):
+ * the lefts from the one next to the top (the last) down to L2 (L1 is left as it is), and the rights from the one next to the top (the last) down to R1.
+ * Returns a new array.
+ */
+export function followTop(babies: WingBaby[], topLength: number): WingBaby[] {
+  const lengthAt = (steps: number) => Math.max(MIN_FOLLOW_LENGTH, Math.round((topLength - FOLLOW_STEP * steps) * 100) / 100);
+  const maxOf = (prefix: string) => Math.max(0, ...babies.map(b => { const p = parse(b.position); return p && p.prefix == prefix ? p.number : 0; }));
+  const maxLeft = maxOf('L'), maxRight = maxOf('R');
+  return babies.map(b => {
+    const p = parse(b.position);
+    if (!p) return b;
+    if (p.prefix == 'R') return { ...b, length: lengthAt(maxRight - p.number + 1) };
+    if (p.prefix == 'L' && p.number > 1) return { ...b, length: lengthAt(maxLeft - p.number + 1) };
+    return b;
+  });
+}

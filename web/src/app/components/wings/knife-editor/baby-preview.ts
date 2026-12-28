@@ -25,7 +25,7 @@ export interface WingBabiesSpec {
   top: number | null;    // null or 0: no top baby
   crown: number[];       // C1 -> Cn
   topTilt?: number;      // degrees the Top leans to the right (negative: left); default 0
-  topOpening?: number;   // degrees each side of the Top opens outwards, so it widens towards its end; default 0
+  topOpening?: number;   // cm: the width of the Top at its far end (the sides turn by the angle that gives it, from its length); 0 or none: a rectangle
   crownTilt?: number;    // degrees the right edge of the Crown is taken up (negative: down), up to 20; default 0
   leftTilt?: number;     // degrees the Lefts between L1 and the Top bend to the right (negative: left), both ends kept put; default 0
   rightTilt?: number;    // the same for the Rights, between the Crown and the Top; default 0
@@ -193,11 +193,17 @@ export function buildWingBabies(nodes: KnifeNode[], regions: KnifeRegions, units
   // Top: tilted as a whole, and its two sides open away from each other. The Lefts and Rights fan towards the side next to them.
   const topDir = turn(topPts[1].normal, spec.topTilt ?? 0);
   const topSpan = sub(topPts[2].p, topPts[0].p);
-  const topOpening = spec.topOpening ?? 0;
+  // the width at the far end -> how far each side moves out (in), and so the angle of the sides (negative: the top narrows)
+  const baseCm = Math.hypot(topSpan.x, topSpan.y) / unitsPerCm;
+  const sideOffsetCm = (spec.topOpening && spec.top) ? (spec.topOpening - baseCm) / 2 : 0;
+  const topOpening = spec.top ? Math.atan2(Math.abs(sideOffsetCm), spec.top) * 180 / Math.PI : 0;   // degrees
   const opened = (sign: number) => {
     const turned = turn(topDir, topOpening);
     // turning one way moves the direction towards the other end of the base, so the first side takes the other turn
-    return sign * dotVec(turned, topSpan) < sign * dotVec(topDir, topSpan) ? turned : turn(topDir, -topOpening);
+    const widens = sign * dotVec(turned, topSpan) < sign * dotVec(topDir, topSpan);
+    const wide = widens ? turned : turn(topDir, -topOpening);
+    const narrow = widens ? turn(topDir, -topOpening) : turned;
+    return sideOffsetCm >= 0 ? wide : narrow;
   };
   const topDirA = opened(1), topDirB = opened(-1);   // at topPts[0], at topPts[2]
   if (spec.top) {

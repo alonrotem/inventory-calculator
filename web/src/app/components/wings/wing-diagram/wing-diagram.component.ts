@@ -81,7 +81,7 @@ export class WingDiagramComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() crown: number[] = [];          // lengths in cm, C1 -> Cn (the split crown)
   @Input() split_l1 = 1;
   @Input() top_tilt = 0;                  // degrees the top baby leans to the right (negative: left)
-  @Input() top_opening = 0;               // degrees each side of the top baby opens outwards (a trapezoid)
+  @Input() top_opening = 0;               // cm: the width of the top baby at its far end (a trapezoid); 0: a rectangle
   @Input() crown_tilt = 0;                // degrees the right edge of the crown is taken up (negative: down), up to 20
   @Input() left_tilt = 0;                 // degrees the lefts lean to the right (negative: left), L1 kept put
   @Input() right_tilt = 0;                // the same for the rights, the crown kept put

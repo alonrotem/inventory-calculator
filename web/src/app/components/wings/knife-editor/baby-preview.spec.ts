@@ -28,7 +28,8 @@ describe('the shape of the top baby', () => {
   });
 
   it('gets wider at its end with the opening, a trapezoid', () => {
-    const top = build({ topOpening: 10 }).find(b => b.position == 'TOP')!;
+    const base = widths(build({}).find(b => b.position == 'TOP')!)[0];
+    const top = build({ topOpening: base + 2 * 10 * Math.tan(10 * Math.PI / 180) }).find(b => b.position == 'TOP')!;
     const [bottom, end] = widths(top);
     expect(end).toBeGreaterThan(bottom);
     expect(Math.abs(side(top, 0, 1) - side(top, 3, 2))).toBeCloseTo(20, 6);   // 10 degrees each side

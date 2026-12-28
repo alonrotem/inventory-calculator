@@ -207,7 +207,7 @@ export interface Wing {
     crown_width: number | null;   // the length of the crown region of the wing's knife, in cm (from the server, not editable)
     split_l1: number;
     top_tilt?: number;          // degrees the top baby leans to the right (negative: left); 0 (or none): straight
-    top_opening?: number;       // degrees each side of the top baby opens outwards (a trapezoid); 0 (or none): a rectangle
+    top_opening?: number;       // cm: the width of the top baby at its far end (a trapezoid); 0 (or none): a rectangle
     crown_tilt?: number;        // degrees the right edge of the crown is taken up (negative: down), up to 20; 0 (or none): straight
     left_tilt?: number;         // degrees the lefts lean to the right (negative: left), L1 kept put; 0 (or none): straight
     right_tilt?: number;        // the same for the rights, the crown kept put
@@ -904,7 +904,7 @@ export interface ShortWingsInfo {
     splt_l1: number;    //split L1 baby to 1-4 parts
     cr_wdt: number | null;     //crown width (the crown region of the wing's knife)
     t_tilt: number;     //top tilt, degrees
-    t_open: number;     //top opening, degrees
+    t_open: number;     //top opening, cm: the width at the far end of the top
     c_tilt?: number;    //crown tilt, degrees (none: 0)
     l_tilt?: number;    //tilt of the lefts, degrees (none: 0)
     r_tilt?: number;    //tilt of the rights, degrees (none: 0)

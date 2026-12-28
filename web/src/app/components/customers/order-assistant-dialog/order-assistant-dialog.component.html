@@ -1,0 +1,48 @@
+<app-modal-dialog #assistant_dialog [modalSize]="'lg'" [btnSaveClass]="'d-none'">
+    <div>
+        <div class="border rounded p-3 mb-3">
+            @for (f of filters; track f.key) {
+                <div class="d-flex align-items-center gap-3 mb-2">
+                    <div class="form-check mb-0" style="min-width: 220px;">
+                        <input class="form-check-input" type="checkbox" [id]="'oa_' + f.key" [(ngModel)]="f.enabled">
+                        <label class="form-check-label" [for]="'oa_' + f.key">{{ f.label }}</label>
+                    </div>
+                    <input type="range" class="form-range flex-grow-1" min="0" [max]="f.values.length - 1" step="1"
+                        [(ngModel)]="f.index" [disabled]="!f.enabled || f.values.length < 2">
+                    <div style="min-width: 80px; text-align: end;" [class.text-muted]="!f.enabled">
+                        {{ 'common:units.cm' | t: { value: f.values[f.index] } }}
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (filtered_wings.length == 0) {
+            <div class="alert alert-warning">{{ 'customers:order_assistant.none' | t }}</div>
+        } @else {
+            <div style="max-height: 50vh; overflow-y: auto;">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ 'customers:order_assistant.name' | t }}</th>
+                            <th>{{ 'customers:order_assistant.crown' | t }}</th>
+                            <th>{{ 'customers:order_assistant.top' | t }}</th>
+                            <th>{{ 'customers:order_assistant.width' | t }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (w of filtered_wings; track w.id) {
+                            <tr style="cursor: pointer;" (click)="pick(w)">
+                                <td [class.text-primary]="w.customer_id">
+                                    {{ w.name }} @if (w.customer_id) { <span>{{ 'customers:advisor.private' | t }}</span> }
+                                </td>
+                                <td>{{ value(w, 'crown') | number: '1.0-2' }}</td>
+                                <td>{{ value(w, 'top') | number: '1.0-2' }}</td>
+                                <td>{{ value(w, 'width') | number: '1.0-2' }}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</app-modal-dialog>

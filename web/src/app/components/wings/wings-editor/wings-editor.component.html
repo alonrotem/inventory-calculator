@@ -183,8 +183,8 @@
                     </label>
                     <label class="top-shape-slider">
                         <span>{{ 'wings:editor.top_opening' | t }}</span>
-                        <input type="range" class="form-range" min="0" max="30" step="1" name="top_opening" [(ngModel)]="wing!.top_opening" [attr.aria-label]="'wings:editor.top_opening' | t" />
-                        <output>{{ wing!.top_opening ?? 0 }}°</output>
+                        <input type="range" class="form-range" min="2" max="4" step="0.1" name="top_opening" [(ngModel)]="wing!.top_opening" [attr.aria-label]="'wings:editor.top_opening' | t" />
+                        <output>{{ 'common:units.cm_1' | t: { value: wing!.top_opening ?? 0 } }}</output>
                         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="resetTopShape('top_opening')" [disabled]="!wing!.top_opening" [attr.title]="'wings:editor.top_reset' | t" [attr.aria-label]="'wings:editor.top_reset' | t"><fa-icon [icon]="faRotateLeft"></fa-icon></button>
                     </label>
                 </div>

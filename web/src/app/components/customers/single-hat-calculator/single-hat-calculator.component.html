@@ -16,6 +16,7 @@
 
 <!-- dialogs-->
 <app-confirmation-dialog #confirm_action />
+<app-order-assistant-dialog #order_assistant (picked)="assistant_wing_picked($event)" />
 
 <app-page-loading #page_loading [stretch_height]="true" *ngIf="loading" />
 
@@ -227,6 +228,9 @@
             </span>
           </ng-template>
           </ng-select>
+        </div>
+        <div style="margin-inline-end: 10px;">
+          <button class="btn btn-primary" (click)="order_assistant.open(wings)">{{ 'customers:order_assistant.button' | t }}</button>
         </div>
         <div *ngIf="is_wing_customized"style="margin-inline-end: 10px;">
           <span class="text-danger" style="margin-inline-end: 10px;">{{ 'customers:calc.wing_customized' | t }}</span>

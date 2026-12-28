@@ -482,6 +482,15 @@
     "missing_warning": "Babies are missing in the work allocations. The status cannot be changed (except to cancel) until they are added.",
     "missing_in_stock": "The missing babies are now in the work allocations. They will be taken when the status is changed."
   },
+  "order_assistant": {
+    "button": "Order assistant",
+    "title": "Order assistant",
+    "name": "Wing",
+    "crown": "Max crown length",
+    "top": "Top length",
+    "width": "Total hat width",
+    "none": "No wing matches the filters"
+  },
   "advisor": {
     "title": "Hats Advisor",
     "order_now": "Order!",

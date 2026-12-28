@@ -9,7 +9,7 @@ import { DecimalPipe, NgFor, NgIf, PlatformLocation, NgClass, AsyncPipe } from '
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { WingsBabiesTableComponent } from '../wings-babies-table/wings-babies-table.component';
 import { WingDiagramComponent } from '../wing-diagram/wing-diagram.component';
-import { WingBabyEdit, applyBabyEdit } from '../wing-diagram/wing-baby-edit';
+import { WingBabyEdit, applyBabyEdit, followTop } from '../wing-diagram/wing-baby-edit';
 import { PrefixPipe } from "../../../utils/pipes/prefix-pipe";
 import { BabiesLengthPickerComponent } from "../../babies/babies-length-picker/babies-length-picker.component";
 import { BabyLengthModalComponent } from '../baby-length-modal/baby-length-modal.component';
@@ -231,6 +231,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
   async copyFromWing(wing_id: number){
     let override_wing = true;
     const current_wing_name = this.wing?.name || "";
+    const current_customers = this.wing?.customers ?? [];   // the copy leaves the assigned customers as they are
 
     if(!this.wingForm.pristine){
       const wing_name = this.wings.find(w => w.id == wing_id)?.name || wing_id;
@@ -248,6 +249,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
         {
           next: (wing: Wing) => {
             wing.name = current_wing_name;
+            wing.customers = current_customers;
             this.loadWing(wing, false);   // a change that can be undone
           },
           error: (error) => {
@@ -385,6 +387,9 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
       }
       else {
         tops[0].length = new_length;
+      }
+      if(new_length > 0) {
+        this.wing.babies = followTop(this.wing.babies, new_length);
       }
       this.calculate_total_wing_height();
     }
@@ -565,6 +570,9 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
   diagram_babyEdited(edit: WingBabyEdit){
     if(this.wing){
       this.wing.babies = applyBabyEdit(this.wing.babies, edit, this.wing_id);
+      if(edit.position.toUpperCase() == 'TOP' && edit.action != 'remove') {
+        this.wing.babies = followTop(this.wing.babies, edit.length);
+      }
       // keep the crown size control in sync
       this.crown_units = this.wing.babies.filter(b => b.position.startsWith("C")).length;
       if(this.crown_size){
@@ -646,6 +654,9 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
 
       //"refresh" the array, to detect the change
       this.wing.babies = this.wing.babies.map(el => Object.assign({}, el));
+      if(obj.position.toUpperCase() == 'TOP' && obj.length > 0) {
+        this.wing.babies = followTop(this.wing.babies, obj.length);
+      }
       this.form_touched();
       this.calculate_total_wing_height();
     }

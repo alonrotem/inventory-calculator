@@ -5,7 +5,7 @@ import { WingsService } from '../../../services/wings.service';
 import { Bank_Allocation_Type, Customer, Customer_Bank_Baby_Allocation, CustomerHat, HairExtensions, KnifeListItem, OrderDetails, OrderUpdate, RawMaterialBasicDetails, Status, Wing, WingBaby, WingsListItem } from '../../../../types';
 import { DecimalPipe, formatDate, JsonPipe, NgClass, NgFor, NgIf, NgTemplateOutlet } from '@angular/common';
 import { WingDiagramComponent } from '../../wings/wing-diagram/wing-diagram.component';
-import { WingBabyEdit, applyBabyEdit } from '../../wings/wing-diagram/wing-baby-edit';
+import { WingBabyEdit, applyBabyEdit, followTop } from '../../wings/wing-diagram/wing-baby-edit';
 import { PrefixPipe } from '../../../utils/pipes/prefix-pipe';
 import { FilterPipe } from '../../../utils/pipes/filter-pipe';
 import { Lightbox, LightboxModule } from 'ngx-lightbox';
@@ -28,6 +28,7 @@ import { ToastService } from '../../../services/toast.service';
 import { OrderAdvisorComponent } from "../order-advisor/order-advisor.component";
 import { StateService } from '../../../services/state.service';
 import { NavigatedMessageComponent } from '../../common/navigated-message/navigated-message.component';
+import { OrderAssistantDialogComponent } from '../order-assistant-dialog/order-assistant-dialog.component';
 import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
 import { MiscUtils } from '../../../utils/misc-utils';
 import { SortBabiesPipe } from '../../../utils/pipes/sort-babies-pipe';
@@ -68,7 +69,8 @@ import { TranslationKey } from '../../../i18n/translation-keys';
     CrownEditorComponent,
     WingsEditorComponent,
     PageLoadingComponent,
-    NgTemplateOutlet
+    NgTemplateOutlet,
+    OrderAssistantDialogComponent
 ],
   templateUrl: './single-hat-calculator.component.html',
   styleUrl: './single-hat-calculator.component.scss'
@@ -157,6 +159,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   @ViewChild("allocation_picker") allocation_picker!: HatAllocationEditorPickerComponent;
   @ViewChild("order_wing_adjustment") order_wing_adjustment!: ModalDialogComponent;
   @ViewChild("advisor") advisor!: OrderAdvisorComponent;
+  @ViewChild("order_assistant") order_assistant!: OrderAssistantDialogComponent;
   @ViewChild("crown_editor_dialog") crown_editor_dialog! :ModalDialogComponent;
   @ViewChild("knife_selector") knife_selector! :NgSelectComponent;
   @ViewChild("advanced_wing_editor_dialog") advanced_wing_editor_dialog! :ModalDialogComponent;
@@ -825,6 +828,12 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
   }
 
+  /** a wing picked in the order assistant: select it as if it was chosen in the selector */
+  assistant_wing_picked(wing_id: number) {
+    this.selected_wing_id = wing_id;
+    this.wing_selected(wing_id);
+  }
+
   wing_selected(selectedWingId:number | null) {
     this.hat_babies = [];
     if(selectedWingId) {
@@ -927,6 +936,11 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     this.wing_unchanged.babies = applyBabyEdit(this.wing_unchanged.babies, edit, this.wing_unchanged.id);
     if(edit.position.toUpperCase() == "TOP"){
       this.customerHat.shorten_top_by = 0;
+      if(edit.action != 'remove'){
+        // the lefts and rights follow the top
+        wing.babies = followTop(wing.babies, edit.length);
+        this.wing_unchanged.babies = followTop(this.wing_unchanged.babies, edit.length);
+      }
     }
     this.check_for_wing_changes();
     this.aggregateHatBabiesAndMatchingAllocations();
@@ -1207,6 +1221,10 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         let wing_baby = this.customerHat.wing.babies.find(b => b.position == updated_wing_baby.position);
         if(wing_baby){
           wing_baby.length = updated_wing_baby.length;
+          if(wing_baby.position.toUpperCase() == "TOP" && wing_baby.length > 0){
+            // the lefts and rights follow the top
+            this.customerHat.wing.babies = followTop(this.customerHat.wing.babies, wing_baby.length);
+          }
         }
       }
     }
@@ -1317,6 +1335,9 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
     if(wingbaby.position.toUpperCase() == "TOP"){
       this.customerHat.shorten_top_by = 0;
+      if(wingbaby.length > 0 && this.wing_unchanged){
+        this.wing_unchanged.babies = followTop(this.wing_unchanged.babies, wingbaby.length);
+      }
     }
     this.check_for_wing_changes();
     this.aggregateHatBabiesAndMatchingAllocations();
