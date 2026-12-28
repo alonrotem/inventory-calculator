@@ -27,6 +27,20 @@ export class AddressFieldsComponent implements OnInit {
 
   /** Off where the form has a street field of its own. */
   @Input() show_street = true;
+  /** false: the browser is asked not to fill these fields, and not to offer saving them as an address (e.g. in an admin form for other people's addresses). */
+  @Input() browser_autofill = true;
+
+  // Without browser autofill, the fields do not look like an address to the browser (its name, id and label are what it looks at),
+  // so it does not offer to save one. The names are only the form's: the data binding is by the model's properties.
+  private readonly neutral_names: Record<string, string> = { address: 'ln1', city: 'ln2', state: 'ln3', postal_code: 'ln4', country: 'ln5' };
+
+  field_name(name: string): string {
+    return this.browser_autofill ? name : 'x_' + this.neutral_names[name];
+  }
+
+  field_id(name: string): string {
+    return this.browser_autofill ? this.uid + '_' + name : 'fld' + this.uid.replace('address', '') + '_' + this.neutral_names[name === 'street' ? 'address' : name];
+  }
 
   countries: Country[] = [];
 

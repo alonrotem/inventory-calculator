@@ -2,38 +2,38 @@
     @if (show_street) {
     <div class="address-street">
         <div class="form-floating">
-            <input type="text" class="form-control" id="{{ uid }}_street" name="address" placeholder="" maxlength="255" [ngModel]="model.address ?? ''" (ngModelChange)="model.address = $event">
-            <label for="{{ uid }}_street">{{ 'common:address.street' | t }}</label>
+            <input [attr.autocomplete]="browser_autofill ? null : 'off'" type="text" class="form-control" [id]="field_id('street')" [name]="field_name('address')" placeholder="" maxlength="255" [ngModel]="model.address ?? ''" (ngModelChange)="model.address = $event">
+            <label [attr.for]="field_id('street')">{{ 'common:address.street' | t }}</label>
         </div>
     </div>
     }
     <div>
         <div class="form-floating">
-            <input type="text" class="form-control" id="{{ uid }}_city" name="city" placeholder="" maxlength="100" [ngModel]="model.city ?? ''" (ngModelChange)="model.city = $event">
-            <label for="{{ uid }}_city">{{ 'common:address.city' | t }}</label>
+            <input [attr.autocomplete]="browser_autofill ? null : 'off'" type="text" class="form-control" [id]="field_id('city')" [name]="field_name('city')" placeholder="" maxlength="100" [ngModel]="model.city ?? ''" (ngModelChange)="model.city = $event">
+            <label [attr.for]="field_id('city')">{{ 'common:address.city' | t }}</label>
         </div>
     </div>
     <div>
         <div class="form-floating">
-            <input type="text" class="form-control" id="{{ uid }}_state" name="state" placeholder="" maxlength="100" [ngModel]="model.state ?? ''" (ngModelChange)="model.state = $event">
-            <label for="{{ uid }}_state">{{ 'common:address.state' | t }}</label>
+            <input [attr.autocomplete]="browser_autofill ? null : 'off'" type="text" class="form-control" [id]="field_id('state')" [name]="field_name('state')" placeholder="" maxlength="100" [ngModel]="model.state ?? ''" (ngModelChange)="model.state = $event">
+            <label [attr.for]="field_id('state')">{{ 'common:address.state' | t }}</label>
         </div>
     </div>
     <div>
         <div class="form-floating">
-            <input type="text" class="form-control" id="{{ uid }}_postal_code" name="postal_code" placeholder="" maxlength="20" [ngModel]="model.postal_code ?? ''" (ngModelChange)="model.postal_code = $event">
-            <label for="{{ uid }}_postal_code">{{ 'common:address.postal_code' | t }}</label>
+            <input [attr.autocomplete]="browser_autofill ? null : 'off'" type="text" class="form-control" [id]="field_id('postal_code')" [name]="field_name('postal_code')" placeholder="" maxlength="20" [ngModel]="model.postal_code ?? ''" (ngModelChange)="model.postal_code = $event">
+            <label [attr.for]="field_id('postal_code')">{{ 'common:address.postal_code' | t }}</label>
         </div>
     </div>
     <div>
         <div class="form-floating">
-            <select class="form-select" id="{{ uid }}_country" name="country" [ngModel]="model.country ?? ''" (ngModelChange)="model.country = $event">
+            <select [attr.autocomplete]="browser_autofill ? null : 'off'" class="form-select" [id]="field_id('country')" [name]="field_name('country')" [ngModel]="model.country ?? ''" (ngModelChange)="model.country = $event">
                 <option value=""></option>
                 @for (country of countries; track country.code) {
                     <option [value]="country.code">{{ country.name }}</option>
                 }
             </select>
-            <label for="{{ uid }}_country">{{ 'common:address.country' | t }}</label>
+            <label [attr.for]="field_id('country')">{{ 'common:address.country' | t }}</label>
         </div>
     </div>
 </div>
