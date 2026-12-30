@@ -2,6 +2,7 @@
 ✅ User login/out log
 ❌ Always print just the upper part of the wing
 ✅ Thick line in printout, default per material. Initially enabled just for DM Natural (one-time script, once the field added)
+✅ Hat assistant calculations fixed
 [ ] Merge allocations
     Even if they have no babies.
     Merge the tails (used and unused)
@@ -10,7 +11,7 @@
     Add sent tails to factory
     When received back, connect to the sent record
     Update remaining tails accordingly
-[ ] Change "Order assistant" to "wing picker"
+✅ Change "Order assistant" to "wing picker"
 [ ] Allow tentative orders with partial allocations or no allocations 
 --------------------------------------------------------
 

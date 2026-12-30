@@ -483,8 +483,8 @@
     "missing_in_stock": "The missing babies are now in the work allocations. They will be taken when the status is changed."
   },
   "order_assistant": {
-    "button": "Order assistant",
-    "title": "Order assistant",
+    "button": "Help me pick a wing",
+    "title": "Wing picker",
     "name": "Wing",
     "crown": "Max crown length",
     "top": "Top length",
