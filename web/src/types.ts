@@ -78,6 +78,7 @@ export interface RawMaterial {
     created_by: number; 
     updated_by: number;
     allow_shortening_babies_in_pairs: boolean;
+    thick_outline_in_print?: boolean;   // the wing diagram of an order of this material is printed with a thick outline by default
     customer_banks: RawMaterialCustomerBank[];
     purchases: RawMaterialPurchase[];
 }
@@ -678,6 +679,7 @@ export interface OrderDetails {
     wing_quantity: number;
     crown_material: string;
     crown_material_color: string;
+    thick_outline_in_print?: boolean | number;   // the wall or the crown material has it
     wall_allocation_id: number;
     crown_allocation_id: number;
     tails_allocation_id_l: number;

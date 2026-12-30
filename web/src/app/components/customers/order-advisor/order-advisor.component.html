@@ -12,7 +12,8 @@
             <tr>
                 <td [attr.rowspan]="suggestion.alternatives.length + 1">
                     <strong>{{ suggestion.wing_name }}</strong><br/>
-                    {{ 'customers:advisor.up_to_hats' | t: { count: suggestion.max_num_of_hats } }}
+                    {{ 'customers:advisor.up_to_hats' | t: { count: suggestion.max_num_of_hats } }}<br/>
+                    <span class="small text-muted">{{ 'customers:advisor.wings_basis' | t: { count: suggestion.num_of_wings_per_hat } }}</span>
                     <div *ngIf="previewWing(suggestion.wing_id) as wing" class="wing-thumbnail"
                         (mouseenter)="showBigPreview(wing, $event)" (mouseleave)="hideBigPreview()">
                         <app-wing-diagram
@@ -105,7 +106,7 @@
                         <ng-select
                         #wing_selector
                         [placeholder]="'customers:advisor.select_wing' | t"
-                        (change)="assistant_recalculate()"
+                        (change)="assistant_wing_changed()"
                         [items]="systemWings"
                         bindLabel="name"
                         bindValue="id"
@@ -133,7 +134,7 @@
                         {{ 'customers:advisor.wings_per_hat' | t }}
                     </td>
                     <td>
-                        <input type="number" [(ngModel)]="numOfWingsPerHat" style="width: 70px; text-align: center;" (change)="assistant_recalculate()" (keyup)="assistant_recalculate()" (focus)="$any($event.target).select()" />
+                        <input type="number" [(ngModel)]="assistant_wings_per_hat" style="width: 70px; text-align: center;" (change)="assistant_recalculate()" (keyup)="assistant_recalculate()" (focus)="$any($event.target).select()" />
                     </td>
                 </tr>
                 <tr>

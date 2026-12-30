@@ -1114,6 +1114,8 @@
       [show_options_button]="false"
       [try_to_exceed]="total_num_of_possible_hats"
       [numOfWingsPerHat]="customerHat.wing_quantity"
+      [customer_default_wings]="customer.default_num_of_wings_per_hat ?? null"
+      [diameter_inches]="diameter_inches"
       [show_help_me_adjust_button]="false"
       (fetchExceedInstructions)="exceedNumOfHats($event)"
     /><!--[tails_allocation]="this.tails_allocation"-->

@@ -923,6 +923,7 @@ async function get_order_details(order_id, currentUserId){
 
         rm_crown.name crown_material,
         rm_crown.color crown_material_color,
+        (COALESCE(rm_wall.thick_outline_in_print, 0) OR COALESCE(rm_crown.thick_outline_in_print, 0)) AS thick_outline_in_print,
         
         ch.wall_allocation_id,
         ch.crown_allocation_id,

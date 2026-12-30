@@ -340,6 +340,7 @@ CREATE TABLE  IF NOT EXISTS `raw_materials`
   `created_by`	 	int null,
   `updated_by`	 	int null,
   `allow_shortening_babies_in_pairs` boolean default false,
+  `thick_outline_in_print` boolean not null default false,	# the wing diagram of an order of this material is printed with a thick outline by default
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_raw_materials_name_color` (`name`, `color`),
   CONSTRAINT fk_raw_material_color

@@ -123,6 +123,7 @@
     "no_purchases": "No purchases saved for this material.",
     "no_purchases_hint": "Add a purchase, then you can add customer banks to it.",
     "shorten_pairs": "Allow shortening babies of this material in pairs (for selected wings)",
+    "thick_outline": "Print the wing diagram of orders of this material with a thick outline",
     "use_as_h": "Allow using this material as H material allocations",
     "save": "Save material",
     "delete": "Delete material",

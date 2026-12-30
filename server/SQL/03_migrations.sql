@@ -190,6 +190,8 @@ update orders set tails_overdraft_l = tails_overdraft_r
 
 -- material can be used for H material
 CALL add_column_if_not_exists('raw_materials', 'is_usable_for_h_material', 'bool default true');
+# the wing diagram of an order of this material is printed with a thick outline by default
+CALL add_column_if_not_exists('raw_materials', 'thick_outline_in_print', 'boolean not null default false');
 
 -- make tentative orders
 # CALL add_column_if_not_exists('orders', 'is_tentative', 'bool default false');

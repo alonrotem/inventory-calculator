@@ -817,7 +817,7 @@ export class WingsEditorComponent extends NavigatedMessageComponent implements O
   }
 
   /** Whether the printout and the PDF have the thick outline around the diagram. */
-  thickOutline: boolean = true;
+  thickOutline: boolean = false;   // no material is chosen here
 
   /**
    * The pages of the wing's diagram in real size, as it is on the screen now (saved or not), with the wing's name and its

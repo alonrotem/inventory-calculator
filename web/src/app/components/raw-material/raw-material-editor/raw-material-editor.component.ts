@@ -78,6 +78,7 @@ export class RawMaterialEditorComponent extends NavigatedMessageComponent implem
     color: '',
     allow_shortening_babies_in_pairs: false,
     is_usable_for_h_material: false,
+    thick_outline_in_print: false,
     purchases: []
   }
 

@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { UsersService } from '../../../services/users.service';
 import { HasPermissionPipe } from '../../../utils/pipes/has-permission.pipe';
 import { SettingsService } from '../../../services/settings.service';
+import { KnivesService } from '../../../services/knives.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 import { WingDiagramComponent } from '../../wings/wing-diagram/wing-diagram.component';
@@ -52,7 +53,12 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
   @Input() customer_crown_babies: Allocation_Baby[] = [];
   @Input() show_options_button: boolean = true;
   @Input() try_to_exceed: number = -1;
+  /** the wings per hat when nothing else says (a wing which is not set to calculate it, and the customer has no default) */
   @Input() numOfWingsPerHat: number = 44;
+  /** the customer's default number of wings per hat (none: null) */
+  @Input() customer_default_wings: number | null = null;
+  /** the diameter of the hat, inches, for the wings which are calculated by their crown width (as the calculator's default, while the size is not known) */
+  @Input() diameter_inches: number = 11.5;
   @Input() show_help_me_adjust_button: boolean = true;
   @Input() is_demo_customer: boolean = false;
 
@@ -100,6 +106,8 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
 
   //wing construction assistant
   assistant_selected_wing_id: number  | null= null;
+  /** the wings per hat in the assistant: the wing's number, as the calculator has it, which can be changed here */
+  assistant_wings_per_hat: number = 44;
   //assistant_wing_quantity: number = 44;
   assistant_num_of_hats: number = 0;
   assistant_aggregated_hat_babies: aggregated_babies[] = []; //containing aggregated babies with length, quantity and num of hats
@@ -113,13 +121,36 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
     private hatsCalculatorService: HatsCalculatorService,
     private router: Router,
     private usersService: UsersService, 
-    private settingsService: SettingsService) 
+    private settingsService: SettingsService,
+    private knivesService: KnivesService) 
   {  }
 
   ngOnInit(): void {
   }
 
+  /** the knives which have the number of wings per hat calculated (from the diameter and the crown width) */
+  private knives_calculating_wings = new Set<number>();
+
+  /**
+   * The number of wings per hat of a wing, as the hat calculator has it: calculated from the diameter and the crown width for the knives
+   * which are set so, else the customer's default, else numOfWingsPerHat.
+   */
+  wingsPerHatFor(wing: Wing): number {
+    if(wing.knife_id && this.knives_calculating_wings.has(wing.knife_id) && (wing.crown_width ?? 0) > 0){
+      const circumference_cm = (this.diameter_inches * 2.54 * Math.PI) - 1;
+      return Math.floor(circumference_cm / wing.crown_width!);
+    }
+    return this.customer_default_wings || this.numOfWingsPerHat;
+  }
+
   ngAfterViewInit(): void {
+    this.knivesService.getKnives({ page: 0, perPage: 0 }).subscribe({
+      next: knives => {
+        this.knives_calculating_wings = new Set(knives.data.filter(k => !!k.calculate_wings_by_crown).map(k => k.id));
+        this.runCalculations();
+      },
+      error: () => { /* the default number of wings is used */ }
+    });
     this.settingsService.getSettings(["customer_banks_babies_reduce_from_allocation"]).subscribe({
       next: (setting:Record<string, any>) => { 
         this.customer_banks_babies_reduce_from_allocation = setting["customer_banks_babies_reduce_from_allocation"]; 
@@ -249,6 +280,8 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
     return new Promise((resolve, reject) => {
       this.wingsSerice.getAllNonCustomerWingsAndBabies(this.wing_id).subscribe({
         next: async (allNonCustomerWingsInfo: ShortWingsInfo[]) => {
+          await this.formatWingCalculationItemsAsWings(allNonCustomerWingsInfo);
+          // after the await, and with no other await until the end: when the calculation runs twice at once, each run has its own suggestions (adding to the same ones listed everything twice)
           this.suggestions = {
             wing_suggestions: [],
             max_num_of_hats: 0,
@@ -257,7 +290,6 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
             wall_allocation_id: 0,
             crown_allocation_id: 0
           };
-          await this.formatWingCalculationItemsAsWings(allNonCustomerWingsInfo);
 
           this.suggestions.wall_allocation_id = (this.wall_allocation) ? this.wall_allocation.id : 0;
           this.suggestions.crown_allocation_id = (this.crown_allocation) ? this.crown_allocation.id : 0;
@@ -272,7 +304,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -282,7 +314,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -292,7 +324,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -302,7 +334,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -312,7 +344,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -322,7 +354,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -332,7 +364,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -342,7 +374,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
             this.calculateHatInfoForWing(
               systemWing,
@@ -352,7 +384,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
               this.allocation_wall_babies,  //wall
               this.crown_allocation!,       //crown
               this.allocation_crown_babies, //crown
-              numOfWingsPerHat
+              this.wingsPerHatFor(systemWing)
             );
           });
           this.suggestions.wing_suggestions.sort((w1: OrderAdvisorHatsSuggestion, w2: OrderAdvisorHatsSuggestion) => {
@@ -427,11 +459,14 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
           };
           this.suggestions.wing_suggestions.push(wing_suggestion);
         }
+        if(wing_suggestion.alternatives.some(a => a.shorten_top == reduceTop && a.shorten_crown == reduceCrown)){
+          return;   // already there
+        }
         wing_suggestion.alternatives.push({
           shorten_top: reduceTop,
           shorten_crown: reduceCrown,
           max_num_of_hats: hats_info.total_num_of_possible_hats,
-          descriptive_string: this.generateDescriptiveString(reduceTop, reduceCrown, hats_info.total_num_of_possible_hats)
+          descriptive_string: this.generateDescriptiveString(reduceTop, reduceCrown, hats_info.total_num_of_possible_hats, wingsPerHat)
         });
         if(hats_info.total_num_of_possible_hats > wing_suggestion.max_num_of_hats){
           wing_suggestion.max_num_of_hats = hats_info.total_num_of_possible_hats;
@@ -472,7 +507,12 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
       }         
     }
 
-    generateDescriptiveString(shorten_top: number, shorten_crown: number, num_of_hats: number){
+    generateDescriptiveString(shorten_top: number, shorten_crown: number, num_of_hats: number, wings_per_hat: number){
+      // what the estimate is based on: how many wings each hat has
+      return this.translation.t('customers:advisor.descr_with_wings', { text: this.baseDescriptiveString(shorten_top, shorten_crown, num_of_hats), wings: wings_per_hat });
+    }
+
+    private baseDescriptiveString(shorten_top: number, shorten_crown: number, num_of_hats: number){
       if(shorten_crown == 0 && shorten_top == 0){
         return this.translation.t('customers:advisor.descr_original', { count: num_of_hats });
       }
@@ -559,7 +599,14 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
       //this.numOfWingsPerHat = 44;
       this.assistant_num_of_hats = 1;
       this.hat_creation_assistant.open();
-      this.assistant_recalculate ();
+      this.assistant_wing_changed();
+    }
+
+    /** another wing was picked: its number of wings per hat is the starting point */
+    assistant_wing_changed() {
+      const wing = this.systemWings.find(w => w.id == this.assistant_selected_wing_id);
+      this.assistant_wings_per_hat = wing ? this.wingsPerHatFor(wing) : (this.customer_default_wings || this.numOfWingsPerHat);
+      this.assistant_recalculate();
     }
 
     assistant_recalculate () {
@@ -583,7 +630,7 @@ export class OrderAdvisorComponent implements OnInit, AfterViewInit, OnChanges {
             null,
             this.allocation_wall_babies, 
             this.allocation_crown_babies, 
-            this.numOfWingsPerHat, 
+            this.assistant_wings_per_hat, 
             this.assistant_num_of_hats,
             false,
             this.wall_allocation?.id != this.crown_allocation?.id);

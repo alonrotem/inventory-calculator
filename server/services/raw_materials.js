@@ -10,7 +10,7 @@ const { buildListQuery } = require('./list-query');
 
 async function getSingle(id){
     const rows = await db.query(
-      `SELECT  id, name,  color, allow_shortening_babies_in_pairs, is_usable_for_h_material,
+      `SELECT  id, name,  color, allow_shortening_babies_in_pairs, is_usable_for_h_material, thick_outline_in_print,
         created_at, updated_at, created_by, updated_by
       FROM raw_materials WHERE id=${id}`
       /*
@@ -440,16 +440,17 @@ async function save_material(rawMaterial, currentUserId, active_connection=null)
       `INSERT INTO raw_materials 
 
         (id, name,  color,  
-        is_usable_for_h_material, allow_shortening_babies_in_pairs, 
+        is_usable_for_h_material, allow_shortening_babies_in_pairs, thick_outline_in_print,
         created_at, updated_at, created_by,  updated_by)
       VALUES 
-      ((?), (?), (?), (?), (?), (?), (?), (?), (?))
+      ((?), (?), (?), (?), (?), (?), (?), (?), (?), (?))
       as new_raw_materials
       ON DUPLICATE KEY UPDATE
         name = new_raw_materials.name,
         color = new_raw_materials.color,  
         is_usable_for_h_material = new_raw_materials.is_usable_for_h_material,
         allow_shortening_babies_in_pairs = new_raw_materials.allow_shortening_babies_in_pairs,
+        thick_outline_in_print = new_raw_materials.thick_outline_in_print,
         created_at = new_raw_materials.created_at,  
         updated_at = new_raw_materials.updated_at,
         created_by = new_raw_materials.created_by,
@@ -460,6 +461,7 @@ async function save_material(rawMaterial, currentUserId, active_connection=null)
         rawMaterial.color,
         rawMaterial.is_usable_for_h_material,
         rawMaterial.allow_shortening_babies_in_pairs,
+        rawMaterial.thick_outline_in_print ? 1 : 0,
         (isNew)? helper.nowDateStr(): helper.formatDate(rawMaterial.created_at), 
         helper.nowDateStr(), 
         rawMaterial.created_by, 

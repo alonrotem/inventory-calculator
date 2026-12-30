@@ -131,7 +131,8 @@ export class OrderEditorComponent implements OnInit {
   private diagramPageCanvases: HTMLCanvasElement[] = [];
   private diagramQueue: Promise<void> = Promise.resolve();
   /** Whether the printout and the PDF have the thick outline around the diagram (the user's choice, before printing). */
-  thickOutline: boolean = true;
+  thickOutline: boolean = false;
+  private thickOutlineOrderId = 0;   // the order whose material set the checkbox
   /** What the Print button prints (the PDF always has everything): everything, the work order page only, or the diagram only (the user's choice). */
   print_scope: 'all' | 'sheet' | 'diagram' = 'all';
 
@@ -170,6 +171,11 @@ export class OrderEditorComponent implements OnInit {
   async getOrder(id: number){
     this.loading = true;
     this.orderDetails = await firstValueFrom(this.ordersService.getOrder(id));
+    // the thick outline is on when the wall or crown material says so (once per order: not again when the order reloads after a change)
+    if(this.thickOutlineOrderId !== this.orderDetails.id) {
+      this.thickOutlineOrderId = this.orderDetails.id;
+      this.thickOutline = !!this.orderDetails.thick_outline_in_print;
+    }
     //console.dir(this.orderDetails);
     this.missing_by_position = this.positions_missing();
     this.loading = false;
