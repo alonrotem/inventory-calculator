@@ -482,6 +482,28 @@ CREATE TABLE IF NOT EXISTS `employees` (
 	UNIQUE KEY `uq_employees_name` (`name`)
 );
 
+# The places the quota of an allocation is sent to for work.
+CREATE TABLE IF NOT EXISTS `work_locations` (
+	`id`		INT NOT NULL auto_increment,
+	`name`	VARCHAR(255) NOT NULL,
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uq_work_locations_name` (`name`)
+);
+
+# A quota (tails) of an allocation that was sent for work. The baby cutting reports of the allocation can refer to it (allocation_report.work_quota_id).
+CREATE TABLE IF NOT EXISTS `allocation_work_quota` (
+	`id`				INT NOT NULL auto_increment,
+	`allocation_id`	INT NOT NULL,
+	`location_id`		INT NOT NULL,
+	`tails_sent`		INT NOT NULL,
+	`sent_date`		DATE NOT NULL,
+	`sent_by`			INT NULL,
+	`created_at`		TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (`id`),
+	KEY `idx_allocation_work_quota_allocation` (`allocation_id`),
+	CONSTRAINT `fk_allocation_work_quota_location` FOREIGN KEY (`location_id`) REFERENCES `work_locations`(`id`)
+);
+
 CREATE TABLE IF NOT EXISTS `allocation_report` (
 	`id`					INT NOT NULL auto_increment,
 	`employee_id`			INT NOT NULL,
@@ -491,6 +513,8 @@ CREATE TABLE IF NOT EXISTS `allocation_report` (
 	`babies_cut`			INT NOT NULL DEFAULT 0,
 	`allocation_quantity`	DECIMAL(15,2) NOT NULL DEFAULT 0,
 	`remaining_quantity`	DECIMAL(15,2) NOT NULL DEFAULT 0,
+	`work_quota_id`		INT NULL,			# the quota sent for work this report is about
+	`worker_remaining_quantity`	INT NULL,	# the tails the worker still has (of that quota)
 	`created_by`			INT NULL,
 	`created_at`			TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	PRIMARY KEY (`id`),

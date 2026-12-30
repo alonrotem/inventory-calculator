@@ -7,12 +7,12 @@
     Even if they have no babies.
     Merge the tails (used and unused)
     Delete the merged allocation.
-[ ] Manage allocation distributions
+✅ Manage allocation distributions
     Add sent tails to factory
     When received back, connect to the sent record
     Update remaining tails accordingly
 ✅ Change "Order assistant" to "wing picker"
-[ ] Allow tentative orders with partial allocations or no allocations 
+✅ Allow tentative orders with partial allocations or no allocations 
 --------------------------------------------------------
 
 ✅ Stay on page after save

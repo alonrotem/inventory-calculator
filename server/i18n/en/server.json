@@ -152,6 +152,8 @@
     "employee": "Employee name is required",
     "allocation": "The allocation was not found",
     "date": "The end date is before the start date",
-    "dates_required": "Start and end dates are required"
+    "dates_required": "Start and end dates are required",
+    "location": "A work location is required",
+    "quota_invalid": "The quota sent for work is not valid"
   }
 }

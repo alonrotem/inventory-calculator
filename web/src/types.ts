@@ -494,6 +494,24 @@ export interface CuttingReport {
     babies_cut: number;
     allocation_quantity: number;
     remaining_quantity: number;
+    /** The quota sent for work this report is about, and the tails the worker still has of it. */
+    work_quota_id?: number | null;
+    worker_remaining_quantity?: number | null;
+}
+
+/** A place quotas are sent to for work. */
+export interface WorkLocation {
+    id: number;
+    name: string;
+}
+
+/** A quota (tails) of an allocation that was sent for work. */
+export interface WorkQuota {
+    id: number;
+    location_id: number;
+    location_name: string;
+    tails_sent: number;
+    sent_date: string;
 }
 
 /** A row of the list of the baby cutting reports of an allocation. */

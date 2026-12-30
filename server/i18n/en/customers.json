@@ -193,7 +193,13 @@
       "babies_cut": "Number of babies cut",
       "cut_invalid": "Enter a whole number, 0 or more",
       "allocation_quantity": "Allocation quantity",
-      "remaining": "Remaining tails quantity in allocation"
+      "remaining": "Remaining tails quantity in allocation",
+      "quota": "Quota sent for work",
+      "quota_none": "No quota",
+      "quota_option": "{{location}}: {{tails, number}} tails, sent {{date}}",
+      "worker_remaining": "Remaining tails by worker",
+      "exceeds_quota": "The remaining tails cannot be more than the quota sent ({{max, number}})",
+      "reduction_caption": "{{sent, number}} sent - {{worker, number}} remaining by worker: the allocation's remaining tails will be reduced by {{reduction, number}}."
     },
     "worksheet": {
       "button": "Worksheet (PDF)",
@@ -244,6 +250,22 @@
       "pending_save_failed": "Error saving pending changes",
       "allocation_saved": "Allocation saved successfully",
       "allocation_save_failed": "Failed to save allocation"
+    },
+    "quota": {
+      "button": "Send quota for work",
+      "title": "Send quota for work",
+      "send": "Send",
+      "location": "Where is the quota sent to?",
+      "location_placeholder": "Select or type a location",
+      "add_location": "Add new location",
+      "location_hint": "Pick a location from the list, or type a new one to add it.",
+      "location_required": "A location is required",
+      "tails_sent": "Tails sent",
+      "tails_invalid": "Enter a whole number from 1 to {{max, number}}",
+      "date": "Date sent",
+      "date_required": "The date is required",
+      "saved": "The quota sent for work was saved",
+      "save_failed": "Saving the quota sent for work failed"
     }
   },
   "allocation_picker": {

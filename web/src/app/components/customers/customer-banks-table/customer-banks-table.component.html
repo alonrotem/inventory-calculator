@@ -14,6 +14,8 @@
 
 <app-cutting-reports-list-dialog #cutting_reports_list />
 
+<app-work-quota-dialog #work_quota_dialog />
+
 <app-raw-material-history-dialog 
   #history_dialog 
 />
@@ -95,12 +97,15 @@
         <strong><span class="icon-babies" style="margin-inline-end:10px;"></span>{{ 'customers:bank.babies_allocation' | t: { label: (bank_allocation.id <= 0 ? ('customers:bank.unsaved_allocation' | t) : ('#' + bank_allocation.id)) } }}</strong>
           <div>{{ 'customers:bank.allocation_summary' | t: { quantity: bank_allocation.quantity, units: (raw_material_quantity_units | tenum: 'common:quantity_units.'), cut: (((babies | filter: "allocation_id" : bank_allocation.id) | sum: 'quantity') + ((babies | filter: "allocation_id" : bank_allocation.id) | sum: 'quantity_in_pending_orders')) } }}</div>
           <div>{{ 'customers:bank.available' | t: { count: bank_allocation.remaining_quantity } }}</div>
-        <div class="allocation-action-buttons">
-          <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="openAllocationHistoryDialog(bank_allocation.id)" [attr.title]="'customers:bank.history' | t">
-            <span class="icon-history"></span>
-          </button>
+        <div class="allocation-action-buttons d-flex flex-wrap align-items-center">
+          <span *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="icon-history" (click)="openAllocationHistoryDialog(bank_allocation.id)" style="order: 99; margin-inline-start: auto; font-size: 23px; cursor:pointer;" [attr.title]="'customers:bank.history' | t"></span>
           <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="open_cutting_reports(bank_allocation)" [attr.title]="'customers:bank.report.reports_button' | t">
             <fa-icon [icon]="faClipboardList"></fa-icon>
+            {{ 'customers:bank.report.reports_button' | t }}
+          </button>
+          <button *ngIf="bank_allocation.id > 0 && !customer.is_demo_customer" class="btn btn-outline-secondary" (click)="open_work_quota(bank_allocation)" [attr.title]="'customers:bank.quota.button' | t">
+            <fa-icon [icon]="faPaperPlane"></fa-icon>
+            {{ 'customers:bank.quota.button' | t }}
           </button>
           <button *ngIf="!babies_only_mode" class="btn btn-warning" (click)="open_allocation_dialog(bank_allocation.id)">
             <fa-icon [icon]="faPencil"></fa-icon>

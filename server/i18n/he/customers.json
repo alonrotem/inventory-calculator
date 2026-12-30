@@ -194,7 +194,13 @@
       "babies_cut": "מספר התינוקות שנחתכו",
       "cut_invalid": "הזינו מספר שלם, 0 או יותר",
       "allocation_quantity": "כמות ההקצאה",
-      "remaining": "כמות הזנבות שנותרה בהקצאה"
+      "remaining": "כמות הזנבות שנותרה בהקצאה",
+      "quota": "מכסה שנשלחה לעבודה",
+      "quota_none": "ללא מכסה",
+      "quota_option": "{{location}}: {{tails, number}} זנבות, נשלח ב-{{date}}",
+      "worker_remaining": "זנבות שנותרו אצל העובד",
+      "exceeds_quota": "הזנבות שנותרו לא יכולים לעלות על המכסה שנשלחה ({{max, number}})",
+      "reduction_caption": "נשלחו {{sent, number}} - נותרו אצל העובד {{worker, number}}: הזנבות שנותרו בהקצאה יופחתו ב-{{reduction, number}}."
     },
     "worksheet": {
       "button": "גיליון עבודה (PDF)",
@@ -245,6 +251,22 @@
       "pending_save_failed": "שגיאה בשמירת השינויים הממתינים",
       "allocation_saved": "ההקצאה נשמרה בהצלחה",
       "allocation_save_failed": "שמירת ההקצאה נכשלה"
+    },
+    "quota": {
+      "button": "שליחת מכסה לעבודה",
+      "title": "שליחת מכסה לעבודה",
+      "send": "שלח",
+      "location": "לאן נשלחת המכסה?",
+      "location_placeholder": "בחרו או הקלידו מקום",
+      "add_location": "הוספת מקום חדש",
+      "location_hint": "בחרו מקום מהרשימה, או הקלידו שם חדש כדי להוסיפו.",
+      "location_required": "נדרש מקום",
+      "tails_sent": "כמות הזנבות שנשלחו",
+      "tails_invalid": "הזינו מספר שלם בין 1 ל-{{max, number}}",
+      "date": "תאריך שליחה",
+      "date_required": "נדרש תאריך",
+      "saved": "המכסה שנשלחה לעבודה נשמרה",
+      "save_failed": "שמירת המכסה שנשלחה לעבודה נכשלה"
     }
   },
   "allocation_picker": {

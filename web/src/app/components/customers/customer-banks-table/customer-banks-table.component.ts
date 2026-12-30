@@ -1,14 +1,16 @@
 import { AfterViewInit, Component, EventEmitter, Input, OnChanges, OnInit, Output, QueryList, SimpleChanges, viewChild, ViewChild, ViewChildren, inject } from '@angular/core';
-import { Baby, Customer, Allocation_Baby, Customer_Bank, Customer_Bank_Baby_Allocation, Wing, ShortWingsInfo, Bank_Allocation_Type, BasicUserInfoStatus } from '../../../../types';
+import { Baby, Customer, Allocation_Baby, Customer_Bank, Customer_Bank_Baby_Allocation, Wing, ShortWingsInfo, Bank_Allocation_Type, BasicUserInfoStatus, WorkQuota } from '../../../../types';
 import { RouterModule } from '@angular/router';
 import { AsyncPipe, DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { FilterPipe } from '../../../utils/pipes/filter-pipe';
-import { faChartPie, faCheck, faClipboardList, faCodeMerge, faPencil, faSave, faTrashCan, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { faChartPie, faCheck, faClipboardList, faPaperPlane, faCodeMerge, faPencil, faSave, faTrashCan, faTriangleExclamation, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ConfirmationDialogComponent } from '../../common/confirmation-dialog/confirmation-dialog.component';
 import { BankAllocationDialogComponent } from '../bank-allocation-dialog/bank-allocation-dialog.component';
 import { BabyEditorDialogComponent } from '../../babies/baby-editor-dialog/baby-editor-dialog.component';
 import { CuttingReportDialogComponent } from '../cutting-report-dialog/cutting-report-dialog.component';
+import { WorkQuotaDialogComponent } from '../work-quota-dialog/work-quota-dialog.component';
+import { AllocationReportsService } from '../../../services/allocation-reports.service';
 import { CuttingReportsListDialogComponent } from '../cutting-reports-list-dialog/cutting-reports-list-dialog.component';
 import { SortPipe } from '../../../utils/pipes/sort-pipe';
 import { RawMaterialHistoryDialogComponent } from '../../raw-material/raw-material-history-dialog/raw-material-history-dialog.component';
@@ -35,7 +37,7 @@ import html2pdf from 'html2pdf.js';
   standalone: true,
   imports: [TranslatePipe, TranslateEnumPipe, RouterModule, NgFor, FilterPipe, NgIf, FaIconComponent, NgClass,
     DecimalPipe, ConfirmationDialogComponent, BankAllocationDialogComponent,
-    BabyEditorDialogComponent, CuttingReportDialogComponent, CuttingReportsListDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
+    BabyEditorDialogComponent, CuttingReportDialogComponent, CuttingReportsListDialogComponent, WorkQuotaDialogComponent, SortPipe, RawMaterialHistoryDialogComponent, AllocationPickerComponent,
     SumPipe, OrderAdvisorComponent, FormsModule, NumericInputDirective, AsyncPipe, HasPermissionPipe],
   templateUrl: './customer-banks-table.component.html',
   styleUrl: './customer-banks-table.component.scss'
@@ -76,6 +78,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   tails_allocation_in_this_bank: Customer_Bank_Baby_Allocation | undefined = undefined;
   Bank_Allocation_Type = Bank_Allocation_Type; //for the template
   faClipboardList = faClipboardList;
+  faPaperPlane = faPaperPlane;
   
   userInfo: BasicUserInfoStatus | null = null;
   selectedCar: number=1;
@@ -126,6 +129,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
   @ViewChild('allocation_dialog') allocation_dialog!: BankAllocationDialogComponent;
   @ViewChild('babies_picker') babies_picker!: BabyEditorDialogComponent;
   @ViewChild('cutting_report_dialog') cutting_report_dialog!: CuttingReportDialogComponent;
+  @ViewChild('work_quota_dialog') work_quota_dialog!: WorkQuotaDialogComponent;
   @ViewChild('cutting_reports_list') cutting_reports_list!: CuttingReportsListDialogComponent;
   @ViewChild('history_dialog') history_dialog! : RawMaterialHistoryDialogComponent;
   @ViewChild('allocation_picker') allocation_picker! : AllocationPickerComponent;
@@ -148,7 +152,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
 
   constructor(
       private customerService: CustomersService, private wingsService: WingsService, 
-      private toastService: ToastService, private usersService: UsersService, private settingsService: SettingsService) {
+      private toastService: ToastService, private reportsService: AllocationReportsService, private usersService: UsersService, private settingsService: SettingsService) {
   }
   ngOnInit(): void {
     if(this.banks_baby_allocation_type_filter == Bank_Allocation_Type.babies){}
@@ -232,10 +236,18 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
       const allocation = this.banks_baby_allocations.find(a => a.id == this.cutting_report_dialog.allocation_id);
       if(allocation) {
         const report = this.cutting_report_dialog.report;
+        // (for a report about a quota sent for work, this is the remaining quantity after reducing what the worker returned)
         allocation.remaining_quantity = report.remaining_quantity;
         allocation.cutting_reports = [...(allocation.cutting_reports ?? []), report];
         this.unsaved_changes = true;
       }
+    });
+    // a quota sent for work: saved at once (the allocation itself is not changed: its remaining tails change when the cutting report says so)
+    this.work_quota_dialog.dialogWrapper.confirm.subscribe(() => {
+      this.reportsService.addQuota(this.work_quota_dialog.quota).subscribe({
+        next: () => this.toastService.showSuccess(this.translation.t('customers:bank.quota.saved')),
+        error: () => this.toastService.showError(this.translation.t('customers:bank.quota.save_failed'))
+      });
     });
     this.babies_picker.dialogWrapper.close.subscribe(() => {  this.babies_picker_closed.emit(); });
     this.babies_picker.dialogWrapper.cancel.subscribe(() => {  this.babies_picker_closed.emit(); });
@@ -389,14 +401,26 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     if(this.customer.is_demo_customer) {
       return;
     }
-    setTimeout(() => this.cutting_report_dialog.open({
+    const open = (quotas: WorkQuota[]) => setTimeout(() => this.cutting_report_dialog.open({
       allocation_id: allocation.id,
       customer_code: this.customer.customer_code,
       purchase_id: this.bank.raw_material_purchase_id,
       allocation_quantity: allocation.quantity,
       current_remaining: allocation.remaining_quantity,
-      babies_cut
+      babies_cut,
+      quotas
     }), 0);
+    // the quotas sent for work (an allocation that is not saved yet has none)
+    if(allocation.id > 0) {
+      this.reportsService.getQuotas(allocation.id).subscribe({ next: quotas => open(quotas), error: () => open([]) });
+    } else {
+      open([]);
+    }
+  }
+
+  /** Sends a quota of tails of the allocation for work. */
+  open_work_quota(allocation: Customer_Bank_Baby_Allocation) {
+    this.work_quota_dialog.open({ allocation_id: allocation.id, max_tails: allocation.quantity });
   }
 
   save_customer(){

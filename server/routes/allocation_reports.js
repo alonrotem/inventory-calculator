@@ -34,4 +34,50 @@ router.get('/allocation/:id',
     }
   });
 
+// The places quotas are sent to for work
+router.get('/locations',
+  auth_request([{requiredArea:'bank_baby_management', requiredPermission:'C'}]),
+  async function(req, res, next) {
+    try {
+      res.json(await reports.list_locations());
+    } catch (err) {
+      logger.error(`Error listing the work locations: ${err.message}`);
+      next(err);
+    }
+  });
+
+// The quotas of an allocation that were sent for work
+router.get('/quotas/allocation/:id',
+  auth_request([{requiredArea:'bank_baby_management', requiredPermission:'R'}]),
+  async function(req, res, next) {
+    try {
+      res.json(await reports.list_quotas(req.params.id, req["auth_token"].id));
+    } catch (err) {
+      logger.error(`Error listing the quotas of allocation ${req.params.id}: ${err.message}`);
+      if(err.status){
+        res.status(err.status).json(i18n.error_body(req, err));
+      }
+      else {
+        next(err);
+      }
+    }
+  });
+
+// Records a quota sent for work
+router.post('/quota',
+  auth_request([{requiredArea:'bank_baby_management', requiredPermission:'C'}]),
+  async function(req, res, next) {
+    try {
+      res.json(await reports.add_quota(req.body, req["auth_token"].id));
+    } catch (err) {
+      logger.error(`Error adding a quota sent for work: ${err.message}`);
+      if(err.status){
+        res.status(err.status).json(i18n.error_body(req, err));
+      }
+      else {
+        next(err);
+      }
+    }
+  });
+
 module.exports = router;

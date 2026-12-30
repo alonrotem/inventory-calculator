@@ -621,6 +621,28 @@ CREATE TABLE IF NOT EXISTS `employees` (
 	UNIQUE KEY `uq_employees_name` (`name`)
 );
 
+# The places the quota of an allocation is sent to for work.
+CREATE TABLE IF NOT EXISTS `work_locations` (
+	`id`		INT NOT NULL auto_increment,
+	`name`	VARCHAR(255) NOT NULL,
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `uq_work_locations_name` (`name`)
+);
+
+# A quota (tails) of an allocation that was sent for work. The baby cutting reports of the allocation can refer to it (allocation_report.work_quota_id).
+CREATE TABLE IF NOT EXISTS `allocation_work_quota` (
+	`id`				INT NOT NULL auto_increment,
+	`allocation_id`	INT NOT NULL,
+	`location_id`		INT NOT NULL,
+	`tails_sent`		INT NOT NULL,
+	`sent_date`		DATE NOT NULL,
+	`sent_by`			INT NULL,
+	`created_at`		TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (`id`),
+	KEY `idx_allocation_work_quota_allocation` (`allocation_id`),
+	CONSTRAINT `fk_allocation_work_quota_location` FOREIGN KEY (`location_id`) REFERENCES `work_locations`(`id`)
+);
+
 CREATE TABLE IF NOT EXISTS `allocation_report` (
 	`id`					INT NOT NULL auto_increment,
 	`employee_id`			INT NOT NULL,
@@ -637,6 +659,10 @@ CREATE TABLE IF NOT EXISTS `allocation_report` (
 	KEY `idx_allocation_report_allocation` (`allocation_id`),
 	CONSTRAINT `fk_allocation_report_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees`(`id`)
 );
+
+# Existing databases: the link of a report to a quota sent for work, and the tails the worker has left.
+CALL add_column_if_not_exists('allocation_report', 'work_quota_id', 'INT NULL');
+CALL add_column_if_not_exists('allocation_report', 'worker_remaining_quantity', 'INT NULL');
 
 # The log of the sign-ins and logouts of the users: a record is never changed (the sessions themselves are in `logins`, and are deleted at logout).
 # initiated_by: the user who did it (the user themselves, or the one who signed them out); forced: the logout was not by a click on log out (signed out from the sessions list, or by a password reset).

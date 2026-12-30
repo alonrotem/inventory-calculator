@@ -1,5 +1,19 @@
 <app-modal-dialog #cutting_report_dialog [preventDismiss]="true" [modalSize]="'lg'">
     <div modalContent>
+        <div class="mb-3" *ngIf="quotas.length > 0">
+            <label class="form-label">{{ 'customers:bank.report.quota' | t }}</label>
+            <ng-select
+                [items]="quotas"
+                bindValue="id"
+                [(ngModel)]="quota_id"
+                (ngModelChange)="quota_changed()"
+                name="report_quota"
+                [clearable]="true"
+                [placeholder]="'customers:bank.report.quota_none' | t">
+                <ng-template ng-label-tmp let-item="item">{{ 'customers:bank.report.quota_option' | t: { location: item.location_name, tails: item.tails_sent, date: item.sent_date } }}</ng-template>
+                <ng-template ng-option-tmp let-item="item">{{ 'customers:bank.report.quota_option' | t: { location: item.location_name, tails: item.tails_sent, date: item.sent_date } }}</ng-template>
+            </ng-select>
+        </div>
         <div class="row mb-3">
             <div class="col-12 col-md-6 mb-3 mb-md-0">
                 <div class="form-floating">
@@ -73,9 +87,11 @@
                         [(ngModel)]="remaining"
                         required="true"
                         (focus)="$any($event.target).select()">
-                    <label for="report_remaining">{{ 'customers:bank.report.remaining' | t }}</label>
+                    <label for="report_remaining">{{ (quota ? 'customers:bank.report.worker_remaining' : 'customers:bank.report.remaining') | t }}</label>
                 </div>
-                <div class="text-danger mt-1" *ngIf="attemptedClose && !remaining_ok">{{ 'customers:bank.dialogs.remaining_invalid' | t: { max: max } }}</div>
+                <div class="text-danger mt-1" *ngIf="exceeds_quota">{{ 'customers:bank.report.exceeds_quota' | t: { max: max } }}</div>
+                <div class="text-danger mt-1" *ngIf="!exceeds_quota && !remaining_ok && (attemptedClose || (remaining !== null && remaining > max))">{{ 'customers:bank.dialogs.remaining_invalid' | t: { max: max } }}</div>
+                <div class="small text-secondary mt-1" *ngIf="quota && remaining_ok">{{ 'customers:bank.report.reduction_caption' | t: { sent: quota.tails_sent, worker: remaining, reduction: reduction } }}</div>
             </div>
         </div>
     </div>

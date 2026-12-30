@@ -1,0 +1,36 @@
+<app-modal-dialog #work_quota_dialog [preventDismiss]="true" [modalSize]="'md'">
+    <div modalContent>
+        <div class="mb-3">
+            <label class="form-label">{{ 'customers:bank.quota.location' | t }}</label>
+            <ng-select
+                [items]="locations"
+                bindLabel="name"
+                bindValue="name"
+                [addTag]="true"
+                [addTagText]="'customers:bank.quota.add_location' | t"
+                [placeholder]="'customers:bank.quota.location_placeholder' | t"
+                [(ngModel)]="location_name"
+                name="work_location"
+                [clearable]="false">
+            </ng-select>
+            <div class="text-danger mt-1" *ngIf="attemptedClose && !location_ok">{{ 'customers:bank.quota.location_required' | t }}</div>
+            <div class="small text-secondary mt-1">{{ 'customers:bank.quota.location_hint' | t }}</div>
+        </div>
+        <div class="row">
+            <div class="col-12 col-md-6 mb-3 mb-md-0">
+                <div class="form-floating">
+                    <input type="text" [appNumericInput]="tails_options" inputmode="numeric" class="form-control" id="quota_tails_sent" name="quota_tails_sent" placeholder="0" [(ngModel)]="tails_sent" required (focus)="$any($event.target).select()">
+                    <label for="quota_tails_sent">{{ 'customers:bank.quota.tails_sent' | t }}</label>
+                </div>
+                <div class="text-danger mt-1" *ngIf="attemptedClose && !tails_ok">{{ 'customers:bank.quota.tails_invalid' | t: { max: max } }}</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="form-floating">
+                    <input type="date" class="form-control" id="quota_sent_date" name="quota_sent_date" placeholder="" [(ngModel)]="sent_date" required>
+                    <label for="quota_sent_date">{{ 'customers:bank.quota.date' | t }}</label>
+                </div>
+                <div class="text-danger mt-1" *ngIf="attemptedClose && !date_ok">{{ 'customers:bank.quota.date_required' | t }}</div>
+            </div>
+        </div>
+    </div>
+</app-modal-dialog>
