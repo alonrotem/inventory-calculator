@@ -2,9 +2,13 @@ import { Component, ViewChild } from '@angular/core';
 import { ModalDialogComponent } from '../../common/modal-dialog/modal-dialog.component';
 import { TransactionHistoryService } from '../../../services/transaction-history.service';
 import { FlowKind, HistoryReportRecord, RawMaterial } from '../../../../types';
-import { NgFor, NgIf } from '@angular/common';
+import { AsyncPipe, NgFor, NgIf } from '@angular/common';
+import { ConfirmationDialogComponent } from '../../common/confirmation-dialog/confirmation-dialog.component';
+import { UsersService } from '../../../services/users.service';
+import { ToastService } from '../../../services/toast.service';
+import { HasPermissionPipe } from '../../../utils/pipes/has-permission.pipe';
 import { DateStrPipe } from '../../../utils/pipes/date_pipe';
-import { faArrowsRotate, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faArrowsRotate, faTrashCan, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { FaIconComponent, FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ExcelService } from '../../../services/excel.service';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
@@ -22,13 +26,18 @@ import { TranslationKey } from '../../../i18n/translation-keys';
 @Component({
   selector: 'app-raw-material-history-dialog',
   standalone: true,
-  imports: [TranslatePipe, ModalDialogComponent, NgFor, NgIf, DateStrPipe, FaIconComponent, FontAwesomeModule],
+  imports: [TranslatePipe, ModalDialogComponent, NgFor, NgIf, DateStrPipe, FaIconComponent, FontAwesomeModule, ConfirmationDialogComponent, AsyncPipe, HasPermissionPipe],
   templateUrl: './raw-material-history-dialog.component.html',
   styleUrl: './raw-material-history-dialog.component.scss'
 })
 export class RawMaterialHistoryDialogComponent {
   @ViewChild('dialog') dialog!: ModalDialogComponent;
+  @ViewChild('confirm_delete') confirm_delete!: ConfirmationDialogComponent;
   history_records: HistoryReportRecord[] = [];
+  /** records the user deleted in the dialog: removed from the server only once the user confirms, when closing */
+  removed_records: HistoryReportRecord[] = [];
+  faTrashCan: IconProp = faTrashCan;
+  user$ = this.usersService.user$;
   kind: FlowKind = 'raw_material';
   raw_material_name: string = "";
   entity_label: string = "";
@@ -39,7 +48,9 @@ export class RawMaterialHistoryDialogComponent {
   constructor(
     private transactionHistoryService: TransactionHistoryService,
     private excelService: ExcelService,
-    private translation: TranslationService) {
+    private translation: TranslationService,
+    private usersService: UsersService,
+    private toastService: ToastService) {
   }
 
   /** The history of a raw material (all its purchases) */
@@ -55,6 +66,7 @@ export class RawMaterialHistoryDialogComponent {
     this.kind = kind;
     this.loading = true;
     this.history_records = [];
+    this.removed_records = [];
     this.raw_material_name = name;
     this.entity_label = label;
     this.transactionHistoryService.get_flow(kind, id).subscribe({
@@ -65,6 +77,39 @@ export class RawMaterialHistoryDialogComponent {
       error: () => { this.loading = false; }
     });
     this.dialog.open();
+  }
+
+  delete_record(record: HistoryReportRecord) {
+    this.history_records = this.history_records.filter(r => r.id !== record.id);
+    this.removed_records.push(record);
+  }
+
+  clear_all() {
+    this.removed_records.push(...this.history_records);
+    this.history_records = [];
+  }
+
+  /** The dialog was closed: the deleted records are removed from the server only if the user confirms */
+  on_closed() {
+    const removed = this.removed_records;
+    this.removed_records = [];
+    if (removed.length == 0) return;
+    setTimeout(async () => {
+      const confirmed = await this.confirm_delete.open_with_message({
+        modalTitle: this.translation.t('raw_materials:history.del_confirm_title'),
+        modalText: this.translation.t('raw_materials:history.del_confirm_text', { count: removed.length }),
+        btnYesText: this.translation.t('raw_materials:history.del_confirm_yes'),
+        btnNoText: this.translation.t('raw_materials:history.del_confirm_no'),
+        btnYesClass: 'btn-danger',
+        dialogIcon: faTriangleExclamation,
+        dialogIconClass: 'text-danger'
+      });
+      if (!confirmed) return;   // nothing was deleted on the server: they show again when the history is opened
+      this.transactionHistoryService.delete_records(removed.map(r => r.id)).subscribe({
+        next: result => this.toastService.showSuccess(this.translation.t('raw_materials:history.del_deleted', { count: result.deleted })),
+        error: error => this.toastService.showError(error?.error?.message || this.translation.t('raw_materials:history.del_delete_failed'))
+      });
+    });
   }
 
   /** What was done */

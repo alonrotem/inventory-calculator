@@ -1,3 +1,14 @@
+[ ] Delete material history records
+[ ] User login/out log
+[ ] Always print just the upper part of the wing
+[ ] Thick line in printout, default per material. Initially enabled just for DM Natural (one-time script, once the field added)
+[ ] Merge allocations
+    Even if they have no babies.
+    Merge the tails (used and unused)
+    Delete the merged allocation.
+
+--------------------------------------------------------
+
 ✅ Stay on page after save
 ✅ Add customer code to worksheet
 ✅ Bug: deleting a bank should return the material to the purchase

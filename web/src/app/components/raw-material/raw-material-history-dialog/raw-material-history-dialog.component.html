@@ -3,6 +3,8 @@
   [btnCancelClass]="'btn-primary m-auto'" 
   [modalTitle]="'<span class=\'icon-history\'></span> ' + ('raw_materials:history.title' | t)"
   [modalSize]="'lg'"
+  (cancel)="on_closed()"
+  (confirm)="on_closed()"
   >
 
   <div *ngIf="loading">
@@ -20,6 +22,9 @@
       <strong>{{ raw_material_name }}</strong>
       <strong *ngIf="entity_label && entity_label != raw_material_name"> - {{ entity_label }}</strong>
     </div>
+    <div class="mb-2" *ngIf="(user$ | async) | hasPermission: [{area: 'raw_materials', permission: 'D'}]">
+      <button type="button" class="btn btn-outline-danger btn-sm" (click)="clear_all()"><fa-icon [icon]="faTrashCan"></fa-icon> {{ 'raw_materials:history.del_clear_all' | t }}</button>
+    </div>
     <table class="table table-light">
         <thead>
           <tr>
@@ -28,6 +33,7 @@
             <th scope="col">{{ 'raw_materials:history.col_from_to' | t }}</th>
             <th scope="col" class="text-end">{{ 'raw_materials:history.col_quantity' | t }}</th>
             <th scope="col" class="text-end">{{ 'raw_materials:history.col_balance' | t }}</th>
+            <th scope="col" *ngIf="(user$ | async) | hasPermission: [{area: 'raw_materials', permission: 'D'}]" class="text-center">{{ 'raw_materials:history.del_col_delete' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -47,6 +53,7 @@
               <span *ngIf="record.direction == 'out'" class="text-danger">-{{ quantity_label(record) }}</span>
             </td>
             <td class="text-end">{{ quantity_label(record, record.balance_after) }}</td>
+            <td *ngIf="(user$ | async) | hasPermission: [{area: 'raw_materials', permission: 'D'}]" class="text-center text-danger" style="cursor: pointer;" [attr.title]="'raw_materials:history.del_delete_record' | t" (click)="delete_record(record)"><fa-icon [icon]="faTrashCan"></fa-icon></td>
           </tr>
         </tbody>
       </table>
@@ -63,3 +70,5 @@
     </div>
 
 </app-modal-dialog>
+
+<app-confirmation-dialog #confirm_delete />

@@ -21,6 +21,11 @@ export class TransactionHistoryService {
     });
   }
 
+  /** Deletes history records by their ids */
+  delete_records(ids: number[]): Observable<{ deleted: number }> {
+    return this.apiService.post(`${environment.serverUrl}/transaction_history/delete_records`, { ids }, { responseType: 'json' });
+  }
+
   get_history_for_raw_material(raw_material_id: number): Observable<HistoryReportRecord[]> {
     return this.get_flow('raw_material', raw_material_id);
   }

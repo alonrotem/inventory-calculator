@@ -446,6 +446,18 @@ async function get_raw_materials_quantity_history(quantity_units) {
   return helper.emptyOrRows(rows);
 }
 
+/**
+ * Deletes history records (by id), e.g. when the user cleans up the history of a material.
+ * Returns how many were deleted.
+ */
+async function delete_records(ids) {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5000 || !ids.every(id => Number.isInteger(id) && id > 0)) {
+    throw new Error('Invalid ids');
+  }
+  const result = await db.query(`DELETE FROM transaction_history WHERE id IN (${ids.map(() => '?').join(',')})`, ids);
+  return { deleted: result.affectedRows };
+}
+
 module.exports = {
   EVENT,
   context_of,
@@ -468,5 +480,6 @@ module.exports = {
   track_tails_from_order,
   get_enum_values,
   get_flow,
+  delete_records,
   get_raw_materials_quantity_history
 }

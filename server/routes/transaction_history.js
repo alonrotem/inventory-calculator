@@ -24,6 +24,21 @@ router.get('/flow/:kind/:id',
     }
   });
 
+// Deletes history records, by their ids (clearing the history of a material)
+router.post('/delete_records',
+  auth_request([{requiredArea:'raw_materials', requiredPermission:'D'}]),
+  async function(req, res, next) {
+    logger.info(`post /transaction_history/delete_records`);
+    try {
+      const response = await transaction_history.delete_records(req.body && req.body.ids);
+      res.json(response);
+    }
+    catch (err) {
+      logger.error(`Error deleting history records: ${err.message}`);
+      next(err);
+    }
+  });
+
 // kept for the existing clients: the same as /flow/raw_material/:id and /flow/bank/:id
 router.get('/raw_material/:id',
   auth_request([{requiredArea:'raw_materials', requiredPermission:'R'}]),
