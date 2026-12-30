@@ -31,6 +31,7 @@ import { SaveChangesButtonComponent } from '../../common/save-changes-button/sav
 import { TranslatePipe, TranslateEnumPipe } from '../../../i18n/translate.pipe';
 import { TranslationService } from '../../../i18n/translation.service';
 
+import { LoginHistoryDialogComponent } from '../../users/login-history-dialog/login-history-dialog.component';
 import { AddressFieldsComponent } from '../../common/address-fields/address-fields.component';
 @Component({
   selector: 'app-settings-user-details',
@@ -39,7 +40,7 @@ import { AddressFieldsComponent } from '../../common/address-fields/address-fiel
       UnsavedChangesDialogComponent, FaIconComponent, PageLoadingComponent, DateStrPipe, 
       TitleCasePipe, FormsModule, NgFor, NgIf, ImageCropComponent, LoginsTableComponent, 
       CustomersTableComponent, UserTabsComponent, ModalDialogComponent, NgSelectModule, CustomerPickerComponent, 
-      PromptDialogComponent, ConfirmationDialogComponent, SaveChangesButtonComponent  ],
+      PromptDialogComponent, ConfirmationDialogComponent, SaveChangesButtonComponent, LoginHistoryDialogComponent  ],
   templateUrl: './settings-user-details.component.html',
   styleUrl: './settings-user-details.component.scss'
 })

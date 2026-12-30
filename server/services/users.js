@@ -1336,6 +1336,38 @@ async function getDisabledCustomerMessages(user_id, role_names){
   }
 }
 
+// Adds a record to the login log (sign-in / logout of a user).
+// from_login: the details of a session (a row of `logins`), for the where it was from
+async function log_login_event(active_connection, user_id, action, ip_address, geolocation, city, country, initiated_by, forced = false) {
+  await db.transaction_query(
+    `INSERT INTO login_log (user_id, action, created_at, ip_address, geolocation, city, country, initiated_by, forced)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [ user_id, action, helper.dateStr(new Date()), ip_address || null, geolocation || null, city || null, country || null, initiated_by || user_id, forced ? 1 : 0 ],
+    active_connection);
+}
+
+// Logs the logout of the sessions about to be deleted (a where clause of `logins`), as forced: done by initiated_by
+async function log_forced_logouts(active_connection, where_sql, params, initiated_by) {
+  await db.transaction_query(
+    `INSERT INTO login_log (user_id, action, created_at, ip_address, geolocation, city, country, initiated_by, forced)
+      SELECT user_id, 'logout', ?, origin_ip_address, origin_geolocation, origin_city, origin_country, ?, 1 FROM logins ${where_sql}`,
+    [ helper.dateStr(new Date()), initiated_by, ...params ],
+    active_connection);
+}
+
+// The sign-ins and logouts of a user, newest first
+async function get_login_log(user_id) {
+  return helper.emptyOrRows(await db.query(
+    `SELECT ll.id, ll.user_id, ll.action, ll.created_at, ll.ip_address, ll.geolocation, ll.city, ll.country, ll.initiated_by, ll.forced,
+        CONCAT_WS(' ', u.firstname, u.lastname) AS initiated_by_name
+      FROM login_log ll
+      LEFT JOIN users u ON u.id = ll.initiated_by
+      WHERE ll.user_id = (?)
+      ORDER BY ll.created_at DESC, ll.id DESC
+      LIMIT 2000`,
+    [ user_id ]));
+}
+
 // sign in a user into the system
 async function signin(
   username_or_email, password, rememberme, ipaddress, 
@@ -1418,6 +1450,7 @@ async function signin(
       insert_values,
       active_connection
     );
+    await log_login_event(active_connection, user.id, 'login', ipaddress, origin_geolocation, origin_city, origin_country, user.id);
 
     //generate an access token -> returned to the client (5 minutes)
     //it is only good as long as its login exists, see is_login_active
@@ -2346,6 +2379,7 @@ async function clear_logins(login_ids, users_refresh_token, current_user_id, act
           params = params.concat(users_refresh_token);
           refresh_token_filter = 'and refresh_token<>(?)';
         }
+        await log_forced_logouts(active_connection, `where id in (${placeholder}) ${refresh_token_filter}`, params, current_user_id);
         await db.transaction_query(`delete from logins where id in (${placeholder}) ${refresh_token_filter}`, params, active_connection);
     }
     else {
@@ -2368,6 +2402,7 @@ async function clear_logins(login_ids, users_refresh_token, current_user_id, act
       refresh_token_filter = 'and refresh_token<>(?)';
     }
 
+    await log_forced_logouts(active_connection, `where user_id=(?) ${ refresh_token_filter }`, params, current_user_id);
     await db.transaction_query(
       `delete from logins where user_id=(?) ${ refresh_token_filter }`,
       [ current_user_id, users_refresh_token ], 
@@ -2502,6 +2537,12 @@ async function logout(refresh_token, active_connection=null){
     self_executing = true;
   }
   try {
+    // the log: who logged out, from where
+    const session = helper.emptyOrSingle(await db.query(`select user_id, origin_ip_address, origin_geolocation, origin_city, origin_country from logins where refresh_token=(?) limit 1`, [refresh_token]));
+    if(!helper.isEmptyObj(session)) {
+      await log_login_event(active_connection, session.user_id, 'logout', session.origin_ip_address, session.origin_geolocation, session.origin_city, session.origin_country, session.user_id);
+    }
+
     await db.transaction_query(
       `delete from logins where refresh_token=(?)`, 
       [refresh_token], 
@@ -3028,6 +3069,7 @@ module.exports = {
   //signing in and out
   signin,
   get_logins,
+  get_login_log,
   clear_logins,
   logout,
 

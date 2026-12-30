@@ -1,0 +1,51 @@
+<app-modal-dialog #dialog
+  [btnSaveClass]="'d-none'"
+  [btnCancelClass]="'btn-primary m-auto'"
+  [modalTitle]="'<span class=\'icon-history\'></span> ' + ('users:login_log.title' | t)"
+  [modalSize]="'lg'">
+
+  <div *ngIf="loading" style="height: 170px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <div><fa-icon [icon]="faArrowsRotate" [animation]="'spin'" size="3x"></fa-icon></div>
+    <div class="mt-4">{{ 'users:login_log.loading' | t }}</div>
+  </div>
+
+  <div *ngIf="!loading && records.length > 0">
+    <div class="mb-3">{{ 'users:login_log.for_user' | t }} <strong>{{ user_name }}</strong></div>
+    <table class="table table-light">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'users:login_log.col_time' | t }}</th>
+          <th scope="col">{{ 'users:login_log.col_action' | t }}</th>
+          <th scope="col">{{ 'users:login_log.col_location' | t }}</th>
+          <th scope="col">{{ 'users:login_log.col_ip' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let record of records">
+          <td>{{ record.created_at | dateStr }}</td>
+          <td>
+            <span [class]="record.action == 'login' ? 'text-success' : 'text-danger'">
+              {{ (record.action == 'login' ? 'users:login_log.login' : 'users:login_log.logout') | t }}
+            </span>
+            <div class="small text-muted" *ngIf="record.forced">
+              {{ 'users:login_log.forced_by' | t: { name: record.initiated_by_name || record.initiated_by } }}
+            </div>
+          </td>
+          <td>
+            {{ place(record) }}
+            <div class="small" *ngIf="record.geolocation">
+              <a [href]="'https://maps.google.com/maps?q=' + record.geolocation" target="_blank" rel="noopener">{{ record.geolocation }}</a>
+            </div>
+            <span *ngIf="!place(record) && !record.geolocation" class="text-muted">{{ 'users:login_log.unknown' | t }}</span>
+          </td>
+          <td>{{ record.ip_address }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div *ngIf="!loading && records.length == 0" style="height: 170px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <div><fa-icon [icon]="faTriangleExclamation" size="3x"></fa-icon></div>
+    <div class="mt-4">{{ (failed ? 'users:login_log.failed' : 'users:login_log.empty') | t }}</div>
+  </div>
+</app-modal-dialog>

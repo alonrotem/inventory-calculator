@@ -4,7 +4,7 @@ import { BehaviorSubject, catchError, firstValueFrom, from, InteropObservable, m
 import { environment } from '../../environments/environment';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { AccountInviteDetails, AccountInviteList, AccountInviteListItem, AccountRequestDetails, AccountRequestInfo, AccountRequestListItem, AccountsRequestList, BasicUserInfoStatus, DisabledCustomerMessage, GeoCoordinates, LoginInfo, nameIdPair, ListParams, RefreshResponse, SignInData, SignInResponse, UpdateProfile, UserDetails, UserListItem, UserProfile, UsersList } from '../../types';
+import { AccountInviteDetails, AccountInviteList, AccountInviteListItem, AccountRequestDetails, AccountRequestInfo, AccountRequestListItem, AccountsRequestList, BasicUserInfoStatus, DisabledCustomerMessage, GeoCoordinates, LoginInfo, LoginLogRecord, nameIdPair, ListParams, RefreshResponse, SignInData, SignInResponse, UpdateProfile, UserDetails, UserListItem, UserProfile, UsersList } from '../../types';
 import { RuntimeService } from './runtime.service';
 
 export interface AreaPermission {
@@ -376,6 +376,14 @@ constructor(private apiService: ApiService, private runtimeService: RuntimeServi
         }
       })
     );
+  }
+
+  /** The sign-ins and logouts of a user (for those who manage users) */
+  get_login_log(user_id: number): Observable<LoginLogRecord[]>{
+    return this.apiService.get(`${environment.serverUrl}/users/login_log/${user_id}`, {
+      responseType: 'json',
+      withCredentials: true
+    });
   }
 
   get_logins(user_id:number = 0): Observable<LoginInfo[]>{

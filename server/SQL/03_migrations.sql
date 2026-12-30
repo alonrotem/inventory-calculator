@@ -636,4 +636,22 @@ CREATE TABLE IF NOT EXISTS `allocation_report` (
 	CONSTRAINT `fk_allocation_report_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees`(`id`)
 );
 
+# The log of the sign-ins and logouts of the users: a record is never changed (the sessions themselves are in `logins`, and are deleted at logout).
+# initiated_by: the user who did it (the user themselves, or the one who signed them out); forced: the logout was not by a click on log out (signed out from the sessions list, or by a password reset).
+CREATE TABLE IF NOT EXISTS `login_log` (
+	`id`				INT NOT NULL auto_increment,
+	`user_id`			INT NOT NULL,
+	`action`			ENUM('login', 'logout') NOT NULL,
+	`created_at`		DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	`ip_address`		VARCHAR(255) NULL,
+	`geolocation`		VARCHAR(255) NULL,
+	`city`			VARCHAR(255) NULL,
+	`country`			VARCHAR(255) NULL,
+	`initiated_by`	INT NULL,
+	`forced`			TINYINT(1) NOT NULL DEFAULT 0,
+	PRIMARY KEY (`id`),
+	KEY `idx_login_log_user` (`user_id`, `created_at`),
+	CONSTRAINT `fk_login_log_user` FOREIGN KEY (`user_id`) REFERENCES users(`id`) ON DELETE CASCADE
+);
+
 select "Migrations done", CURRENT_TIMESTAMP;

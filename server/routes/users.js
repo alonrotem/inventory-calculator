@@ -518,6 +518,22 @@ router.post('/profile_by_code', upload.single('photo'), async function(req, res,
 });
 //----------------------
 
+// The log of the sign-ins and logouts of a user: for those who manage users
+router.get('/login_log/:id', auth_request([{ requiredArea: 'user_management', requiredPermission: 'R' }]), async function(req, res, next) {
+  logger.info(`get /users/login_log/${req.params.id}`);
+  try {
+    const user_id = Number(req.params.id);
+    if(!Number.isInteger(user_id) || user_id <= 0) {
+      return res.status(400).json({ error: 'Invalid user id' });
+    }
+    res.status(200).send(await users.get_login_log(user_id));
+  }
+  catch (err) {
+    logger.error(`Error getting the login log: ${err.message}`);
+    next(err);
+  }
+});
+
 // Get the current user's logins
 router.get('/get_logins/:id', auth_request(), async function(req, res, next) {
   logger.info(`get /users/get_logins`);

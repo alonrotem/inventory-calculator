@@ -260,6 +260,22 @@
   },
   "role_label_one": "Role:",
   "role_label_other": "Roles:",
+  "login_log": {
+    "title": "Login history",
+    "loading": "Loading the login history...",
+    "for_user": "Sign-ins and logouts of",
+    "col_time": "Time",
+    "col_action": "Action",
+    "col_location": "Location",
+    "col_ip": "IP address",
+    "login": "Signed in",
+    "logout": "Signed out",
+    "forced_by": "Signed out by {{name}}",
+    "unknown": "Unknown",
+    "empty": "No login history for this user",
+    "failed": "The login history could not be loaded",
+    "button": "Login history"
+  },
   "logins": {
     "col_runtime": "Runtime",
     "col_logged_in": "Logged in at",

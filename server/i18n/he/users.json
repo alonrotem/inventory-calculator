@@ -263,6 +263,22 @@
   "role_label_one": "תפקיד:",
   "role_label_two": "תפקידים:",
   "role_label_other": "תפקידים:",
+  "login_log": {
+    "title": "היסטוריית התחברות",
+    "loading": "טוען את היסטוריית ההתחברות...",
+    "for_user": "התחברויות והתנתקויות של",
+    "col_time": "זמן",
+    "col_action": "פעולה",
+    "col_location": "מיקום",
+    "col_ip": "כתובת IP",
+    "login": "התחבר",
+    "logout": "התנתק",
+    "forced_by": "נותק על ידי {{name}}",
+    "unknown": "לא ידוע",
+    "empty": "אין היסטוריית התחברות למשתמש זה",
+    "failed": "לא ניתן היה לטעון את היסטוריית ההתחברות",
+    "button": "היסטוריית התחברות"
+  },
   "logins": {
     "col_runtime": "סביבת הרצה",
     "col_logged_in": "התחבר בתאריך",

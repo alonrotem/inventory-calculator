@@ -1058,6 +1058,20 @@ export interface GeoCoordinates {
   speed?: number | null;
 }
 
+export interface LoginLogRecord {
+    id: number;
+    user_id: number;
+    action: 'login' | 'logout';
+    created_at: Date;
+    ip_address: string | null;
+    geolocation: string | null;   //lattitude,longitude
+    city: string | null;
+    country: string | null;
+    initiated_by: number | null;
+    initiated_by_name: string | null;
+    forced: boolean | number;     // a logout which was not a click on log out: done from the sessions list or by a password reset
+}
+
 export interface LoginInfo {
     id: number;
     logged_in_at: Date,
