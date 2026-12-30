@@ -709,6 +709,11 @@
       "exceeds_one": "ההקצאה המרבית שלכם מוגבלת לכובע {{count, number}}",
       "exceeds_two": "ההקצאה המרבית שלכם מוגבלת ל־{{count, number}} כובעים",
       "exceeds_other": "ההקצאה המרבית שלכם מוגבלת ל־{{count, number}} כובעים",
+      "tentative_not_picked": "בחרת חומרים אך לא בחרת עבורם הקצאה: ההזמנה תישלח כזמנית ולא תקח כנפיים מההקצאות.",
+      "tentative_insufficient": "בהקצאות שנבחרו אין מספיק כנפיים להזמנה זו: היא תישלח כזמנית ולא תקח כנפיים מההקצאות.",
+      "tentative_partial_one": "ההקצאות שנבחרו מכסות {{covered, number}} כובעים, והם נשלחים כרגיל. הכובע הנוסף ({{tentative, number}}) יהיה זמני ולא ייקח כנפיים מההקצאות.",
+      "tentative_partial_other": "ההקצאות שנבחרו מכסות {{covered, number}} כובעים, והם נשלחים כרגיל. {{tentative, number}} הכובעים הנוספים יהיו זמניים ולא יקחו כנפיים מההקצאות.",
+      "tentative_partial_two": "ההקצאות שנבחרו מכסות {{covered, number}} כובעים, והם נשלחים כרגיל. {{tentative, number}} הכובעים הנוספים יהיו זמניים ולא יקחו כנפיים מההקצאות.",
       "no_quota": "אין מספיק מכסה להזמנת כובעים",
       "calc_hint": "{{instructions}} כדי לחשב ולבצע הזמנה",
       "see_orders": "צפייה בכל ההזמנות שלכם",
@@ -721,8 +726,8 @@
       "select_wall_material": "בחרו את חומר הקיר",
       "select_h_material": "בחרו את חומר H",
       "select_crown_material": "בחרו את חומר הכתר",
-      "select_wall_allocation": "בחרו את הקצאת הקיר",
-      "select_crown_allocation": "בחרו את הקצאת הכתר",
+      "select_wall_allocation": "לא נבחרה הקצאה. הזמנה זו תישלח כזמנית.",
+      "select_crown_allocation": "לא נבחרה הקצאה. הזמנה זו תישלח כזמנית.",
       "select_h_allocation": "בחרו את הקצאת H"
     }
   }

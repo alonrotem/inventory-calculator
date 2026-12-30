@@ -51,15 +51,15 @@
   [modalTitle]="'customers:calc.dialogs.fine_tune' | t"
   [btnSaveIcon]="faBasketShopping"
   [btnSaveText]="'customers:calc.dialogs.place_order' | t"
-  [btnSaveClass]="(is_hat_tentative || max_number_of_wings_in_all_allocations > 0)? 'btn-success' : 'd-none'"
-  [btnCancelText]="(is_hat_tentative || max_number_of_wings_in_all_allocations > 0)? ('common:actions.cancel' | t): ('common:actions.close' | t)"
+  [btnSaveClass]="(tentative_hats > 0 || max_number_of_wings_in_all_allocations > 0)? 'btn-success' : 'd-none'"
+  [btnCancelText]="(tentative_hats > 0 || max_number_of_wings_in_all_allocations > 0)? ('common:actions.cancel' | t): ('common:actions.close' | t)"
   [modalSize]="'xl'">
-  <div class="order_adjustment_dialog" *ngIf="!is_hat_tentative && max_number_of_wings_in_all_allocations <= 0">
+  <div class="order_adjustment_dialog" *ngIf="tentative_hats <= 0 && max_number_of_wings_in_all_allocations <= 0">
     {{ 'customers:calc.adjust.not_enough_wings' | t }}
   </div>
-  <div class="order_adjustment_dialog" *ngIf="is_hat_tentative || max_number_of_wings_in_all_allocations > 0">
+  <div class="order_adjustment_dialog" *ngIf="tentative_hats > 0 || max_number_of_wings_in_all_allocations > 0">
     
-    <div [hidden]="is_hat_tentative">
+    <div [hidden]="covered_hats <= 0">
       <div>{{ 'customers:calc.adjust.can_produce' | t: { count: max_number_of_wings_in_all_allocations } }}</div>
       <div>{{ 'customers:calc.adjust.using' | t: { count: allWingsInOrder } }}</div>
       <div class="d-flex flex-row align-items-center" style="margin: 15px 0px;">
@@ -73,8 +73,8 @@
         <div>{{ max_number_of_wings_in_all_allocations }}</div>
       </div>
     </div>
-    <div class="order-notes" [hidden]="!is_hat_tentative">
-      <fa-icon [icon]="faTriangleExclamation" class="text-warning"></fa-icon> {{ 'customers:calc.adjust.tentative' | t }}
+    <div class="order-notes" [hidden]="tentative_hats <= 0">
+      <fa-icon [icon]="faTriangleExclamation" class="text-warning"></fa-icon> {{ tentative_note }}
     </div>
 
     <table class="table table-responsive">
@@ -1130,7 +1130,7 @@
 
   <div *ngIf="!customer.is_demo_customer" style="border: 1px solid; border-radius: 10px; margin: 20px 0px;padding: 20px;">
     <div><h3>{{ 'customers:calc.place.title' | t }}</h3></div>
-    <div *ngIf="(total_num_of_possible_hats > 0 && customerHat.crown_allocation_id > 0 && customerHat.wall_allocation_id > 0) || is_hat_tentative">
+    <div *ngIf="can_place_order">
 
       <div>
         <!--*ngIf="customerHat.tails_material_id_l != null && customerHat.tails_material_id_l > 0 && customerHat.tails_material_id_r != null && customerHat.tails_material_id_r > 0"-->
@@ -1172,14 +1172,14 @@
         {{ 'customers:calc.place.no_h' | t }}
       </div>
 
-      <div class="order-notes" [hidden]="!is_hat_tentative">
-        <fa-icon [icon]="faTriangleExclamation" class="text-warning"></fa-icon> {{ 'customers:calc.adjust.tentative' | t }}
+      <div class="order-notes" [hidden]="tentative_hats <= 0">
+        <fa-icon [icon]="faTriangleExclamation" class="text-warning"></fa-icon> {{ tentative_note }}
       </div>
         <div>{{ 'customers:calc.place.submit' | t }}
-        <input type="number" min="0" [attr.max]="total_num_of_possible_hats" [(ngModel)]="order_amount"  (change)="order_amount_changed()" />
+        <input type="number" min="0" [(ngModel)]="order_amount"  (change)="order_amount_changed()" />
           {{ 'customers:calc.place.hat_noun' | t: { count: order_amount } }}
         <button 
-          [ngClass]="{'btn btn-success': true, 'disabled': (order_amount <= 0 || order_amount > total_num_of_possible_hats) || (placing_order)}"
+          [ngClass]="{'btn btn-success': true, 'disabled': (order_amount <= 0) || (placing_order)}"
           (click)="placeOrder()" style="min-width: 170px;">
 
           <div *ngIf="!placing_order">
@@ -1197,15 +1197,9 @@
       <div class="text-danger" *ngIf="order_amount <= 0">
         {{ 'customers:calc.place.invalid_qty' | t }}
       </div>
-      <div class="text-danger" *ngIf="order_amount > total_num_of_possible_hats">
-        {{ 'customers:calc.place.exceeds' | t: { count: total_num_of_possible_hats } }}
-      </div>
     </div>
 
 
-    </div>
-    <div class="order-notes" *ngIf="total_num_of_possible_hats <= 0 && customerHat.crown_allocation_id > 0 && customerHat.wall_allocation_id > 0">
-      {{ 'customers:calc.place.no_quota' | t }}
     </div>
     <div class="order-notes" *ngIf="(customerHat.crown_allocation_id <= 0 || customerHat.wall_allocation_id <= 0) && !is_hat_tentative">
       {{ 'customers:calc.place.calc_hint' | t: { instructions: summary_table_instructions } }}

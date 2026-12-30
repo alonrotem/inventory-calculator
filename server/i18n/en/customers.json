@@ -694,6 +694,10 @@
       "invalid_qty": "Please enter a valid quantity to order",
       "exceeds_one": "Your max allocation is limited to a max of {{count, number}} hat",
       "exceeds_other": "Your max allocation is limited to a max of {{count, number}} hats",
+      "tentative_not_picked": "You picked materials but no allocation for them: this order will be sent as tentative, and will not take babies from the allocations.",
+      "tentative_insufficient": "The picked allocations do not have enough babies for this order: it will be sent as tentative, and will not take babies from the allocations.",
+      "tentative_partial_one": "The picked allocations cover {{covered, number}} of the hats, which are sent as usual. The other {{tentative, number}} hat will be tentative and will not take babies from the allocations.",
+      "tentative_partial_other": "The picked allocations cover {{covered, number}} of the hats, which are sent as usual. The other {{tentative, number}} hats will be tentative and will not take babies from the allocations.",
       "no_quota": "No sufficient quota to order hats",
       "calc_hint": "{{instructions}} to calculate and place an order",
       "see_orders": "See all your orders",
@@ -706,8 +710,8 @@
       "select_wall_material": "Please select the wall material",
       "select_h_material": "Please select the H material",
       "select_crown_material": "Please select the crown material",
-      "select_wall_allocation": "Please select the wall allocation",
-      "select_crown_allocation": "Please select the crown allocation",
+      "select_wall_allocation": "No allocation selected. This order will be sent as tentative.",
+      "select_crown_allocation": "No allocation selected. This order will be sent as tentative.",
       "select_h_allocation": "Please select the H allocation"
     }
   }

@@ -188,6 +188,72 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   get order_amount(): number { return this.edit_order ? this.order_hats : this._order_amount; }
   set order_amount(value: number) { this._order_amount = value; }
   total_babies_per_hat: number = 0;
+
+  /** The number of hats to start with: what the allocations cover (up to 10), or one when they cover none (it will be tentative). */
+  default_order_amount(): number {
+    return this.total_num_of_possible_hats > 0 ? Math.min(this.total_num_of_possible_hats, 10) : 1;
+  }
+
+  /** The materials of the wall and the crown are picked (an order can be placed with them, tentative or not). */
+  get materials_picked(): boolean {
+    return (this.customerHat.hat_material_id ?? 0) > 0 && (this.customerHat.crown_material_id ?? 0) > 0;
+  }
+
+  /** The materials have banks for the customer, but the allocation of the wall or of the crown is not picked: the order is tentative. */
+  get allocations_not_picked(): boolean {
+    return !this.is_hat_tentative && this.materials_picked &&
+      !((this.customerHat.wall_allocation_id ?? 0) > 0 && (this.customerHat.crown_allocation_id ?? 0) > 0);
+  }
+
+  /** An order can be placed: with covering allocations, or as tentative (materials without banks, allocations not picked, or without enough babies). */
+  get can_place_order(): boolean {
+    return !this.customer.is_demo_customer &&
+      (this.is_hat_tentative || this.materials_picked || (this.total_num_of_possible_hats > 0 && this.customerHat.crown_allocation_id > 0 && this.customerHat.wall_allocation_id > 0));
+  }
+
+  /** How many of the hats the picked allocations cover: the first ones are placed as usual, the others are tentative. */
+  get covered_hats(): number {
+    if(this.is_hat_tentative || this.allocations_not_picked || !(this.order_amount > 0)) {
+      return 0;
+    }
+    return Math.max(0, Math.min(this.order_amount, this.total_num_of_possible_hats));
+  }
+
+  /** Why some hats of the order are tentative (nothing when none is) */
+  get tentative_note(): string {
+    if(this.tentative_hats <= 0) {
+      return '';
+    }
+    if(this.is_hat_tentative) {
+      return this.translation.t('customers:calc.adjust.tentative');
+    }
+    if(this.allocations_not_picked) {
+      return this.translation.t('customers:calc.place.tentative_not_picked');
+    }
+    if(this.covered_hats <= 0) {
+      return this.translation.t('customers:calc.place.tentative_insufficient');
+    }
+    return this.translation.t('customers:calc.place.tentative_partial', { count: this.tentative_hats, covered: this.covered_hats, tentative: this.tentative_hats });
+  }
+
+  get tentative_hats(): number {
+    return this.order_amount > 0 ? this.order_amount - this.covered_hats : 0;
+  }
+
+  /** Sets which hats of the order are tentative: those the allocations cannot cover (the first ones are covered, as long as they fit). */
+  private apply_tentative_split() {
+    let capacity = (this.is_hat_tentative || this.allocations_not_picked) ? 0 : this.max_number_of_wings_in_all_allocations;
+    let covering = true;
+    this.customerHat.single_hat_orders.forEach(order => {
+      const wings = order.wing_quantity * (order.num_of_hats || 1);
+      covering = covering && wings > 0 && wings <= capacity;
+      if(covering) {
+        capacity -= wings;
+      }
+      order.is_tentative = !covering;
+      order.status.order_status = covering ? Status.new : Status.tentative;
+    });
+  }
   
   selected_wing_name:string = "";
 
@@ -757,7 +823,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
     this.aggregateHatBabiesAndMatchingAllocations();
     this.update_table_instructions();
-    this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    this.order_amount = this.default_order_amount();
     //this.recauculate_overdraft_tails();
     this.calculateVisibleCrown();
   }
@@ -801,14 +867,14 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   private recalculate_order_amount(){
     if(this.customerHat.wing){
       this.aggregateHatBabiesAndMatchingAllocations();
-      this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+      this.order_amount = this.default_order_amount();
     }
   }
 
   num_of_wings_changed(){
     this.aggregateHatBabiesAndMatchingAllocations();
     //this.recauculate_overdraft_tails();
-    this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    this.order_amount = this.default_order_amount();
   }
 
   /** The name of the wing of an order: the name of the wing it was made from + the time. (base: that name, when the wing already carries a time) */
@@ -877,7 +943,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
 
         this.aggregateHatBabiesAndMatchingAllocations();
         this.update_table_instructions();
-        this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+        this.order_amount = this.default_order_amount();
         this.recalculate_hat_size();
         this.calculateVisibleCrown();
         this.calculate_wings_per_hat();
@@ -919,7 +985,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
 
     this.aggregateHatBabiesAndMatchingAllocations();
     this.update_table_instructions();
-    this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    this.order_amount = this.default_order_amount();
     this.recalculate_hat_size();
     this.calculateVisibleCrown();
     this.calculate_wings_per_hat();
@@ -944,7 +1010,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
     this.check_for_wing_changes();
     this.aggregateHatBabiesAndMatchingAllocations();
-    this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    this.order_amount = this.default_order_amount();
     this.update_table_instructions();
     this.recalculate_hat_size();
     this.calculateVisibleCrown();
@@ -1159,7 +1225,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       this.customerHat.wing.babies = [...no_crown, ...newBabies];
       this.check_for_wing_changes();
       this.aggregateHatBabiesAndMatchingAllocations();
-      this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+      this.order_amount = this.default_order_amount();
       this.update_table_instructions();
     }
   }
@@ -1341,7 +1407,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     }
     this.check_for_wing_changes();
     this.aggregateHatBabiesAndMatchingAllocations();
-    this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    this.order_amount = this.default_order_amount();
     this.recalculate_hat_size();
     this.calculateVisibleCrown();
   }
@@ -1367,7 +1433,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     this.check_for_wing_changes();
     this.aggregateHatBabiesAndMatchingAllocations();
     this.console.log("***here " , this.total_babies_per_hat);
-    this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+    this.order_amount = this.default_order_amount();
     this.recalculate_hat_size();
     this.calculateVisibleCrown();
   }
@@ -1492,12 +1558,12 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         diameter_inches: this.diameter_inches,
         ordering_customer_name: "",
         num_of_hats: 1,
-        is_tentative: this.is_hat_tentative,
+        is_tentative: true,   // set below, by what the allocations cover
         status: {
           id: 0,
           date: new Date(),
           notes: '',
-          order_status: (this.is_hat_tentative)? Status.tentative : Status.new
+          order_status: Status.tentative
         }
       }));
     /*
@@ -1512,6 +1578,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       babies_in_crown_allocation,
       null,//this.tails_allocation, //ommit the tails, because they don't affect the wings per order (go to overdraft if needed)
       (this.wall_alocation?.id != this.crown_allocation?.id));
+    this.apply_tentative_split();
     //this.console.log("You can produce " + this.max_number_of_wings_in_all_allocations + " wings with your allocations, and you are producing " + this.allWingsInOrder);
     this.order_wing_adjustment.open();
     //this.order_confirmation.open();
@@ -1527,6 +1594,12 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   }
 
   dont_exceed_max_wings(event:any, index: number): void {
+    if(this.tentative_hats > 0 || this.is_hat_tentative || this.allocations_not_picked) {
+      // some hats are tentative anyway: what the allocations cover is decided when the order is placed
+      this.wings_per_hat_in_order_previous_values[index] = this.customerHat.single_hat_orders[index].wing_quantity;
+      this.allWingsInOrder = this.customerHat.single_hat_orders.reduce((partialSum, a) => partialSum + a.wing_quantity, 0);
+      return;
+    }
     let max_gap = this.max_number_of_wings_in_all_allocations - this.allWingsInOrder;
     let increased_value = this.customerHat.single_hat_orders[index].wing_quantity - this.wings_per_hat_in_order_previous_values[index];
     if(increased_value > max_gap) {
@@ -1545,6 +1618,10 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
 
   placeOrderConfirmed() {
     this.placing_order = true;
+    this.apply_tentative_split();   // the wings of the hats may have changed in the dialog
+    const covered_wings = this.customerHat.single_hat_orders
+      .filter(order => !order.is_tentative)
+      .reduce((sum, order) => sum + order.wing_quantity * (order.num_of_hats || 1), 0);
     
     this.hair_extensions_changed();
     this.ordersService.createOrder(this.customerHat).subscribe(
@@ -1575,8 +1652,8 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
             }
           });
 
-          // if not tentative
-          if(!this.is_hat_tentative){
+          // the hats which are not tentative take their babies from the allocations
+          if(covered_wings > 0){
             this.customerHat.wing?.babies.forEach((hatBaby: WingBaby) => {
               let allocationBaby = hatBaby.position.toUpperCase().startsWith("C")?
                 this.customer.babies.find(b => b.allocation_id == this.crown_allocation?.id && b.length == hatBaby.length) : 
@@ -1584,8 +1661,8 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         
               if(allocationBaby){
                 //this.console.log("Reducing baby " + allocationBaby.length  + " by  " + (this.order_amount * this.customerHat.wing_quantity));
-                allocationBaby.quantity -= (this.order_amount * this.customerHat.wing_quantity);
-                allocationBaby.quantity_in_pending_orders += (this.order_amount * this.customerHat.wing_quantity);
+                allocationBaby.quantity -= covered_wings;
+                allocationBaby.quantity_in_pending_orders += covered_wings;
                 //allocationBaby.quantity_in_allocation += (this.order_amount * this.customerHat.wing_quantity);
               }
             });
@@ -1610,7 +1687,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
           move_tails_to_orders(this.tails_allocation_r);
 
         this.aggregateHatBabiesAndMatchingAllocations();
-        this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+        this.order_amount = this.default_order_amount();
         if(this.customerHat && this.customerHat.wing){
             //this.customerHat.wing.id = 0;
             // the next order is named after the wing it is made from again (not after the name that this order saved)
@@ -1963,7 +2040,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         this.customerHat.wing = {...this.advanced_wing_editor.unedited_wing, babies: [...this.advanced_wing_editor.unedited_wing.babies ] };
         this.aggregateHatBabiesAndMatchingAllocations();
         this.update_table_instructions();
-        this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+        this.order_amount = this.default_order_amount();
         this.recalculate_hat_size();
         this.calculateVisibleCrown();
         this.calculate_wings_per_hat();       
@@ -1974,7 +2051,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
         this.customerHat.wing = {...this.advanced_wing_editor.wing, babies: [...this.advanced_wing_editor.wing.babies ] };
         this.aggregateHatBabiesAndMatchingAllocations();
         this.update_table_instructions();
-        this.order_amount = Math.min(this.total_num_of_possible_hats, 10);
+        this.order_amount = this.default_order_amount();
         this.recalculate_hat_size();
         this.calculateVisibleCrown();
         this.calculate_wings_per_hat();     

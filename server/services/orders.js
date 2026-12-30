@@ -92,12 +92,12 @@ async function create(customerHat, currentUserId, active_connection=null){
         total_num_of_wings += (hat_order.wing_quantity * hat_order.num_of_hats);
     });
 
-    //if the actual order is marked as tentative
-    const is_tentative = (
-        customerHat && 
-        customerHat.single_hat_orders && 
-        customerHat.single_hat_orders.length > 0 && 
-        customerHat.single_hat_orders[0].is_tentative);
+    // Each hat of the order is tentative or not (the ones which the allocations cover are not): only the wings of the hats which are not
+    // tentative take their babies from the allocations. The order is tentative when none of its hats takes babies.
+    const covered_wings = customerHat.single_hat_orders
+        .filter(hat_order => !hat_order.is_tentative)
+        .reduce((sum, hat_order) => sum + (hat_order.wing_quantity * hat_order.num_of_hats), 0);
+    const is_tentative = !(covered_wings > 0);
 
     // save the wing specs & babies
     if(customerHat.wing) {
@@ -126,7 +126,7 @@ async function create(customerHat, currentUserId, active_connection=null){
         if(!is_tentative){
             babies_moved = await customers.moveBabiesToOrder(
                 wing_id,
-                total_num_of_wings,
+                covered_wings,
                 customerHat.wall_allocation_id,
                 customerHat.crown_allocation_id,
                 active_connection
