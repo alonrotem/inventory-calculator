@@ -106,10 +106,9 @@
             <fa-icon [icon]="faPencil"></fa-icon>
             {{ 'common:actions.edit' | t }}
           </button>
-          <span *ngIf="!babies_only_mode" [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.merge_blocked' | t):('customers:bank.merge_tooltip' | t)">
+          <span *ngIf="!babies_only_mode" [attr.title]="'customers:bank.merge_tooltip' | t">
             <button 
-              [disabled]="(babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0"
-              *ngIf="((this.banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length > 1) && ((babies | filter: 'allocation_id' : bank_allocation.id).length > 0)"  
+              *ngIf="merge_targets(bank_allocation).length > 0"  
               class="btn btn-success"  
               (click)="openAllocationMergeDialog(bank_allocation.id)">
               <span class="icon-merge"></span>
@@ -247,10 +246,9 @@
             <fa-icon [icon]="faPencil"></fa-icon>
             {{ 'common:actions.edit' | t }}
           </button>
-          <span *ngIf="!babies_only_mode" [attr.title]="((babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0)? ('customers:bank.merge_blocked' | t):('customers:bank.merge_tooltip' | t)">
+          <span *ngIf="!babies_only_mode" [attr.title]="'customers:bank.merge_tooltip' | t">
             <button 
-              [disabled]="(babies | filter: 'allocation_id' : bank_allocation.id | filter: 'quantity_in_pending_orders' : 0 : true).length > 0"
-              *ngIf="((this.banks_baby_allocations | filter: 'customer_bank_id' : bank.id).length > 1) && ((babies | filter: 'allocation_id' : bank_allocation.id).length > 0)"  
+              *ngIf="merge_targets(bank_allocation).length > 0"  
               class="btn btn-success" 
               style="padding-block: 0px 1px; padding-inline: 5px 11px; margin-inline-start: 10px;" 
               (click)="openAllocationMergeDialog(bank_allocation.id)">

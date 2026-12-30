@@ -251,31 +251,7 @@ export class CustomerBanksTableComponent implements OnInit, AfterViewInit, OnCha
     });
 
     this.allocation_picker.dialogWrapper.confirm.subscribe((target_allocation_id: number) => {
-      let babies_to_delete: number[] = [];
-      this.babies.filter(b => b.allocation_id == this.pendingMergedSourceAllocationID).forEach(soure_baby => {
-        // find a baby with the destination allocation id
-        // if not exists, just change the current baby allocation id
-        // else, append the current quantity to the other baby. add the baby id to the deleted ones
-        let destination_baby_with_same_length = this.babies.find(
-          target_baby => 
-            target_baby.allocation_id == target_allocation_id && 
-            target_baby.length == soure_baby.length);
-        if(destination_baby_with_same_length) {
-          destination_baby_with_same_length.quantity += soure_baby.quantity;
-          babies_to_delete.push(soure_baby.id);
-        }
-        else {
-          soure_baby.allocation_id = target_allocation_id;
-        }
-      });
-      while(babies_to_delete.length > 0){
-        let id_to_remove = babies_to_delete.pop();
-        let index_of_baby_to_delete = this.babies.findIndex(b => b.id == id_to_remove);
-        //console.log("poppin " + index_of_baby_to_delete);
-        if(index_of_baby_to_delete >= 0){
-          this.babies.splice(index_of_baby_to_delete, 1);
-        }
-      }
+      this.merge_allocation(this.pendingMergedSourceAllocationID, target_allocation_id);
       this.pendingMergedSourceAllocationID = -999;
     });
     this.allocation_picker.dialogWrapper.cancel.subscribe(() => { this.pendingMergedSourceAllocationID = -999; });
@@ -719,11 +695,85 @@ recalculateBank(){
     this.history_dialog.open_flow('allocation', allocation_id, this.bank.raw_material_name, '#' + allocation_id);
   }
 
+  /** The allocations of the same bank and kind (babies / tails) that an allocation can be merged into */
+  merge_targets(allocation: Customer_Bank_Baby_Allocation): Customer_Bank_Baby_Allocation[] {
+    return this.banks_baby_allocations.filter(a =>
+      a.customer_bank_id == allocation.customer_bank_id && a.id != allocation.id && a.allocation_type == allocation.allocation_type);
+  }
+
+  /**
+   * Merges an allocation into another one (nothing is saved until the customer is):
+   *  - the babies which are not in orders are added to the babies of the same length in the target (the ones in orders stay where they are);
+   *  - the tails (the quantity and what remains of it) are added to the target: the tails of the babies that moved, and the remaining ones;
+   *    the tails which are in orders stay.
+   * An allocation left with nothing (no babies, no tails in orders, no tails) is deleted.
+   */
+  merge_allocation(source_id: number, target_id: number) {
+    const source = this.banks_baby_allocations.find(a => a.id == source_id);
+    const target = this.banks_baby_allocations.find(a => a.id == target_id);
+    if(!source || !target || source === target) {
+      return;
+    }
+    let moved_babies = 0;
+    if(source.allocation_type == Bank_Allocation_Type.babies) {
+      this.babies.filter(b => b.allocation_id == source.id).forEach(source_baby => {
+        const free = Number(source_baby.quantity) || 0;
+        if(free > 0) {
+          const same_length = this.babies.find(b => b.allocation_id == target.id && b.length == source_baby.length);
+          if(same_length) {
+            same_length.quantity += free;
+          }
+          else {
+            this.babies.push({ id: 0, allocation_id: target.id, length: source_baby.length, quantity: free, quantity_in_pending_orders: 0 });
+          }
+          source_baby.quantity = 0;
+          moved_babies += free;
+        }
+      });
+      // the babies which are not in orders and have nothing left are removed from the source
+      for(let i = this.babies.length - 1; i >= 0; i--) {
+        const b = this.babies[i];
+        if(b.allocation_id == source.id && !(Number(b.quantity) > 0) && !(Number(b.quantity_in_pending_orders) > 0)) {
+          this.babies.splice(i, 1);
+        }
+      }
+      // the tails: those the moved babies were cut from, and the ones that remain
+      const remaining = Number(source.remaining_quantity) || 0;
+      const moved_tails = Math.min(Number(source.quantity) || 0, remaining + moved_babies);
+      target.quantity = (Number(target.quantity) || 0) + moved_tails;
+      target.remaining_quantity = (Number(target.remaining_quantity) || 0) + remaining;
+      source.quantity = (Number(source.quantity) || 0) - moved_tails;
+      source.remaining_quantity = 0;
+    }
+    else {
+      // tails: the ones which can still be used move, the ones in orders stay
+      const moved_tails = Number(source.remaining_quantity) || 0;
+      target.quantity = (Number(target.quantity) || 0) + moved_tails;
+      target.remaining_quantity = (Number(target.remaining_quantity) || 0) + moved_tails;
+      source.quantity = (Number(source.quantity) || 0) - moved_tails;
+      source.remaining_quantity = 0;
+    }
+
+    const nothing_left = !this.babies.some(b => b.allocation_id == source.id)
+      && !(Number(source.tails_in_orders) > 0) && !(Number(source.quantity) > 0) && !(Number(source.remaining_quantity) > 0);
+    if(nothing_left) {
+      this.delete_allocation_confirmed(source.id);   // also marks the changes
+    }
+    else {
+      this.babies = [...this.babies];
+      this.bank_changed.emit();
+      this.recalculateBank();
+      this.unsaved_changes = true;
+    }
+    this.update_advisor_babies(target.id);
+  }
+
   openAllocationMergeDialog(sourceAllocationId: number){
     this.pendingMergedSourceAllocationID = sourceAllocationId;
     this.allocation_picker.dialogWrapper.modalTitle = "<span class='icon-merge'></span> " + this.translation.t('customers:bank.dialogs.merge_title');
     this.allocation_picker.dialogWrapper.btnSaveClass = "d-none";
-    this.allocation_picker.banks_baby_allocations = this.banks_baby_allocations.filter(a => a.id != sourceAllocationId);
+    const source = this.banks_baby_allocations.find(a => a.id == sourceAllocationId);
+    this.allocation_picker.banks_baby_allocations = source ? this.merge_targets(source) : [];
     this.allocation_picker.open(sourceAllocationId);
   }
 
