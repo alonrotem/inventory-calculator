@@ -673,7 +673,8 @@ export interface Order {
     ordering_customer_name: string;
     num_of_hats: number; //defaults to 1, this represents an order of a single hat
     status: OrderStatus;
-    is_tentative?: boolean;   // not covered by the allocations: takes no babies from them
+    is_tentative?: boolean;   // not covered by the allocations (the babies of the wall and the crown, and the tails): sent as tentative
+    babies_covered?: boolean; // the wall and crown allocations cover it: takes its babies from them (even when it is tentative because of the tails)
 }
 
 //these details are fetched per hat for the work order screen

@@ -92,10 +92,10 @@ async function create(customerHat, currentUserId, active_connection=null){
         total_num_of_wings += (hat_order.wing_quantity * hat_order.num_of_hats);
     });
 
-    // Each hat of the order is tentative or not (the ones which the allocations cover are not): only the wings of the hats which are not
-    // tentative take their babies from the allocations. The order is tentative when none of its hats takes babies.
+    // Only the wings of the hats which the wall and crown allocations cover (babies_covered: also when the hat is tentative because of its tails)
+    // take their babies from the allocations; a hat without babies_covered takes them when it is not tentative.
     const covered_wings = customerHat.single_hat_orders
-        .filter(hat_order => !hat_order.is_tentative)
+        .filter(hat_order => hat_order.babies_covered ?? !hat_order.is_tentative)
         .reduce((sum, hat_order) => sum + (hat_order.wing_quantity * hat_order.num_of_hats), 0);
     const is_tentative = !(covered_wings > 0);
 
@@ -221,6 +221,10 @@ async function create(customerHat, currentUserId, active_connection=null){
         active_connection
     );
     hat_id = (customerHat.id == 0)? hat_save.insertId : customerHat.id;
+    if(covered_wings > 0){
+        // a tentative order which took its babies has them reserved (see get_reserved_segments)
+        await db.transaction_query(`update customer_hats set reserved_segments=(?) where id=(?)`, [JSON.stringify(SEGMENTS), hat_id], active_connection);
+    }
 
     // the material ledger: the babies (not for tentative orders) and the tails which moved from their allocations to this order
     if(!is_tentative){

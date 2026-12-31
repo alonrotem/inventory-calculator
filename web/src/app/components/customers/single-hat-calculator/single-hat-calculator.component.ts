@@ -1,4 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, HostListener, Input, OnInit, viewChild, ViewChild, inject, Output, EventEmitter } from '@angular/core';
+import { concat, toArray } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { NgSelectComponent, NgSelectModule } from '@ng-select/ng-select';
 import { WingsService } from '../../../services/wings.service';
@@ -205,13 +206,35 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
       !((this.customerHat.wall_allocation_id ?? 0) > 0 && (this.customerHat.crown_allocation_id ?? 0) > 0);
   }
 
+  /** The materials are picked, but the H material allocation of the left (HL) and/or the right (HR) is not picked: the order is tentative (the babies of the wall and the crown are still taken, when their allocations cover it). */
+  get tails_missing_l(): boolean { return !this.tails_allocation_l; }
+  get tails_missing_r(): boolean { return !this.tails_allocation_r; }
+  get tails_allocations_missing(): boolean {
+    return this.materials_picked && (this.tails_missing_l || this.tails_missing_r);
+  }
+
+  /** How many wings the picked H allocations (HL and HR) have tails for: half of the wings of a hat on each side (one allocation for both sides serves both). */
+  get tails_capacity_wings(): number {
+    const l = this.tails_allocation_l;
+    const r = this.tails_allocation_r;
+    if(!l || !r) {
+      return 0;
+    }
+    if(l.id == r.id) {
+      return Math.max(0, Math.floor(l.remaining_quantity));
+    }
+    return Math.max(0, Math.floor(Math.min(l.remaining_quantity, r.remaining_quantity) * 2));
+  }
+
   /** An order can be placed: with covering allocations, or as tentative (materials without banks, allocations not picked, or without enough babies). */
   get can_place_order(): boolean {
     return !this.customer.is_demo_customer &&
       (this.is_hat_tentative || this.materials_picked || (this.total_num_of_possible_hats > 0 && this.customerHat.crown_allocation_id > 0 && this.customerHat.wall_allocation_id > 0));
   }
 
-  /** How many of the hats the picked allocations cover: the first ones are placed as usual, the others are tentative. */
+  private get wings_per_hat_for_tails(): number { return this.customerHat.wing_quantity > 0 ? this.customerHat.wing_quantity : 1; }
+
+  /** How many of the hats the wall and crown allocations cover: the first ones take their babies, the others take none (and are tentative). */
   get covered_hats(): number {
     if(this.is_hat_tentative || this.allocations_not_picked || !(this.order_amount > 0)) {
       return 0;
@@ -219,9 +242,22 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     return Math.max(0, Math.min(this.order_amount, this.total_num_of_possible_hats));
   }
 
-  /** Why some hats of the order are tentative (nothing when none is) */
-  get tentative_note(): string {
-    if(this.tentative_hats <= 0) {
+  /** How many of the hats the picked H allocations (HL and HR) have the tails for. */
+  get tails_covered_hats(): number {
+    if(this.tails_allocations_missing || !(this.order_amount > 0)) {
+      return 0;
+    }
+    return Math.max(0, Math.min(this.order_amount, Math.floor(this.tails_capacity_wings / this.wings_per_hat_for_tails)));
+  }
+
+  /** The hats which are not tentative: covered both by the babies of the wall and the crown, and by the tails of HL and HR. */
+  get fully_covered_hats(): number {
+    return Math.min(this.covered_hats, this.tails_covered_hats);
+  }
+
+  /** Why some hats of the order take no babies (nothing when all of them do) */
+  private get babies_note(): string {
+    if(!(this.order_amount > 0) || this.covered_hats >= this.order_amount) {
       return '';
     }
     if(this.is_hat_tentative) {
@@ -233,25 +269,59 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     if(this.covered_hats <= 0) {
       return this.translation.t('customers:calc.place.tentative_insufficient');
     }
-    return this.translation.t('customers:calc.place.tentative_partial', { count: this.tentative_hats, covered: this.covered_hats, tentative: this.tentative_hats });
+    const tentative = this.order_amount - this.covered_hats;
+    return this.translation.t('customers:calc.place.tentative_partial', { count: tentative, covered: this.covered_hats, tentative });
+  }
+
+  /** Why some hats of the order are tentative because of the H material (HL / HR): nothing when the tails cover all of them */
+  private get tails_note(): string {
+    if(!(this.order_amount > 0) || this.tails_covered_hats >= this.order_amount) {
+      return '';
+    }
+    if(this.tails_allocations_missing) {
+      return this.translation.t(this.tails_missing_l && this.tails_missing_r ? 'customers:calc.place.tentative_tails_missing_both' :
+        (this.tails_missing_l ? 'customers:calc.place.tentative_tails_missing_l' : 'customers:calc.place.tentative_tails_missing_r'));
+    }
+    if(this.tails_covered_hats <= 0) {
+      return this.translation.t('customers:calc.place.tentative_tails_insufficient');
+    }
+    return this.translation.t('customers:calc.place.tentative_tails_partial', { covered: this.tails_covered_hats, total: this.order_amount });
+  }
+
+  /** Why some hats of the order are tentative (nothing when none is): the babies and/or the tails. */
+  get tentative_note(): string {
+    if(this.tentative_hats <= 0) {
+      return '';
+    }
+    return [this.babies_note, this.tails_note].filter(note => !!note).join(' ');
   }
 
   get tentative_hats(): number {
-    return this.order_amount > 0 ? this.order_amount - this.covered_hats : 0;
+    return this.order_amount > 0 ? this.order_amount - this.fully_covered_hats : 0;
   }
 
-  /** Sets which hats of the order are tentative: those the allocations cannot cover (the first ones are covered, as long as they fit). */
+  /**
+   * Sets which hats of the order take babies from the wall and crown allocations (the first ones, as long as they fit: babies_covered),
+   * and which are tentative: those which are not covered by the babies, or by the tails of HL and HR (the first ones, as long as they fit).
+   */
   private apply_tentative_split() {
-    let capacity = (this.is_hat_tentative || this.allocations_not_picked) ? 0 : this.max_number_of_wings_in_all_allocations;
-    let covering = true;
+    let babies_capacity = (this.is_hat_tentative || this.allocations_not_picked) ? 0 : this.max_number_of_wings_in_all_allocations;
+    let tails_capacity = this.tails_allocations_missing ? 0 : this.tails_capacity_wings;
+    let babies_covering = true;
+    let tails_covering = true;
     this.customerHat.single_hat_orders.forEach(order => {
       const wings = order.wing_quantity * (order.num_of_hats || 1);
-      covering = covering && wings > 0 && wings <= capacity;
-      if(covering) {
-        capacity -= wings;
+      babies_covering = babies_covering && wings > 0 && wings <= babies_capacity;
+      if(babies_covering) {
+        babies_capacity -= wings;
       }
-      order.is_tentative = !covering;
-      order.status.order_status = covering ? Status.new : Status.tentative;
+      tails_covering = tails_covering && wings > 0 && wings <= tails_capacity;
+      if(tails_covering) {
+        tails_capacity -= wings;
+      }
+      order.babies_covered = babies_covering;
+      order.is_tentative = !(babies_covering && tails_covering);
+      order.status.order_status = order.is_tentative ? Status.tentative : Status.new;
     });
   }
   
@@ -1594,7 +1664,7 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
   }
 
   dont_exceed_max_wings(event:any, index: number): void {
-    if(this.tentative_hats > 0 || this.is_hat_tentative || this.allocations_not_picked) {
+    if(this.tentative_hats > 0 || this.is_hat_tentative || this.allocations_not_picked || this.tails_allocations_missing) {
       // some hats are tentative anyway: what the allocations cover is decided when the order is placed
       this.wings_per_hat_in_order_previous_values[index] = this.customerHat.single_hat_orders[index].wing_quantity;
       this.allWingsInOrder = this.customerHat.single_hat_orders.reduce((partialSum, a) => partialSum + a.wing_quantity, 0);
@@ -1620,13 +1690,22 @@ export class SingleHatCalculatorComponent extends NavigatedMessageComponent impl
     this.placing_order = true;
     this.apply_tentative_split();   // the wings of the hats may have changed in the dialog
     const covered_wings = this.customerHat.single_hat_orders
-      .filter(order => !order.is_tentative)
+      .filter(order => order.babies_covered)
       .reduce((sum, order) => sum + order.wing_quantity * (order.num_of_hats || 1), 0);
     
     this.hair_extensions_changed();
-    this.ordersService.createOrder(this.customerHat).subscribe(
+    // The hats which take babies and the ones which do not are saved as separate orders (each has its own hat: what is reserved is per hat);
+    // the first ones are saved first. Each hat of them is tentative or not: by the babies and by the tails.
+    const orders = this.customerHat.single_hat_orders;
+    const groups = [orders.filter(o => o.babies_covered), orders.filter(o => !o.babies_covered)].filter(g => g.length > 0);
+    const requests = groups.map((group, index) => this.ordersService.createOrder(
+      { ...this.customerHat, single_hat_orders: group, save_wing_for_customer: index == 0 && this.customerHat.save_wing_for_customer,
+        // every order saves its own copy of the wing, and the names of the wings are unique
+        wing: (index == 0 || !this.customerHat.wing) ? this.customerHat.wing : { ...this.customerHat.wing, name: `${this.customerHat.wing.name}-${index + 1}` } }));
+    concat(...requests).pipe(toArray()).subscribe(
       {
-        next:(data) => { 
+        next:(results) => { 
+          const data = results[results.length - 1];
           //this.console.dir(data);
           this.toastService.showSuccess(data["message"]);
           //refresh the wings, if they were changed by the order
